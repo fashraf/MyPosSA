@@ -6,6 +6,7 @@
  */
 import { demo, DEMO_ON, demoSignIn } from './demo'
 import { findPersona, POSSA_PASSWORD } from './personas'
+import { trackRequest, reportError, reportAction } from '../superadmin/ayn'
 
 /* Kept for the tab's lifetime so a reload does not sign out mid-work (cleared on sign-out or 401). */
 let token = (() => { try { return sessionStorage.getItem('possa.token') } catch { return null } })()
@@ -24,11 +25,23 @@ const wait = (ms = 200) => new Promise((r) => setTimeout(r, ms))
 export async function request(method, path, body) {
   /* Mock-mode firewall: nothing reaches the network while demo data is on. */
   if (DEMO_ON) throw new ApiError(503, `Offline demo: ${method} ${path} has no mock.`)
-  const res = await fetch(path, {
-    method,
-    headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
-    body: body === undefined ? undefined : JSON.stringify(body),
-  })
+  const done = trackRequest(method)
+  const started = performance.now()
+  let res
+  try {
+    res = await fetch(path, {
+      method,
+      headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    })
+  } catch (e) {
+    /* The server could not be reached at all: a network error, recorded for the Errors page. */
+    reportError(`Network: ${method} ${path} could not reach the server`, { source: 'network', method, detail: e?.message })
+    throw new ApiError(0, 'Could not reach the server. Check the connection and try again.')
+  } finally { done() }
+  if (res.status >= 500 || res.status === 0) reportError(`${method} ${path} failed (${res.status})`, { source: 'network', method, status: res.status })
+  const took = performance.now() - started
+  if (took > 3000) reportAction(`Slow screen data: ${method} ${path} took ${Math.round(took)} ms`)
 
   if (res.status === 401 && !path.includes('/auth/login')) {
     setToken(null)

@@ -34,6 +34,7 @@ const Platform = {
   Health:  lazy(() => import('./superadmin/pages/Platform').then((m) => ({ default: m.Health }))),
 }
 
+const O = (name) => lazy(() => import('./superadmin/pages/Observe').then((m) => ({ default: m[name] })))
 const B = (name) => lazy(() => import('./superadmin/pages/Business').then((m) => ({ default: m[name] })))
 const A = (name) => lazy(() => import('./superadmin/pages/Analytics').then((m) => ({ default: m[name] })))
 const S = (name) => lazy(() => import('./superadmin/pages/Settings').then((m) => ({ default: m[name] })))
@@ -91,7 +92,7 @@ const router = createHashRouter([
       { path: 'platform/devices', element: P(Platform.Devices) },
       { path: 'platform/users', element: P(Platform.Users) },
       { path: 'platform/usage', element: P(Platform.Usage) },
-      { path: 'platform/health', element: P(Platform.Health) },
+      { path: 'platform/health', element: P(O('SystemHealth')) },
 
       { path: 'subscriptions', element: P(Business.Subscriptions) },
       { path: 'subscriptions/plans', element: P(Business.Plans) },
@@ -103,6 +104,8 @@ const router = createHashRouter([
 
       { path: 'analytics', element: P(Analytics.Platform) },
       { path: 'analytics/clients', element: P(Analytics.Clients) },
+      { path: 'analytics/activity', element: P(O('ClientActivityAnalytics')) },
+      { path: 'errors', element: P(O('Errors')) },
 
       /* ZATCA Phase 2. Its own section rather than a tab under Platform: the
          24-hour reporting deadline is a legal obligation, not a device
@@ -125,6 +128,10 @@ const router = createHashRouter([
       { path: 'support', element: P(Business.Support) },
       { path: 'audit', element: P(Business.Audit) },
       { path: 'audit/clients', element: P(SaClientAudit) },
+      { path: 'audit/activity', element: P(O('RecentActivity')) },
+      { path: 'audit/api', element: P(O('ApiPerformance')) },
+      { path: 'audit/sql', element: P(O('SqlPerformance')) },
+      { path: 'audit/frontend', element: P(O('FrontendAudit')) },
 
 
       /* Maintenance is the master data. Client create, edit, deactivate and

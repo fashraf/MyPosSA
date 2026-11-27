@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import {
-  Activity, Ban, Blocks, Building2, CalendarClock, ChevronDown, ClipboardList, Cpu, CreditCard, Eye, FileCheck2, FlaskConical, Gauge, Gavel, HeartPulse, History, Layers, LayoutDashboard, LifeBuoy, LogOut, Menu, Moon, Pencil, Plus, Receipt, RefreshCw, RotateCcw, Route, ScrollText, Search, Settings, Settings2, Smartphone, Sun, Terminal, TrendingUp, Users2, Wrench, X, Zap,
+  Activity, Ban, Blocks, Bug, Database, MonitorSmartphone, Timer, Building2, CalendarClock, ChevronDown, ClipboardList, Cpu, CreditCard, Eye, FileCheck2, FlaskConical, Gauge, Gavel, HeartPulse, History, Layers, LayoutDashboard, LifeBuoy, LogOut, Menu, Moon, Pencil, Plus, Receipt, RefreshCw, RotateCcw, Route, ScrollText, Search, Settings, Settings2, Smartphone, Sun, Terminal, TrendingUp, Users2, Wrench, X, Zap,
 } from 'lucide-react'
 import { useApp } from '../store/app'
 import { DEMO_ON } from '../lib/demo'
@@ -11,6 +11,7 @@ import { TrailContext } from './components'
 import NotificationBell from './components/Notifications'
 import MissedActivity from './components/MissedActivity'
 import { PendingKey, ShortcutHelp, useShortcuts } from './components/Keyboard'
+import { AynMark, BlockUI, TooltipLayer, Typewriter, installErrorReporting, reportView } from './ayn'
 
 /*
   The navigation, and the permission each entry needs.
@@ -59,7 +60,14 @@ const NAV = [
     ],
   },
   { to: '/superadmin/revenue', icon: TrendingUp, label: 'Revenue', perm: 'revenue' },
-  { to: '/superadmin/analytics', icon: Activity, label: 'Analytics', perm: 'analytics' },
+  {
+    label: 'Analytics', perm: 'analytics', icon: Activity,
+    children: [
+      { to: '/superadmin/analytics/activity', icon: Users2, label: 'Client activity' },
+      { to: '/superadmin/analytics', end: true, icon: Activity, label: 'Platform' },
+    ],
+  },
+  { to: '/superadmin/errors', icon: Bug, label: 'Errors', perm: 'audit' },
   { to: '/superadmin/support', icon: LifeBuoy, label: 'Support', perm: 'support' },
   {
     label: 'Maintenance', perm: 'clients', icon: Wrench,
@@ -74,8 +82,11 @@ const NAV = [
   {
     label: 'Audit', perm: 'audit', icon: ScrollText,
     children: [
-      { to: '/superadmin/audit', end: true, icon: ScrollText, label: 'Platform audit' },
-      { to: '/superadmin/audit/clients', icon: History, label: 'Client activity' },
+      { to: '/superadmin/audit/activity', icon: History, label: 'Recent activity' },
+      { to: '/superadmin/audit', end: true, icon: ScrollText, label: 'Admin actions' },
+      { to: '/superadmin/audit/api', icon: Timer, label: 'API performance' },
+      { to: '/superadmin/audit/sql', icon: Database, label: 'SQL performance' },
+      { to: '/superadmin/audit/frontend', icon: MonitorSmartphone, label: 'Front-end audit' },
     ],
   },
   { to: '/superadmin/settings', icon: Settings, label: 'Settings', perm: 'settings' },
@@ -103,6 +114,12 @@ const CRUMBS = {
   '/superadmin/subscriptions/plans': ['Subscriptions', 'Plans'],
   '/superadmin/subscriptions/expiry': ['Subscriptions', 'Expiry'],
   '/superadmin/audit/clients': ['Audit', 'Client activity'],
+  '/superadmin/audit/activity': ['Audit', 'Recent activity'],
+  '/superadmin/audit/api': ['Audit', 'API performance'],
+  '/superadmin/audit/sql': ['Audit', 'SQL performance'],
+  '/superadmin/audit/frontend': ['Audit', 'Front-end audit'],
+  '/superadmin/analytics/activity': ['Analytics', 'Client activity'],
+  '/superadmin/errors': ['Errors'],
   '/superadmin/maintenance': ['Maintenance', 'Master data'],
   '/superadmin/maintenance/features': ['Maintenance', 'Type features'],
   '/superadmin/maintenance/plans': ['Maintenance', 'Plan features'],
@@ -135,6 +152,10 @@ export default function SuperAdminLayout() {
 
   const allowed = (perm) => !perm || !permissions || permissions.includes(perm)
 
+  /* Front-end audit: which screens were opened; and every script error goes to the Errors page. */
+  useEffect(() => { installErrorReporting() }, [])
+  useEffect(() => { reportView(`#${loc.pathname}`, (CRUMBS[loc.pathname] ?? ['Client']).join(' › ')) }, [loc.pathname])
+
   const trail = useMemo(() => {
     const parts = CRUMBS[loc.pathname]
       ?? (loc.pathname.startsWith('/superadmin/clients/') ? ['Clients', 'Client'] : ['Overview'])
@@ -161,8 +182,8 @@ export default function SuperAdminLayout() {
       )}
 
       <TrailContext.Provider value={trail}>
-      <div className="flex flex-col flex-1 min-w-0 overflow-hidden lg:my-2 lg:me-2 lg:rounded-xl lg:border"
-           style={{ background: 'var(--bg2)', borderColor: 'var(--border)' }}>
+      <div className="flex flex-col flex-1 min-w-0 overflow-hidden lg:my-2 lg:me-2 lg:rounded-2xl lg:border"
+           style={{ background: 'var(--bg)', borderColor: 'var(--border)' }}>
         <TopBar
           searchRef={searchBox}
           onBurger={() => { setOpen((o) => !o); setDrawer((d) => !d) }}
@@ -186,6 +207,8 @@ export default function SuperAdminLayout() {
 
       {/* Shown once after sign-in, gone in fifteen seconds. */}
       <MissedActivity />
+      <BlockUI />
+      <TooltipLayer />
     </div>
   )
 }
@@ -266,14 +289,13 @@ function SidebarColumn({ open, allowed, className = '', onClose, persona, admin 
       <div className="px-3 pt-3 shrink-0">
       <div className="flex items-center gap-2.5 rounded-xl border p-2"
            style={{ background: 'var(--card)', borderColor: 'var(--border)', boxShadow: 'var(--shadow)' }}>
-        <div className="w-8 h-8 rounded-lg grid place-items-center shrink-0 font-bold text-[11px]"
-             style={{ background: 'var(--primary)', color: 'var(--primary-fg)' }}>PC</div>
+        <AynMark size={32} rounded="rounded-lg" />
         {open && (
           <div className="min-w-0">
             <p className="text-[13px] font-semibold truncate" style={{ color: 'var(--text)' }}>
-              PosComplete
+              Ayn
             </p>
-            <p className="text-[11.5px] truncate" style={{ color: 'var(--text3)' }}>Control plane · POSSA</p>
+            <p className="text-[11.5px] truncate" style={{ color: 'var(--text3)' }}>Control plane · عين</p>
           </div>
         )}
         {onClose && (
@@ -603,6 +625,7 @@ function TopBar({ onBurger, theme, toggleTheme, signOut, admin, searchRef }) {
       </div>
 
       <div className="flex items-center gap-1.5 ms-auto shrink-0">
+        <Typewriter className="hidden md:inline-flex text-[13px] font-semibold me-2 min-w-[150px] justify-end" style={{ color: 'var(--text2)' }} />
         <QuickLinks />
         <NotificationBell items={alerts} />
 

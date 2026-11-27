@@ -7,7 +7,9 @@ import {
 import { Link, useParams } from 'react-router-dom'
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 
-import { deviceService, tenantService } from '../services'
+import { deviceService, tenantService, expiryService } from '../services'
+import { Consequences, Note, Pill } from '../ayn'
+import { LoginsTable, RecentActivity } from './Observe'
 import { Async, KpiSkeleton, PageHeader, Skeleton, StatusBadge } from '../components'
 import HorizontalTimeline from '../components/Timeline'
 import BigConfirm from '../components/BigConfirm'
@@ -17,7 +19,7 @@ import { ago, ConfirmDialog, Meter, num, onDate, sar, usePanel, when } from '../
 import DataTable from '../../lib/DataTable'
 
 const TABS = ['Overview', 'Branches', 'POS', 'Hardware', 'Users', 'Usage',
-              'Transactions', 'Subscription', 'Audit', 'Activity', 'Issues']
+              'Transactions', 'Subscription', 'Audit', 'Activity', 'Sign-ins', 'Issues']
 
 /* The reasons a client is deactivated, from master data rather than typed. */
 const REASONS = [
@@ -91,6 +93,7 @@ export default function ClientDetail() {
                        onClick={() => setDialog('suspend')} />
                 )}
                 <Btn icon={LifeBuoy} label="Support access" onClick={() => setDialog('support')} />
+                <Btn icon={Ban} label="Close account" tone="danger" onClick={() => setDialog('close')} />
               </div>
             }
           />
@@ -349,16 +352,25 @@ export default function ClientDetail() {
               <Async loading={users.loading} error={users.error} onRetry={users.retry}
         skeleton={<div className="rounded-xl border" style={{ background: 'var(--card)', borderColor: 'var(--border)' }}><Skeleton rows={8} columns={6} /></div>}>
                 <>
-                  <p className="px-4 pt-4 text-[12.5px]" style={{ color: 'var(--text3)' }}>
-                    Client users only. Super Admin accounts live in the control
-                    database and never appear here.
-                  </p>
+                  <div className="px-4 pt-4">
+                    <Note tone="info" title="Ayn creates only the admin">
+                      The admin (highlighted) was created by Ayn when the client was added. The client's admin creates
+                      every other account — cashiers, managers, kitchen — from their own POS.
+                    </Note>
+                  </div>
                   <DataTable rows={users.data ?? []} pageSize={25}
                     searchKeys={['name', 'role', 'branchName']}
                     filters={[{ key: 'role', label: 'Role' }, { key: 'branchName', label: 'Branch' }]}
                     columns={[
-                      { key: 'name', label: 'User' },
+                      { key: 'name', label: 'User', sortValue: (u) => (u.isAdmin ? ' ' : '') + (u.name ?? ''),
+                        render: (u) => (
+                          <span className="inline-flex items-center gap-2">
+                            <span className={u.isAdmin ? 'font-semibold' : ''} style={{ color: 'var(--text)' }}>{u.name}</span>
+                            {u.isAdmin && <Pill tone="info" title="Created by Ayn. Owns the client's account and creates the other users.">Admin</Pill>}
+                          </span>) },
+                      { key: 'username', label: 'Username', dim: true },
                       { key: 'role', label: 'Role', dim: true },
+                      { key: 'createdBy', label: 'Created by', dim: true, render: (u) => u.createdBy ?? 'Client' },
                       { key: 'branchName', label: 'Branch', dim: true },
                       { key: 'lastLoginAt', label: 'Last login', dim: true,
                         render: (u) => ago(u.lastLoginAt) + ' ago' },
@@ -557,6 +569,13 @@ export default function ClientDetail() {
               </Async>
             )}
 
+            {tab === 'Sign-ins' && (
+              <div className="p-4 space-y-4">
+                <LoginsTable clientId={id} />
+                <RecentActivity clientId={id} embedded />
+              </div>
+            )}
+
             {tab === 'Issues' && (
               <Async loading={issues.loading} error={issues.error} onRetry={issues.retry}
                      empty={issues.data?.length === 0}
@@ -618,6 +637,35 @@ export default function ClientDetail() {
               ]}
               onCancel={() => setDialog(null)}
               onConfirm={(reason) => act((r) => tenantService.suspend(id, r), reason)}
+            />
+          )}
+
+          {dialog === 'close' && (
+            <BigConfirm
+              danger reasons={REASONS} title="Close this account" subtitle={`${c.name} · ${c.id}`}
+              confirmLabel="Close account"
+              warnings={c.balanceH > 0 ? [`This client owes ${sar(c.balanceH)}. Closing does not collect it.`] : []}
+              facts={[
+                { label: 'Users affected', value: num(c.users), note: 'all signed out', tone: 'var(--danger)' },
+                { label: 'Subscription', value: 'Ends today', note: `was ${onDate(c.subscriptionEnds)}`, tone: 'var(--warning)' },
+                { label: 'Database', value: 'Kept', note: 'not deleted', tone: 'var(--success)' },
+                { label: 'Reversible', value: 'Yes', note: 'restore any time' },
+              ]}
+              timeline={journey(c)}
+              disables={[
+                'Everyone at this client is refused at sign-in, immediately',
+                `${c.url ?? 'Their address'} stops answering`,
+                'The subscription ends today; no renewal is offered',
+                'POS devices stop taking sales',
+              ]}
+              remains={[
+                'The client database is kept, not dropped (ZATCA requires records for 6 years)',
+                'Users, sales, invoices and settings stay as they are',
+                'Restoring the account brings everything back exactly as it was',
+                'This closure is recorded with your reason',
+              ]}
+              onCancel={() => setDialog(null)}
+              onConfirm={(reason) => act(async (r) => { await expiryService.cancel(id, r); return tenantService.suspend(id, r) }, reason)}
             />
           )}
 

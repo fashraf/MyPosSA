@@ -2,7 +2,8 @@ import { useCallback, useEffect, useState } from 'react'
 import DateRange from '../components/DateRange'
 import { Link } from 'react-router-dom'
 import { ArrowUpRight, Clock, Gauge } from 'lucide-react'
-import { clientService, superAdminService } from '../services'
+import { clientService, superAdminService, observability } from '../services'
+import { USE_MOCKS } from '../../lib/env'
 import {
   Async, ChartCard, FilterBar, Freshness, KpiSkeleton, MiniKpi, PageHeader, Select, StatusBadge,
 } from '../components'
@@ -47,7 +48,14 @@ export default function Overview() {
 
   const kpis = usePanel(() => superAdminService.overview(range), [range])
   const attention = usePanel(() => clientService.needingAttention(), [])
-  const activity = usePanel(() => superAdminService.activity(10), [])
+  /* What clients did (sales, sign-ins, changes) — from each client's own audit trail. In the demo, Ayn's own events. */
+  const activity = usePanel(() => (USE_MOCKS ? superAdminService.activity(10)
+    : observability.clientActivity().then((d) => d.items.slice(0, 12).map((a, i) => ({
+      id: `${a.clientId}-${i}`, at: a.at, clientId: a.clientId, clientName: a.client,
+      label: `${a.user ?? 'Someone'} · ${a.action.replaceAll('_', ' ').toLowerCase()}`,
+      detail: [a.module, a.entity && a.entityId ? `${a.entity} #${a.entityId}` : null].filter(Boolean).join(' · '),
+      severity: a.result !== 'success' ? 'warning' : 'info',
+    })))), [])
 
   const k = kpis.data ?? {}
 
@@ -169,7 +177,8 @@ export default function Overview() {
           </Async>
         </ChartCard>
 
-        <ChartCard title="Recent platform activity" subtitle="Across every client.">
+        <ChartCard title="Recent activity" subtitle="What each client did, newest first."
+                   right={<Link to="/superadmin/audit/activity" className="text-[12px] hover:underline" style={{ color: 'var(--text2)' }}>All →</Link>}>
           <Async loading={activity.loading} error={activity.error} onRetry={activity.retry}
                  empty={activity.data?.length === 0}>
             <ul>

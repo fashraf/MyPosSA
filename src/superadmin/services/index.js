@@ -223,7 +223,7 @@ export const fleetService = {
     call(`/api/superadmin/platform/devices?${new URLSearchParams(query)}`,
       () => platformData.devices),
 
-  users: () => call('/api/superadmin/platform/users', () => platformData.users),
+  users: () => call('/api/superadmin/platform/users', () => ({ items: platformData.users, unreachable: [] })).then((d) => (Array.isArray(d) ? d : d.items)),
 
   usage: () => call('/api/superadmin/platform/usage', () => platformData.usage()),
 
@@ -379,4 +379,29 @@ export const analyticsService = {
         to: `/superadmin/audit` }), 3)),
     ]
   }),
+}
+
+/* Ayn: health, performance, errors and activity (server only; the offline demo shows empty states). */
+const emptyHours = () => Array.from({ length: 24 }, (_, i) => ({ hour: `${String(i).padStart(2, '0')}:00`, value: 0 }))
+export const observability = {
+  system: () => call('/api/superadmin/system', () => ({
+    readAtUtc: new Date().toISOString(),
+    app: { status: 'operational', environment: 'Demo', uptimeMinutes: 0, memoryMb: 0, clients: 0, clientsReachable: 0 },
+    api: { status: 'operational', requests24h: 0, errors24h: 0, errorRatePct: 0, avgMs: 0, p95Ms: 0, maxMs: 0, slow24h: 0, slowThresholdMs: 1000, requestsByHour: emptyHours(), latencyByHour: emptyHours(), errorsByHour: emptyHours() },
+    database: { status: 'operational', controlBytes: 0, totalBytes: 0, clients: [], unreachable: [], queries24h: 0, avgQueryMs: 0, slowQueries24h: 0, slowThresholdMs: 200, queriesByHour: emptyHours() },
+    lastRead: null, lastWrite: null, lastLogin: null,
+    logins: { succeeded24h: 0, failed24h: 0, byHour: emptyHours(), recent: [] },
+  })),
+  apiPerf: (hours = 24) => call(`/api/superadmin/perf/api?hours=${hours}`, () => ({ thresholdMs: 1000, routes: [], slow: [], unreachable: [] })),
+  sqlPerf: (hours = 24) => call(`/api/superadmin/perf/sql?hours=${hours}`, () => ({ thresholdMs: 200, statements: [], slow: [], unreachable: [] })),
+  errors: (params = {}) => call(`/api/superadmin/errors?${new URLSearchParams(Object.entries(params).filter(([, v]) => v != null && v !== ''))}`, () => ({ open: {}, items: [] })),
+  resolveError: (id) => write(`/api/superadmin/errors/${id}/resolve`, {}, () => audited('error.resolve', null, 'Marked error as resolved', null, id)),
+  uiEvents: (params = {}) => call(`/api/superadmin/ui-events?${new URLSearchParams(Object.entries(params).filter(([, v]) => v))}`, () => []),
+  clientActivity: (clientId) => call(`/api/superadmin/client-activity?take=150${clientId ? `&clientId=${clientId}` : ''}`, () => ({ items: [], unreachable: [] })),
+  logins: (days = 7, clientId) => call(`/api/superadmin/logins?days=${days}${clientId ? `&clientId=${clientId}` : ''}`, () => ({ items: [], unreachable: [] })),
+  activityAnalytics: (days = 30, clientId) => call(`/api/superadmin/analytics/activity?days=${days}${clientId ? `&clientId=${clientId}` : ''}`, () => ({
+    totals: { logins: 0, failedLogins: 0, sales: 0, salesH: 0, activeUsers: 0, activeClients: 0, clients: 0 },
+    daily: [], hoursOfDay: [], perClient: [], topUsers: [], modules: [], unreachable: [],
+  })),
+  createDatabase: (name) => write('/api/superadmin/databases', { name }, () => ({ ok: true, database: name || 'ayn_demo', host: 'localhost', port: 5432, user: 'demo' })),
 }

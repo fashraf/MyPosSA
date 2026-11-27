@@ -3,6 +3,7 @@ import { ArrowRight, AtSign, Eye, EyeOff, KeyRound, Lock, ShieldCheck, WifiOff }
 import { useApp } from '../store/app'
 import { DEMO_ON } from '../lib/demo'
 import { PERSONAS, POSSA_OTP, POSSA_PASSWORD } from '../lib/personas'
+import { AynMark, Typewriter } from '../superadmin/ayn'
 
 /**
  * Sign in to the control plane, then verify.
@@ -61,36 +62,58 @@ export default function Login() {
   }
 
   return (
-    <div className="min-h-screen grid place-items-center p-4" style={{ background: 'var(--bg)' }}>
-      <div className="w-full max-w-5xl grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
-        <div className="rounded-2xl border p-7 sm:p-9" style={{ background: 'var(--card)', borderColor: 'var(--border)', boxShadow: 'var(--shadow)' }}>
-          <div className="flex items-center gap-3 mb-8">
-            <div className="w-10 h-10 rounded-xl grid place-items-center font-bold text-[12.5px]"
-                 style={{ background: 'var(--primary)', color: 'var(--primary-fg)' }}>SA</div>
-            <div>
-              <p className="font-semibold" style={{ color: 'var(--text)' }}>PosComplete · Control plane</p>
-              <p className="text-[12px]" style={{ color: 'var(--text3)' }}>Super Admin · POSSA</p>
-            </div>
+    <div className="min-h-screen grid lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]" style={{ background: 'var(--bg)' }}>
+      {/* Left: the brand, quiet. Hidden on phones so the form is first. */}
+      <aside className="hidden lg:flex relative overflow-hidden flex-col justify-between p-10" style={{ background: '#111113', color: '#FAFAFA' }}>
+        <div className="absolute inset-0 opacity-[.35] ayn-dotgrid" aria-hidden="true" />
+        <div className="relative flex items-center gap-3">
+          <AynMark size={40} inverse />
+          <div>
+            <p className="text-lg font-semibold tracking-tight">Ayn</p>
+            <p className="text-[12px] opacity-60">Control plane · عين</p>
+          </div>
+        </div>
+        <div className="relative max-w-md">
+          <p className="text-[34px] leading-[1.15] font-semibold tracking-tight min-h-[84px]">
+            <Typewriter phrases={['Every client, one view.', 'عين على كل عميل', 'Health, errors, activity.', 'Ayn · عين']} every={10000} />
+          </p>
+          <div className="mt-8 grid grid-cols-3 gap-3 text-[12px]">
+            {[['Clients', 'each in its own database'], ['Health', 'API, SQL and sign-ins live'], ['Audit', 'every action recorded']].map(([k, v]) => (
+              <div key={k} className="rounded-xl border border-dashed px-3 py-2.5" style={{ borderColor: 'rgba(255,255,255,.18)' }}>
+                <p className="font-semibold">{k}</p><p className="opacity-60 mt-0.5">{v}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+        <p className="relative text-[11.5px] opacity-50">© {new Date().getFullYear()} Ayn · wateeq.com</p>
+      </aside>
+
+      <main className="relative flex flex-col items-center justify-center p-5 sm:p-10">
+        <div className="absolute inset-0 ayn-dotgrid opacity-60 lg:hidden" aria-hidden="true" />
+        <div className="relative w-full max-w-[400px] space-y-4">
+        <div className="ayn-card p-6 sm:p-8" style={{ boxShadow: 'var(--shadow-md)' }}>
+          <div className="flex items-center gap-3 mb-6 lg:hidden">
+            <AynMark size={36} />
+            <div><p className="font-semibold" style={{ color: 'var(--text)' }}>Ayn</p><p className="text-[12px]" style={{ color: 'var(--text3)' }}>Control plane · عين</p></div>
           </div>
 
           <div className="flex items-center gap-2 mb-5">
             {[['credentials', 'Sign in'], ['verify', 'Verify']].map(([k, label], i) => (
               <div key={k} className="flex items-center gap-2">
                 <span className="w-5 h-5 rounded-full grid place-items-center font-mono text-[11px]"
-                      style={step === k
-                        ? { background: 'var(--primary)', color: 'var(--primary-fg)' }
-                        : { background: 'var(--bg3)', color: 'var(--text3)' }}>{i + 1}</span>
+                      style={step === k || (k === 'credentials' && step === 'verify')
+                        ? { background: k === 'credentials' && step === 'verify' ? 'var(--success)' : 'var(--primary)', color: 'var(--primary-fg)' }
+                        : { background: 'var(--bg3)', color: 'var(--text3)' }}>{k === 'credentials' && step === 'verify' ? '✓' : i + 1}</span>
                 <span className="text-[12.5px]" style={{ color: step === k ? 'var(--text)' : 'var(--text3)' }}>{label}</span>
-                {i === 0 && <span className="w-6 border-b border-dotted" style={{ borderColor: 'var(--border2)' }} />}
+                {i === 0 && <span className="w-8 border-b border-dotted" style={{ borderColor: 'var(--border2)' }} />}
               </div>
             ))}
           </div>
-
           {step === 'credentials' ? (
             <form onSubmit={submitCredentials} className="space-y-4">
               <div>
-                <h1 className="text-xl font-semibold tracking-tight" style={{ color: 'var(--text)' }}>Welcome back</h1>
-                <p className="text-[12.5px] mt-1" style={{ color: 'var(--text3)' }}>Sign in with your platform account.</p>
+                <h1 className="text-[22px] font-semibold tracking-tight" style={{ color: 'var(--text)' }}>Welcome back</h1>
+                <p className="text-[12.5px] mt-1" style={{ color: 'var(--text3)' }}>Sign in to Ayn with your platform account.</p>
               </div>
 
               <Field label={DEMO_ON ? "Email" : "Username or email"} icon={AtSign}>
@@ -113,7 +136,7 @@ export default function Login() {
               {error && <p className="text-[12.5px]" role="alert" style={{ color: 'var(--danger)' }}>{error}</p>}
 
               <button type="submit" disabled={busy}
-                      className="w-full h-10 rounded-lg font-medium disabled:opacity-50 inline-flex items-center justify-center gap-2"
+                      className="w-full h-11 rounded-xl font-medium disabled:opacity-50 inline-flex items-center justify-center gap-2"
                       style={{ background: 'var(--primary)', color: 'var(--primary-fg)' }}>
                 {busy ? 'Checking…' : <>Continue <ArrowRight className="w-4 h-4" /></>}
               </button>
@@ -144,7 +167,7 @@ export default function Login() {
               {error && <p className="text-[12.5px]" role="alert" style={{ color: 'var(--danger)' }}>{error}</p>}
 
               <button type="submit" disabled={busy || otp.length < 4}
-                      className="w-full h-10 rounded-lg font-medium disabled:opacity-50"
+                      className="w-full h-11 rounded-xl font-medium disabled:opacity-50"
                       style={{ background: 'var(--primary)', color: 'var(--primary-fg)' }}>
                 {busy ? 'Verifying…' : 'Verify and sign in'}
               </button>
@@ -162,8 +185,10 @@ export default function Login() {
             </form>
           )}
         </div>
-
-        {DEMO_ON && (
+        <p className="text-center text-[11.5px]" style={{ color: 'var(--text3)' }}>Protected area · every sign-in is recorded</p>
+        </div>
+      </main>
+        {DEMO_ON && (<div className="lg:col-span-2 p-5">
           <section className="rounded-2xl border p-5" style={{ background: 'var(--bg2)', borderColor: 'var(--border)' }}>
             <div className="flex items-start justify-between gap-3 mb-4">
               <div>
@@ -197,9 +222,8 @@ export default function Login() {
             <p className="mt-4 flex items-center gap-1.5 text-[12px]" style={{ color: 'var(--text3)' }}>
               <ShieldCheck className="w-3.5 h-3.5" /> Every action is written to the audit trail under the persona's name.
             </p>
-          </section>
+          </section></div>
         )}
-      </div>
     </div>
   )
 }
@@ -208,7 +232,7 @@ function Field({ label, icon: Icon, trailing, children }) {
   return (
     <label className="block">
       <span className="text-[12px] font-medium" style={{ color: 'var(--text2)' }}>{label}</span>
-      <div className="mt-1 flex items-center gap-2 px-3 rounded-lg border"
+      <div className="mt-1 flex items-center gap-2 px-3 h-11 rounded-xl border transition focus-within:ring-2 focus-within:ring-black/10"
            style={{ background: 'var(--card)', borderColor: 'var(--border)' }}>
         {Icon && <Icon className="w-4 h-4 shrink-0" style={{ color: 'var(--text3)' }} />}
         {children}

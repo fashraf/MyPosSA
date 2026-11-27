@@ -9,7 +9,8 @@ import { USE_MOCKS } from '../../lib/env'
 import { request } from '../../lib/api'
 import { PageHeader } from '../components'
 import SearchSelect from '../components/SearchSelect'
-import { sar } from '../lib'
+import { sar, ConfirmDialog } from '../lib'
+import { Note } from '../ayn'
 
 /* On the server the 'Verify' step becomes 'Database': where this client's data lives (its own database). */
 const STEPS = ['Company', 'Subscription', 'Admin user', 'Location', 'Configuration', USE_MOCKS ? 'Verify' : 'Database', 'Review']
@@ -71,7 +72,8 @@ export default function ClientNew() {
     defaultVat: 15, pricesIncludeVat: true,
     certificate: '', certificateExpiry: '',
     otp: '',
-    slug: '', db: { host: 'localhost', port: '5432', database: '', user: 'mypos_app', password: '' },
+    slug: '', dbMode: 'new', db: { host: 'localhost', port: '5432', database: '', user: 'mypos_app', password: '' },
+    notes: '',
   })
   const setDb = (k) => (e) => { setDbTest(null); setForm((f) => ({ ...f, db: { ...f.db, [k]: e.target.value } })) }
   const testDb = async () => {
@@ -126,8 +128,10 @@ export default function ClientNew() {
       if (!form.otp) e.otp = 'Enter the code sent to the contact mobile.'
     } else {
       if (!/^[a-z0-9-]{3,40}$/.test(form.slug)) e.slug = 'Address name: 3-40 lowercase letters, digits or dashes (e.g. pos1).'
-      if (!form.db.host.trim() || !form.db.database.trim() || !form.db.user.trim()) e.db = 'Database host, name and user are required.'
-      else if (!form.db.password) e.db = 'Enter the database password.'
+      if (form.dbMode === 'existing') {
+        if (!form.db.host.trim() || !form.db.database.trim() || !form.db.user.trim()) e.db = 'Database host, name and user are required.'
+        else if (!form.db.password) e.db = 'Enter the database password.'
+      }
     }
     return e
   }, [form])
@@ -151,10 +155,14 @@ export default function ClientNew() {
     if (canAdvance) setStep((s) => Math.min(STEPS.length - 1, s + 1))
   }
 
+  const [confirmCreate, setConfirmCreate] = useState(false)
   const submit = async () => {
+    /* A new database is created on the server: ask once, plainly, before doing it. */
+    if (!USE_MOCKS && form.dbMode === 'new' && !confirmCreate) { setConfirmCreate(true); return }
+    setConfirmCreate(false)
     setBusy(true); setError('')
     try {
-      await tenantService.create(form)
+      await tenantService.create({ ...form, createDatabase: !USE_MOCKS && form.dbMode === 'new', db: form.dbMode === 'new' ? undefined : form.db })
       navigate('/superadmin/clients')
     } catch (e) { setError(e.message) } finally { setBusy(false) }
   }
@@ -411,16 +419,24 @@ export default function ClientNew() {
 
         {step === 5 && !USE_MOCKS && (
           <div className="space-y-4">
-            <p className="text-[12.5px]" style={{ color: 'var(--text2)' }}>
-              Each client has its own database. Create an empty one on the database server first
-              (pgAdmin: <span className="font-mono">CREATE DATABASE "CLIENT_POS1"</span>), then enter it here. Every table is prepared for you.
-            </p>
+            <div className="grid gap-3 sm:grid-cols-2">
+              {[['new', 'Create a new database for this client', 'Recommended. Ayn creates an empty database named after this client\'s ID (ayn_<guid>) and prepares every table.'],
+                ['existing', 'Use a database I already created', 'For a database made in pgAdmin or on another server.']].map(([v, title, body]) => (
+                <button key={v} type="button" onClick={() => { setDbTest(null); setForm({ ...form, dbMode: v }) }}
+                        className="text-start rounded-xl border p-3.5 transition"
+                        style={{ background: form.dbMode === v ? 'var(--primary-light)' : 'var(--card)', borderColor: form.dbMode === v ? 'var(--primary)' : 'var(--border)', borderWidth: form.dbMode === v ? 2 : 1 }}>
+                  <p className="text-[13px] font-semibold" style={{ color: 'var(--text)' }}>{title}</p>
+                  <p className="text-[12px] mt-1" style={{ color: 'var(--text3)' }}>{body}</p>
+                </button>
+              ))}
+            </div>
             <Grid>
               <F label="Address name" required error={show('slug')} hint={form.slug ? `Sign-in address: ${form.slug}.wateeq.com` : 'e.g. pos1'}>
                 <I value={form.slug} maxLength={40} placeholder="pos1"
                    onChange={(e) => setForm({ ...form, slug: e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, '') })}
                    onBlur={() => setTouched({ ...touched, slug: true })} />
               </F>
+              {form.dbMode === 'existing' && <>
               <F label="Database name" required><I value={form.db.database} onChange={setDb('database')} placeholder="CLIENT_POS1" /></F>
               <F label="Host" required><I value={form.db.host} onChange={setDb('host')} /></F>
               <F label="Port" required><I value={form.db.port} onChange={setDb('port')} maxLength={5} /></F>
@@ -429,8 +445,16 @@ export default function ClientNew() {
                 <I type="password" value={form.db.password} onChange={setDb('password')}
                    onBlur={() => setTouched({ ...touched, db: true })} />
               </F>
+              </>}
+              <F label="Notes" hint="Optional, for your team (contract, contact preferences…)."><I value={form.notes} onChange={set('notes')} /></F>
             </Grid>
-            <div className="flex items-center gap-3">
+            {form.dbMode === 'new' && (
+              <Note tone="info" title="What happens when you create this client">
+                A new database is created on the same server as Ayn's own, every table is prepared, and only the admin account is
+                made (with the username and starting password from step 3). The admin then creates the client's other users.
+              </Note>
+            )}
+            {form.dbMode === 'existing' && <div className="flex items-center gap-3">
               <button type="button" onClick={testDb} disabled={dbTest?.busy || !!errors.db}
                       className="h-9 px-4 rounded-lg border text-[12.5px] font-medium disabled:opacity-50"
                       style={{ borderColor: 'var(--border)', color: 'var(--text)' }}>
@@ -438,7 +462,7 @@ export default function ClientNew() {
               </button>
               {dbTest?.ok && <span className="text-[12.5px]" style={{ color: 'var(--success)' }}>Connected.</span>}
               {dbTest?.error && <span className="text-[12.5px]" style={{ color: 'var(--danger)' }}>{dbTest.error}</span>}
-            </div>
+            </div>}
           </div>
         )}
 
@@ -473,8 +497,9 @@ export default function ClientNew() {
               ['Company', [['Name', form.companyName], ['CR', form.cr || '—'], ['VAT', form.vat || '—'],
                            ['Industry', form.industry], ['City', form.city || '—'],
                            ['Email', form.email || '—'], ['Phone', form.phone || '—']]],
-              ...(USE_MOCKS ? [] : [['Database', [['Address', `${form.slug}.wateeq.com`], ['Database', form.db.database],
-                                                ['Server', `${form.db.host}:${form.db.port}`], ['User', form.db.user]]]]),
+              ...(USE_MOCKS ? [] : [['Database', form.dbMode === 'new'
+                ? [['Address', `${form.slug}.wateeq.com`], ['Database', 'New — ayn_<client id>, created now'], ['Server', 'Same as Ayn']]
+                : [['Address', `${form.slug}.wateeq.com`], ['Database', form.db.database], ['Server', `${form.db.host}:${form.db.port}`], ['User', form.db.user]]]]),
               ['Subscription', [['Plan', form.plan], ['Cycle', form.cycle],
                                 ['Starts', form.startsOn], ['Trial', form.trial ? 'Yes' : 'No']]],
               ['Admin user', [['Name', form.adminName], ['Username', form.adminUsername],
@@ -520,6 +545,22 @@ export default function ClientNew() {
         )}
       </div>
       </div>
+
+      {confirmCreate && (
+        <ConfirmDialog
+          title="Create a new database for this client?"
+          body={`Ayn will create an empty database for ${form.companyName || 'this client'}, prepare every table, and create the admin ${form.adminUsername || ''}.`}
+          consequences={[
+            'A new database ayn_<client id> is created on the database server',
+            `The client signs in at ${form.slug || 'its address'}.wateeq.com`,
+            'Only the admin account is created; the client creates its other users',
+            'Deleting the client later does not drop the database',
+          ]}
+          confirmLabel="Yes, create database and client"
+          onCancel={() => setConfirmCreate(false)}
+          onConfirm={submit}
+        />
+      )}
 
       <div className="flex items-center justify-between gap-3">
         {/* Named, not counted. "2 fields need attention" makes you hunt for
