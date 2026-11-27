@@ -281,3 +281,5 @@ html[dir="rtl"] .ayn-slide { animation-name: ayn-in-rtl; }
 
 /* Login backdrop: soft dotted grid. */
 .ayn-dotgrid { background-image: radial-gradient(color-mix(in srgb, var(--text3) 28%, transparent) 1px, transparent 1px); background-size: 18px 18px; }
+.ayn-modal { width: 80vw; height: 80vh; max-width: 1500px; }
+@media (max-width: 768px) { .ayn-modal { width: 100vw; height: 100vh; border-radius: 0; } }

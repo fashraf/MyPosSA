@@ -243,7 +243,7 @@ export function ApiPerformance() {
     <div className="space-y-4">
       <PageHeader icon={Timer} title="API performance" description={`How every endpoint performs across all clients. Slow = over ${ms(d?.thresholdMs ?? 1000)}.`} />
       <Toolbar filters={<Segmented value={hours} onChange={setHours} options={[[1, '1 h'], [24, '24 h'], [168, '7 d'], [720, '30 d']]} />}
-               search={q} onSearch={setQ} placeholder="Find an endpoint (e.g. /api/sales)"
+               search={q} onSearch={setQ} active={onlySlow} onClear={() => { setQ(''); setOnlySlow(false) }} placeholder="Find an endpoint (e.g. /api/sales)"
                right={<><label className="flex items-center gap-1.5 text-[12px] whitespace-nowrap" style={{ color: 'var(--text2)' }}><input type="checkbox" checked={onlySlow} onChange={(e) => setOnlySlow(e.target.checked)} /> Slow only</label><Refresh busy={busy} onClick={reload} /></>} />
       <Failed error={error} unreachable={d?.unreachable} />
       {d?.slow?.length > 0 && (
@@ -293,7 +293,7 @@ export function SqlPerformance() {
     <div className="space-y-4">
       <PageHeader icon={Database} title="SQL performance" description={`Every query the API ran in client databases. Slow = over ${ms(d?.thresholdMs ?? 200)}.`} />
       <Toolbar filters={<><Segmented value={hours} onChange={setHours} options={[[1, '1 h'], [24, '24 h'], [168, '7 d']]} /><Segmented value={kind} onChange={setKind} options={[['all', 'All'], ['read', 'Reads'], ['write', 'Writes']]} /></>}
-               search={q} onSearch={setQ} placeholder="Find a table or statement (e.g. sales.sale)" right={<Refresh busy={busy} onClick={reload} />} />
+               search={q} onSearch={setQ} active={kind !== 'all'} onClear={() => { setQ(''); setKind('all') }} placeholder="Find a table or statement (e.g. sales.sale)" right={<Refresh busy={busy} onClick={reload} />} />
       <Failed error={error} unreachable={d?.unreachable} />
       {d?.slow?.length > 0 && (
         <Note tone="bad" title={`${d.slow.length} slow quer${d.slow.length === 1 ? 'y' : 'ies'}`}>
@@ -352,7 +352,7 @@ export function FrontendAudit() {
     <div className="space-y-4">
       <PageHeader icon={MonitorSmartphone} title="Front-end audit" description="Screens opened and actions taken in Ayn and the POS, and screens that loaded slowly." />
       <Toolbar filters={<Segmented value={kind} onChange={setKind} options={[['', 'All'], ['view', 'Screens'], ['action', 'Actions'], ['slow', 'Slow']]} />}
-               search={q} onSearch={setQ} placeholder="Find a screen, person or client" right={<Refresh busy={busy} onClick={reload} />} />
+               search={q} onSearch={setQ} active={!!kind} onClear={() => { setQ(''); setKind('') }} placeholder="Find a screen, person or client" right={<Refresh busy={busy} onClick={reload} />} />
       <Failed error={error} />
       <Panel pad={false}>
         <Table rows={rows} empty="Nothing recorded yet. Screens are recorded as people use Ayn." columns={[
@@ -399,7 +399,7 @@ export function Errors() {
         ))}
       </div>
       <Toolbar filters={<><Segmented value={source} onChange={setSource} options={SOURCES} /><Segmented value={show} onChange={setShow} options={[['open', 'Open'], ['resolved', 'Resolved'], ['all', 'All']]} /></>}
-               search={q} onSearch={setQ} placeholder="Find by message, client, page or user" right={<Refresh busy={busy} onClick={reload} />} />
+               search={q} onSearch={setQ} active={!!source || show !== 'open'} onClear={() => { setQ(''); setSource(''); setShow('open') }} placeholder="Find by message, client, page or user" right={<Refresh busy={busy} onClick={reload} />} />
       <Failed error={error} />
       <Panel pad={false}>
         <Table rows={rows} onRow={setOpen} empty={show === 'open' ? 'No open errors. 🎉' : 'Nothing here.'} columns={[
@@ -443,6 +443,7 @@ const ACTION_TONE = (a) => (/FAIL|DENIED|ERROR/i.test(a) ? 'bad' : /DELETE|VOID|
 export function RecentActivity({ clientId, embedded = false }) {
   const [q, setQ] = useState('')
   const [only, setOnly] = useState('')
+  const [shown, setShown] = useState(10)
   const { data, error, busy, reload } = useData(() => observability.clientActivity(clientId), [clientId], 30000)
   const rows = (data?.items ?? []).filter((r) => (!only || (only === 'fail' ? r.result !== 'success' : ACTION_TONE(r.action) === only))
     && (!q || `${r.client} ${r.user} ${r.action} ${r.module} ${r.entity} ${r.entityId}`.toLowerCase().includes(q.toLowerCase())))
@@ -450,10 +451,10 @@ export function RecentActivity({ clientId, embedded = false }) {
     <div className="space-y-4">
       {!embedded && <PageHeader icon={Clock} title="Recent activity" description="What each client did, newest first: sign-ins, sales, changes, refusals. Updates every 30 seconds." />}
       <Toolbar filters={<Segmented value={only} onChange={setOnly} options={[['', 'All'], ['info', 'Sign-ins'], ['ok', 'Changes'], ['warn', 'Voids & deletes'], ['fail', 'Failed']]} />}
-               search={q} onSearch={setQ} placeholder="Find a client, user or action" right={<Refresh busy={busy} onClick={reload} />} />
+               search={q} onSearch={setQ} placeholder="Find a client, user or action" active={!!only} onClear={() => { setOnly(''); setQ('') }} right={<Refresh busy={busy} onClick={reload} />} />
       <Failed error={error} unreachable={data?.unreachable} />
       <Panel pad={false}>
-        <Table rows={rows} empty="No activity yet." columns={[
+        <Table rows={rows.slice(0, shown)} empty="No activity yet." columns={[
           ['When', (r) => <span title={when(r.at)}>{ago(r.at)}</span>],
           ...(clientId ? [] : [['Client', (r) => <Link to={`/superadmin/clients/${r.clientId}`} className="hover:underline" style={{ color: 'var(--text)' }}>{r.client}</Link>]]),
           ['User', (r) => r.user ?? '—'],
@@ -462,6 +463,10 @@ export function RecentActivity({ clientId, embedded = false }) {
           ['On', (r) => <span title={r.page ?? undefined}>{[r.entity, r.entityId].filter(Boolean).join(' #') || '—'}</span>],
           ['Result', (r) => (r.result === 'success' ? <CheckCircle2 className="w-4 h-4" style={{ color: 'var(--success)' }} /> : <span title={r.error ?? undefined} style={{ color: 'var(--danger)' }}>{r.result}</span>)],
         ]} />
+        <div className="px-4 py-2.5 flex items-center justify-between border-t border-dotted text-[12px]" style={{ borderColor: 'var(--border2)', color: 'var(--text3)' }}>
+          <span>Showing {Math.min(shown, rows.length)} of {rows.length}</span>
+          {shown < rows.length && <button onClick={() => setShown(shown + 10)} className="h-7 px-2.5 rounded-lg border" style={{ borderColor: 'var(--border)', color: 'var(--text)' }}>Show 10 more</button>}
+        </div>
       </Panel>
     </div>
   )

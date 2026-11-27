@@ -1,0 +1,743 @@
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { Link, useSearchParams } from 'react-router-dom'
+import {
+  AlertTriangle, Ban, CalendarClock, CheckCircle2, Clock, Cpu, CreditCard, Database, FileCheck2, Gauge as GaugeIcon, HardDrive, KeyRound,
+  LogIn, MemoryStick, Plus, Printer, Receipt, RefreshCw, ShoppingBag, Timer, TrendingUp, Users2, Utensils, Wallet, XCircle,
+} from 'lucide-react'
+import { PageHeader } from '../components'
+import { clientService, observability } from '../services'
+import { useToast } from '../toast'
+import { sar } from '../lib'
+import {
+  Bars, Change, Drawer, Gauge, LineChart, Meter, Note, Panel, Pill, Section, Segmented, StatCard, Table, Toolbar, ago, bytes, dur, ms, num, time, when,
+} from '../ayn'
+
+/*────────────────────────── shared ──*/
+
+function useData(load, deps = [], every = 0) {
+  const [data, setData] = useState(null)
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+  const run = useCallback(() => {
+    setBusy(true)
+    return load().then((d) => { setData(d); setError('') }).catch((e) => setError(e.message)).finally(() => setBusy(false))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, deps)
+  useEffect(() => { run() }, [run])
+  useEffect(() => { if (!every) return; const t = setInterval(run, every); return () => clearInterval(t) }, [run, every])
+  return { data, error, busy, reload: run }
+}
+
+export function Refresh({ busy, onClick }) {
+  return (
+    <button onClick={onClick} title="Read the figures again now" className="h-8 px-2.5 rounded-lg border inline-flex items-center gap-1.5 text-[12px] shrink-0"
+            style={{ borderColor: 'var(--border)', background: 'var(--card)', color: 'var(--text2)' }}>
+      <RefreshCw className={`w-3.5 h-3.5 ${busy ? 'animate-spin' : ''}`} /> Refresh
+    </button>
+  )
+}
+
+function Problems({ error, unreachable }) {
+  return (
+    <>
+      {error && <Note tone="bad" title="Could not load">{error}</Note>}
+      {unreachable?.length > 0 && <Note tone="warn" title={`${unreachable.length} client database(s) could not be read`}>{unreachable.map((u) => `${u.client}: ${u.error}`).join(' · ')}</Note>}
+    </>
+  )
+}
+
+const HOURS = Array.from({ length: 24 }, (_, i) => `${String(i).padStart(2, '0')}:00`)
+const COMPARE = (today, yesterday, lastWeek, name = '') => [
+  { name: `Today${name}`, values: today ?? [], color: 'var(--primary)', width: 2.4 },
+  { name: 'Yesterday', values: yesterday ?? [], color: 'var(--cyan)', dashed: true },
+  { name: 'Same day last week', values: lastWeek ?? [], color: 'var(--text3)', opacity: 0.6 },
+]
+
+/*══════════════════════════ Usage: server load ══*/
+
+export function ServerLoad() {
+  const { data: d, error, busy, reload } = useData(() => observability.server(), [], 30000)
+  const [metric, setMetric] = useState('cpu')
+  const n = d?.now ?? {}
+  const series = (day) => (d?.hourly?.[day] ?? []).map((h) => h[metric])
+  const s = d?.summary ?? {}
+  return (
+    <div className="space-y-4">
+      <PageHeader icon={GaugeIcon} title="Usage and server load" description="Live load on the server, and today against yesterday and the same day last week. Updates every 30 seconds."
+                  actions={<Refresh busy={busy} onClick={reload} />} />
+      <Problems error={error} />
+      {d && (
+        <>
+          <Panel title="Right now" subtitle={`${n.machine ?? ''} · ${n.os ?? ''} · ${n.cores ?? '—'} cores · read ${ago(n.at)}`}>
+            <div className="grid gap-4 grid-cols-2 md:grid-cols-4">
+              <Gauge label="CPU (this API)" value={n.cpuPct} sub={`${n.threads ?? '—'} threads · ${n.threadPoolBusy ?? 0} busy workers`} />
+              <Gauge label="Memory (server)" value={n.memoryPct} sub={`${bytes(n.memoryUsedBytes)} of ${bytes(n.memoryTotalBytes)} · API ${n.processMb} MB`} warn={75} bad={90} />
+              <Gauge label="Disk used" value={n.diskFreePct == null ? null : 100 - n.diskFreePct} sub={`${bytes(n.diskFreeBytes)} free of ${bytes(n.diskTotalBytes)}`} warn={80} bad={92} />
+              <Gauge label="Database connections" value={n.dbConnections < 0 ? null : Math.min(100, n.dbConnections)} suffix="" sub="open on the database server (limit usually 100)" warn={60} bad={85} />
+            </div>
+          </Panel>
+
+          <div className="ayn-grid">
+            {[['Average CPU', 'cpuAvg', '%'], ['Peak CPU', 'cpuMax', '%'], ['Average memory', 'memoryAvg', '%'], ['Requests', 'requests', ''], ['Server errors', 'errors', '']].map(([label, key, unit]) => (
+              <StatCard key={key} label={`${label} · today`} value={s.today?.[key] == null ? '—' : `${num(s.today[key])}${unit}`}
+                        tone={key === 'errors' && s.today?.errors ? 'bad' : 'neutral'}
+                        sub={<span className="flex flex-col"><Change now={s.today?.[key] ?? 0} before={s.yesterday?.[key]} invert={key !== 'requests'} />
+                          <Change now={s.today?.[key] ?? 0} before={s.lastWeek?.[key]} label="vs last week" invert={key !== 'requests'} /></span>} />
+            ))}
+          </div>
+
+          <Panel title="Today vs yesterday vs last week" subtitle={d.sampledSince ? `Sampled every minute since ${when(d.sampledSince)}` : 'Samples start one minute after the API starts.'}
+                 right={<Segmented value={metric} onChange={setMetric} options={[['cpu', 'CPU %'], ['memory', 'Memory %'], ['requests', 'Requests'], ['errors', 'Errors'], ['connections', 'Connections']]} />}>
+            <LineChart labels={HOURS} series={COMPARE(series('today'), series('yesterday'), series('lastWeek'))} height={200} format={(v) => (metric === 'cpu' || metric === 'memory' ? `${v}%` : num(v))} />
+          </Panel>
+        </>
+      )}
+    </div>
+  )
+}
+
+/*══════════════════════════ Trends: logins, errors, orders… with drill-down ══*/
+
+const METRICS = [
+  ['orders', 'Orders', ShoppingBag, 'var(--success)', false],
+  ['sales', 'Takings', Wallet, 'var(--cyan)', false],
+  ['logins', 'Sign-ins', LogIn, 'var(--primary)', false],
+  ['failedLogins', 'Failed sign-ins', KeyRound, 'var(--warning)', true],
+  ['voids', 'Voids', Ban, 'var(--warning)', true],
+  ['apiFailures', 'Failed requests', XCircle, 'var(--danger)', true],
+  ['errors', 'Errors', AlertTriangle, 'var(--danger)', true],
+]
+
+/** Small cards with a chart each; click one for the full picture in a window. */
+export function TrendCards({ clientId }) {
+  const { data: d, error, busy, reload } = useData(() => observability.trends(clientId, 30), [clientId], 120000)
+  const [open, setOpen] = useState(null)
+  const fmt = (k, v) => (k === 'sales' ? sar(v) : num(v))
+  return (
+    <div className="space-y-3">
+      <div className="flex items-center gap-2">
+        <h3 className="text-[13px] font-semibold" style={{ color: 'var(--text)' }}>Today at a glance</h3>
+        <span className="text-[11.5px]" style={{ color: 'var(--text3)' }}>compared with the same time yesterday · click a card for detail</span>
+        <span className="ms-auto"><Refresh busy={busy} onClick={reload} /></span>
+      </div>
+      <Problems error={error} unreachable={d?.unreachable} />
+      <div className="ayn-grid">
+        {METRICS.map(([k, label, Icon, color, invert]) => {
+          const m = d?.metrics?.[k]
+          return (
+            <StatCard key={k} icon={Icon} label={label} value={m ? fmt(k, m.today) : '—'} onClick={() => m && setOpen(k)}
+                      tone={invert && m?.today > (m?.yesterdaySoFar ?? 0) * 1.5 && m?.today > 2 ? 'bad' : 'neutral'}
+                      sub={m ? <Change now={m.today} before={m.yesterdaySoFar} invert={invert} label="vs yesterday" /> : null}
+                      chart={m ? <Bars data={m.hourly.today.map((v, i) => ({ label: HOURS[i], value: v }))} color={color} height={26} label={(x) => `${x.label}: ${fmt(k, x.value)}`} /> : null} />
+          )
+        })}
+      </div>
+      {d && open && <TrendWindow k={open} d={d} onClose={() => setOpen(null)} fmt={fmt} />}
+    </div>
+  )
+}
+
+function TrendWindow({ k, d, onClose, fmt }) {
+  const m = d.metrics[k]
+  const [label, , color, invert] = (() => { const x = METRICS.find((z) => z[0] === k); return [x[1], x[2], x[3], x[4]] })()
+  const [day, setDay] = useState(null)
+  return (
+    <Drawer open onClose={onClose} title={label} subtitle="Today against yesterday and last week, then the last 30 days">
+      <div className="ayn-grid">
+        <StatCard label="Today" value={fmt(k, m.today)} sub={<Change now={m.today} before={m.yesterdaySoFar} invert={invert} />} />
+        <StatCard label="Yesterday (whole day)" value={fmt(k, m.yesterday)} />
+        <StatCard label="Same day last week" value={fmt(k, m.lastWeek)} sub={<Change now={m.today} before={m.lastWeekSoFar} invert={invert} label="vs last week so far" />} />
+        <StatCard label="Last 7 days" value={fmt(k, m.thisWeek)} sub={<Change now={m.thisWeek} before={m.previousWeek} invert={invert} label="vs the 7 before" />} />
+      </div>
+      <Panel title="By hour (UTC)" subtitle="Hover for the values">
+        <LineChart labels={HOURS} series={COMPARE(m.hourly.today, m.hourly.yesterday, m.hourly.lastWeek)} height={220} format={(v) => fmt(k, v)} />
+      </Panel>
+      <Panel title="Last 30 days" subtitle="Click a day to see each client on that day">
+        <div className="flex items-end gap-[3px] h-[120px]">
+          {m.daily.map((x) => {
+            const max = Math.max(1, ...m.daily.map((z) => z.value))
+            return <button key={x.date} title={`${x.label}: ${fmt(k, x.value)}`} onClick={() => setDay(x)} className="flex-1 rounded-t-[3px] min-h-[2px]"
+                           style={{ height: `${Math.max(2, (x.value / max) * 100)}%`, background: color, opacity: day?.date === x.date ? 1 : 0.55 }} />
+          })}
+        </div>
+        <div className="flex justify-between text-[11px] mt-1" style={{ color: 'var(--text3)' }}><span>{m.daily[0]?.label}</span><span>{m.daily.at(-1)?.label}</span></div>
+      </Panel>
+      <Panel title="By client · today" pad={false}>
+        <Table rows={d.perClient} empty="No clients." columns={[
+          ['Client', (r) => <Link to={`/superadmin/clients/${r.id}`} className="hover:underline" style={{ color: 'var(--text)' }}>{r.name}</Link>],
+          ['Orders today', (r) => num(r.ordersToday), { align: 'right' }],
+          ['Yesterday', (r) => num(r.ordersYesterday), { align: 'right' }],
+          ['Change', (r) => <Change now={r.ordersToday} before={r.ordersYesterday} label="" />, { align: 'right' }],
+          ['Voids', (r) => (r.voidsToday ? <Pill tone="warn">{r.voidsToday}</Pill> : '0'), { align: 'right' }],
+          ['Sign-ins', (r) => num(r.loginsToday), { align: 'right' }],
+          ['Failed requests', (r) => (r.failuresToday ? <Pill tone="bad">{r.failuresToday}</Pill> : '0'), { align: 'right' }],
+        ]} />
+      </Panel>
+    </Drawer>
+  )
+}
+
+/*══════════════════════════ Order and printing speed ══*/
+
+const STAGES = [
+  ['betweenOrders', 'Between orders', 'How often a new order is placed', ShoppingBag],
+  ['toReceiptPrint', 'Order → receipt printed', 'From payment to the receipt printing', Printer],
+  ['toKitchenPrint', 'Order → kitchen ticket printed', 'From payment to the kitchen printer', Printer],
+  ['toKitchen', 'Order → kitchen screen', 'From payment to the kitchen display', Utensils],
+  ['waitBeforeStart', 'Waiting in the kitchen', 'Kitchen screen until someone starts it', Clock],
+  ['prepare', 'Preparing', 'Started until ready', Utensils],
+  ['readyToCollected', 'Ready → collected', 'Ready until handed over', CheckCircle2],
+  ['total', 'Whole order', 'Placed until collected (or ready)', Timer],
+]
+
+export function OrderSpeed({ clientId, embedded }) {
+  const [days, setDays] = useState(1)
+  const { data: d, error, busy, reload } = useData(() => observability.orderSpeed(clientId, days), [clientId, days], 60000)
+  const slow = (k, v) => (v == null ? undefined : (k === 'toReceiptPrint' || k === 'toKitchenPrint' || k === 'toKitchen') ? (v > 20 ? 'var(--danger)' : v > 8 ? 'var(--warning)' : undefined) : undefined)
+  return (
+    <div className="space-y-4">
+      {!embedded && <PageHeader icon={Timer} title="Order and printing speed" description="How fast orders are placed, printed and prepared — each step with its timestamp and the time between." />}
+      <Toolbar filters={<Segmented value={days} onChange={setDays} options={[[1, 'Today (24 h)'], [7, '7 days'], [30, '30 days']]} />} right={<Refresh busy={busy} onClick={reload} />} />
+      <Problems error={error} unreachable={d?.unreachable} />
+      {d && (
+        <>
+          <div className="ayn-grid">
+            <StatCard icon={ShoppingBag} label="Orders" value={num(d.orders)} sub={`${d.perHour} per hour on average`} chart={<Bars data={d.perHourSeries} color="var(--success)" height={26} label={(x) => `${x.hour} (Saudi): ${x.value} orders`} />} />
+            <StatCard icon={TrendingUp} label="Busiest hour" value={d.busiestHour ? `${d.busiestHour.orders} orders` : '—'} sub={d.busiestHour?.hour ?? 'no orders'} />
+            <StatCard icon={Printer} label="Not printed" value={num(d.notPrinted)} tone={d.notPrinted ? 'warn' : 'ok'} sub="orders with no print recorded" />
+          </div>
+          <Panel title="Each step" subtitle="Median (half were faster) · 90% were faster than · slowest">
+            <div className="grid gap-2.5 sm:grid-cols-2 xl:grid-cols-4">
+              {STAGES.map(([k, label, hint, Icon]) => {
+                const st = d.stages?.[k] ?? {}
+                return (
+                  <div key={k} className="rounded-xl border p-3" style={{ borderColor: 'var(--border)' }} title={hint}>
+                    <div className="flex items-center gap-1.5 text-[11.5px]" style={{ color: 'var(--text3)' }}><Icon className="w-3.5 h-3.5" />{label}</div>
+                    <div className="text-[18px] font-semibold tabular-nums mt-1" style={{ color: slow(k, st.median) ?? 'var(--text)' }}>{dur(st.median)}</div>
+                    <div className="text-[11.5px] mt-0.5 flex gap-3" style={{ color: 'var(--text3)' }}>
+                      <span>90%: {dur(st.p90)}</span><span>max {dur(st.max)}</span><span>{num(st.count ?? 0)} orders</span>
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
+          </Panel>
+          <Panel title="Orders, newest first" subtitle="Click an order for its full timeline" pad={false}>
+            <Table rows={d.list.map((o) => ({ ...o, id: `${o.clientId}-${o.invoiceNo}` }))} empty="No orders in this period."
+              expand={(o) => <OrderTimeline o={o} />}
+              columns={[
+                ...(clientId ? [] : [['Client', (o) => o.client]]),
+                ['Invoice', (o) => <span className="font-mono">{o.invoiceNo}</span>],
+                ['Placed', (o) => <span title={when(o.placedAt)}>{time(o.placedAt)}</span>],
+                ['Gap', (o) => dur(o.secondsSincePrevious), { align: 'right' }],
+                ['Receipt', (o) => <span style={{ color: slow('toReceiptPrint', o.toReceiptPrint) }}>{o.receiptPrintedAt ? `+${dur(o.toReceiptPrint)}` : <Pill tone="warn">not printed</Pill>}</span>, { align: 'right' }],
+                ['Kitchen print', (o) => <span style={{ color: slow('toKitchenPrint', o.toKitchenPrint) }}>{o.kitchenPrintedAt ? `+${dur(o.toKitchenPrint)}` : '—'}</span>, { align: 'right' }],
+                ['Prepared in', (o) => dur(o.prepare), { align: 'right' }],
+                ['Total', (o) => dur(o.total), { align: 'right' }],
+                ['Cashier', (o) => o.cashier ?? '—'],
+                ['Amount', (o) => sar(o.totalH), { align: 'right' }],
+              ]} />
+          </Panel>
+        </>
+      )}
+    </div>
+  )
+}
+
+function OrderTimeline({ o }) {
+  const steps = [['Placed', o.placedAt], ['Receipt printed', o.receiptPrintedAt], ['Kitchen ticket printed', o.kitchenPrintedAt], ['On kitchen screen', o.kitchenSentAt],
+    ['Started', o.startedAt], ['Ready', o.readyAt], ['Collected', o.collectedAt]].filter(([, at]) => at)
+    .sort((a, b) => new Date(a[1]) - new Date(b[1]))
+  return (
+    <div className="ayn-card p-3">
+      <ol className="flex flex-wrap items-start gap-y-3">
+        {steps.map(([label, at], i) => (
+          <li key={label} className="flex items-start">
+            <div className="text-center min-w-[110px]">
+              <div className="mx-auto w-2.5 h-2.5 rounded-full" style={{ background: i === steps.length - 1 ? 'var(--success)' : 'var(--primary)' }} />
+              <p className="text-[12px] font-medium mt-1" style={{ color: 'var(--text)' }}>{label}</p>
+              <p className="text-[11.5px] font-mono" style={{ color: 'var(--text3)' }}>{time(at)}</p>
+            </div>
+            {i < steps.length - 1 && (
+              <div className="pt-0.5 px-1 text-center">
+                <div className="w-16 border-t border-dotted mt-[5px]" style={{ borderColor: 'var(--border2)' }} />
+                <p className="text-[11px] mt-0.5" style={{ color: 'var(--text2)' }}>+{dur((new Date(steps[i + 1][1]) - new Date(at)) / 1000)}</p>
+              </div>
+            )}
+          </li>
+        ))}
+      </ol>
+      <p className="text-[11.5px] mt-2" style={{ color: 'var(--text3)' }}>{o.items} items · {o.type ?? '—'} · {o.prints} print{o.prints === 1 ? '' : 's'} · by {o.cashier ?? '—'}</p>
+    </div>
+  )
+}
+
+/*══════════════════════════ Sessions: open and close ══*/
+
+export function Sessions({ clientId, embedded }) {
+  const [days, setDays] = useState(14)
+  const [status, setStatus] = useState('')
+  const [q, setQ] = useState('')
+  const { data: d, error, busy, reload } = useData(() => observability.sessions(clientId, days), [clientId, days], 60000)
+  const rows = (d?.items ?? []).filter((s) => (!status || (status === 'open' ? !s.closedAt : status === 'diff' ? s.discrepancyH : !!s.closedAt))
+    && (!q || `${s.client} ${s.openedBy} ${s.closedBy} ${s.branch} ${s.sessionNo}`.toLowerCase().includes(q.toLowerCase())))
+  return (
+    <div className="space-y-4">
+      {!embedded && <PageHeader icon={CalendarClock} title="Sessions" description="When each client opened and closed its day: who, how long, how many orders, and whether the cash matched." />}
+      <div className="ayn-grid">
+        <StatCard icon={Clock} label="Open now" value={num(d?.openNow ?? 0)} tone={d?.openNow ? 'info' : 'neutral'} onClick={() => setStatus('open')} />
+        <StatCard icon={Timer} label="Average day" value={dur((d?.avgMinutesOpen ?? 0) * 60)} sub="from open to close" />
+        <StatCard icon={AlertTriangle} label="Cash did not match" value={num(d?.withDiscrepancy ?? 0)} tone={d?.withDiscrepancy ? 'warn' : 'ok'} onClick={() => setStatus('diff')} />
+      </div>
+      <Toolbar filters={<><Segmented value={days} onChange={setDays} options={[[1, '24 h'], [14, '14 days'], [60, '60 days']]} /><Segmented value={status} onChange={setStatus} options={[['', 'All'], ['open', 'Open'], ['closed', 'Closed'], ['diff', 'Cash mismatch']]} /></>}
+               search={q} onSearch={setQ} placeholder="Find a client, person or session no." active={!!status} onClear={() => { setStatus(''); setQ('') }} right={<Refresh busy={busy} onClick={reload} />} />
+      <Problems error={error} unreachable={d?.unreachable} />
+      <Panel pad={false}>
+        <Table rows={rows.map((s) => ({ ...s, id: `${s.clientId}-${s.sessionNo}` }))} empty="No sessions in this period."
+          expand={(s) => (
+            <div className="grid gap-3 md:grid-cols-3">
+              <div className="ayn-card p-3"><Section title="Opened"><p className="text-[12.5px]">{when(s.openedAt)} by <b>{s.openedBy ?? '—'}</b><br />Float {sar(s.openingH)}</p></Section></div>
+              <div className="ayn-card p-3"><Section title="Closed">{s.closedAt ? <p className="text-[12.5px]">{when(s.closedAt)} by <b>{s.closedBy ?? '—'}</b><br />Expected {sar(s.expectedH)} · counted {sar(s.countedH)}</p> : <p className="text-[12.5px]">Still open ({dur(s.minutesOpen * 60)})</p>}</Section></div>
+              <div className="ayn-card p-3"><Section title="Trading"><p className="text-[12.5px]">{num(s.orders)} orders · {num(s.voids)} voids · {sar(s.salesH)}{s.reopened ? <><br />Reopened {s.reopened}×</> : null}{s.discrepancyReason ? <><br />Reason: {s.discrepancyReason}</> : null}</p></Section></div>
+            </div>
+          )}
+          columns={[
+            ...(clientId ? [] : [['Client', (s) => s.client]]),
+            ['Session', (s) => <span className="font-mono">{s.sessionNo}</span>],
+            ['Branch', (s) => s.branch ?? '—'],
+            ['Opened', (s) => <span title={when(s.openedAt)}>{when(s.openedAt)}</span>],
+            ['By', (s) => s.openedBy ?? '—'],
+            ['Closed', (s) => (s.closedAt ? when(s.closedAt) : <Pill tone="info">open</Pill>)],
+            ['Open for', (s) => dur((s.minutesOpen ?? 0) * 60), { align: 'right' }],
+            ['Orders', (s) => num(s.orders), { align: 'right' }],
+            ['Sales', (s) => sar(s.salesH), { align: 'right' }],
+            ['Cash', (s) => (s.discrepancyH ? <Pill tone={Math.abs(s.discrepancyH) > 5000 ? 'bad' : 'warn'}>{s.discrepancyH > 0 ? '+' : ''}{sar(s.discrepancyH)}</Pill> : s.closedAt ? <Pill tone="ok">matched</Pill> : '—')],
+          ]} />
+      </Panel>
+    </div>
+  )
+}
+
+/*══════════════════════════ Failures for one client, in depth ══*/
+
+const KIND_TONE = { server: 'bad', refused: 'warn', not_found: 'neutral', conflict: 'warn', invalid: 'info' }
+
+export function ClientFailures({ clientId }) {
+  const [days, setDays] = useState(7)
+  const [q, setQ] = useState('')
+  const { data: d, error, busy, reload } = useData(() => observability.failures(clientId, days), [clientId, days])
+  const groups = (d?.groups ?? []).filter((g) => !q || `${g.api} ${g.why} ${g.pages.map((p) => p.page).join(' ')}`.toLowerCase().includes(q.toLowerCase()))
+  return (
+    <div className="space-y-4">
+      <div className="ayn-grid">
+        <StatCard icon={XCircle} label="Failed requests" value={num(d?.totals?.failures ?? 0)} tone={d?.totals?.failures ? 'bad' : 'ok'} sub={`${num(d?.totals?.distinct ?? 0)} different problems`} />
+        <StatCard icon={Ban} label="Voids" value={num(d?.totals?.voids ?? 0)} tone={d?.totals?.voids ? 'warn' : 'ok'} sub={sar(d?.totals?.voidsH ?? 0)} />
+      </div>
+      <Toolbar filters={<Segmented value={days} onChange={setDays} options={[[1, '24 h'], [7, '7 days'], [30, '30 days']]} />} search={q} onSearch={setQ}
+               placeholder="Find an API, reason or page" onClear={() => setQ('')} right={<Refresh busy={busy} onClick={reload} />} />
+      <Problems error={error} unreachable={d?.unreachable} />
+      <Panel title="What failed" subtitle="Grouped by API, answer and reason · most frequent first · click for the full story" pad={false}>
+        <Table rows={groups.map((g) => ({ ...g, id: g.key }))} empty="Nothing failed in this period."
+          expand={(g) => <FailureDetail g={g} />}
+          columns={[
+            ['API', (g) => <span className="font-mono text-[12px]" style={{ color: 'var(--text)' }}>{g.method} {g.api}</span>, { max: 320 }],
+            ['Answer', (g) => <Pill tone={KIND_TONE[g.kind]}>{g.status}</Pill>],
+            ['Why', (g) => <span className="line-clamp-2">{g.why}</span>, { max: 360 }],
+            ['Times', (g) => <b>{num(g.occurrences)}</b>, { align: 'right' }],
+            ['Per day', (g) => g.perDay, { align: 'right' }],
+            ['Pages', (g) => g.pagesAffected, { align: 'right' }],
+            ['Users', (g) => g.users, { align: 'right' }],
+            ['Took', (g) => ms(g.avgMs), { align: 'right' }],
+            ['Last', (g) => ago(g.lastAt)],
+          ]} />
+      </Panel>
+      <div className="grid gap-3 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+        <Panel title="Voided orders" subtitle="Who voided what, when, and how long after the sale" pad={false}>
+          <Table rows={d?.voids?.map((v) => ({ ...v, id: v.invoiceNo }))} empty="No voids." columns={[
+            ['Invoice', (v) => <span className="font-mono">{v.invoiceNo}</span>],
+            ['Sold', (v) => when(v.soldAt)], ['Voided', (v) => when(v.voidedAt)],
+            ['After', (v) => (v.minutesAfterSale == null ? '—' : dur(v.minutesAfterSale * 60)), { align: 'right' }],
+            ['By', (v) => v.by ?? v.cashier ?? '—'], ['Reason', (v) => v.reason], ['Amount', (v) => sar(v.totalH), { align: 'right' }],
+          ]} />
+        </Panel>
+        <Panel title="Why orders are voided">
+          <div className="space-y-2.5">
+            {(d?.voidReasons ?? []).length === 0 && <p className="text-[12.5px]" style={{ color: 'var(--text3)' }}>No voids.</p>}
+            {(d?.voidReasons ?? []).map((r) => (
+              <div key={r.reason} title={`${r.times} voids · ${sar(r.totalH)}`}>
+                <div className="flex justify-between text-[12px] mb-1"><span style={{ color: 'var(--text)' }}>{r.reason}</span><span style={{ color: 'var(--text3)' }}>{r.times} · {sar(r.totalH)}</span></div>
+                <Meter value={r.times} max={d.voidReasons[0].times} height={5} color="var(--warning)" />
+              </div>
+            ))}
+            {(d?.voidsBy ?? []).length > 0 && (
+              <Section title="Voided by">{d.voidsBy.map((v) => <p key={v.who} className="text-[12.5px] flex justify-between"><span>{v.who}</span><span style={{ color: 'var(--text3)' }}>{v.times} · {sar(v.totalH)}</span></p>)}</Section>
+            )}
+          </div>
+        </Panel>
+      </div>
+    </div>
+  )
+}
+
+function FailureDetail({ g }) {
+  const s = g.scenario
+  return (
+    <div className="grid gap-3 lg:grid-cols-2">
+      <div className="ayn-card p-3 space-y-3">
+        <Section title="The scenario (latest time it failed)">
+          <dl className="text-[12.5px] grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
+            {[['When', when(s.at)], ['Who', s.user ?? 'not signed in'], ['On page', s.page ?? '—'], ['Came from', s.previousPage ?? '—'],
+              ['Doing', [s.action, s.module].filter(Boolean).join(' · ') || '—'], ['Record', s.on || '—'], ['Request', `${g.method} ${s.path}`], ['Request id', s.requestId]].map(([k, v]) => (
+              <><dt key={k} style={{ color: 'var(--text3)' }}>{k}</dt><dd className="break-all" style={{ color: 'var(--text)' }}>{v}</dd></>
+            ))}
+          </dl>
+          {s.detail && <pre className="mt-2 text-[11.5px] font-mono whitespace-pre-wrap break-words max-h-40 overflow-auto" style={{ color: 'var(--text2)' }}>{s.detail}</pre>}
+        </Section>
+        <Section title="How often">
+          <p className="text-[12.5px]" style={{ color: 'var(--text2)' }}>{num(g.occurrences)} times since {when(g.firstAt)} · about {g.perDay} a day · {g.perHourWhenHappening} an hour while it happens · {g.users} user(s)</p>
+          <Bars data={g.byHour.map((v, i) => ({ label: `${HOURS[i]} Saudi time`, value: v }))} color="var(--danger)" height={34} />
+          <div className="flex justify-between text-[10.5px]" style={{ color: 'var(--text3)' }}><span>00:00</span><span>12:00</span><span>23:00</span></div>
+        </Section>
+      </div>
+      <div className="ayn-card p-3 space-y-3">
+        <Section title={`Pages where it happens (${g.pagesAffected})`}>
+          {g.pages.length === 0 ? <p className="text-[12.5px]" style={{ color: 'var(--text3)' }}>Page not reported.</p>
+            : g.pages.map((p) => <p key={p.page} className="text-[12.5px] flex justify-between"><span className="font-mono">{p.page}</span><span style={{ color: 'var(--text3)' }}>{p.times}×</span></p>)}
+        </Section>
+        <Section title={`Queries it ran (${g.queries.length}) · took ${ms(g.avgMs)}, database ${ms(g.avgDbMs)}`}>
+          {g.queries.length === 0 ? <p className="text-[12.5px]" style={{ color: 'var(--text3)' }}>It failed before reaching the database.</p>
+            : g.queries.map((q) => (
+              <div key={q.seq} className="text-[11.5px] border-b border-dotted pb-1.5" style={{ borderColor: 'var(--border)' }}>
+                <span className="font-mono" style={{ color: 'var(--text)' }}>{q.sql}</span>
+                <span className="ms-2" style={{ color: q.ms >= 200 ? 'var(--danger)' : 'var(--text3)' }}>{ms(q.ms)}{q.rows >= 0 ? ` · ${q.rows} rows` : ''}</span>
+              </div>
+            ))}
+        </Section>
+        <Section title="Recent occurrences">
+          {g.recent.map((r) => <p key={r.requestId} className="text-[12px] flex justify-between gap-2"><span>{when(r.at)} · {r.user ?? '—'} · {r.page ?? '—'}</span><span style={{ color: 'var(--text3)' }}>{ms(r.ms)}</span></p>)}
+        </Section>
+      </div>
+    </div>
+  )
+}
+
+/*══════════════════════════ Revenue ══*/
+
+export function Revenue() {
+  const toast = useToast()
+  const { data: r, error, busy, reload } = useData(() => observability.revenue(), [])
+  const pay = useData(() => observability.payments(), [])
+  const [by, setBy] = useState('byPlan')
+  const [form, setForm] = useState(null)
+  const save = async () => {
+    try {
+      await observability.recordPayment({ ...form, clientId: Number(form.clientId), amountH: Math.round(Number(form.amount) * 100) })
+      toast.success('Payment recorded', 'The client balance was reduced by this amount.'); setForm(null); reload(); pay.reload()
+    } catch (e) { toast.error('Could not record', e.message) }
+  }
+  return (
+    <div className="space-y-4">
+      <PageHeader icon={TrendingUp} title="Revenue" description="Subscription income, payments received and renewals coming up — from the clients' plans and recorded payments."
+                  actions={<><button onClick={() => setForm({ clientId: '', amount: '', method: 'Bank transfer', reference: '', period: '', paidOn: new Date().toISOString().slice(0, 10) })}
+                                     className="h-8 px-3 rounded-lg inline-flex items-center gap-1.5 text-[12.5px] font-medium" style={{ background: 'var(--primary)', color: 'var(--primary-fg)' }}><Plus className="w-3.5 h-3.5" /> Record payment</button>
+                    <Refresh busy={busy} onClick={() => { reload(); pay.reload() }} /></>} />
+      <Problems error={error} />
+      {r && (
+        <>
+          <div className="ayn-grid">
+            <StatCard icon={TrendingUp} label="Monthly recurring (MRR)" value={sar(r.mrrH)} sub={`${r.payingClients} paying clients`} chart={<Bars data={r.monthly.map((m) => ({ label: m.label, value: m.mrrH }))} color="var(--success)" height={26} label={(x) => `${x.label}: ${sar(x.value)}`} />} />
+            <StatCard icon={CalendarClock} label="Yearly (ARR)" value={sar(r.arrH)} sub={`ARPU ${sar(r.arpuH)} / month`} />
+            <StatCard icon={Wallet} label="Paid this month" value={sar(r.paidThisMonthH)} sub={<Change now={r.paidThisMonthH} before={r.paidLastMonthH} label="vs last month" />} />
+            <StatCard icon={AlertTriangle} label="Outstanding" value={sar(r.outstandingH)} tone={r.outstandingH ? 'warn' : 'ok'} sub="owed by clients" />
+            <StatCard icon={Ban} label="Paused (suspended)" value={sar(r.suspendedMrrH)} tone={r.suspendedMrrH ? 'warn' : 'neutral'} sub="monthly value not billed" />
+            <StatCard icon={Users2} label="On trial" value={num(r.trials)} sub="not yet paying" />
+          </div>
+          <div className="grid gap-3 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
+            <Panel title="Last 12 months" subtitle="Bars: payments received · line: MRR at month end">
+              <div className="flex items-end gap-1.5 h-[150px]">
+                {r.monthly.map((m) => {
+                  const max = Math.max(1, ...r.monthly.map((z) => Math.max(z.paidH, z.mrrH)))
+                  return (
+                    <div key={m.month} className="flex-1 flex flex-col justify-end items-center gap-1 h-full" title={`${m.label}\nPaid ${sar(m.paidH)}\nMRR ${sar(m.mrrH)}\nNew clients ${m.newClients}`}>
+                      <div className="w-full flex items-end gap-[2px] h-full">
+                        <div className="flex-1 rounded-t" style={{ height: `${(m.paidH / max) * 100}%`, background: 'var(--cyan)', minHeight: 2 }} />
+                        <div className="flex-1 rounded-t" style={{ height: `${(m.mrrH / max) * 100}%`, background: 'var(--success)', opacity: 0.5, minHeight: 2 }} />
+                      </div>
+                      <span className="text-[10px]" style={{ color: 'var(--text3)' }}>{m.label.split(' ')[0]}</span>
+                    </div>
+                  )
+                })}
+              </div>
+              <div className="flex gap-3 mt-2 text-[11.5px]" style={{ color: 'var(--text2)' }}><span><span style={{ color: 'var(--cyan)' }}>■</span> Paid</span><span><span style={{ color: 'var(--success)' }}>■</span> MRR</span></div>
+            </Panel>
+            <Panel title="Where it comes from" right={<Segmented value={by} onChange={setBy} options={[['byPlan', 'Plan'], ['byCity', 'City'], ['byType', 'Type'], ['byCycle', 'Cycle']]} />}>
+              <div className="space-y-2.5">
+                {r[by].length === 0 && <p className="text-[12.5px]" style={{ color: 'var(--text3)' }}>No paying clients yet.</p>}
+                {r[by].map((x) => (
+                  <div key={x.label}>
+                    <div className="flex justify-between text-[12px] mb-1"><span style={{ color: 'var(--text)' }}>{x.label}</span><span style={{ color: 'var(--text3)' }}>{x.clients} · {sar(x.mrrH)}</span></div>
+                    <Meter value={x.mrrH} max={Math.max(1, r[by][0].mrrH)} height={5} color="var(--success)" />
+                  </div>
+                ))}
+              </div>
+            </Panel>
+          </div>
+          <Panel title="Renewals due" subtitle={`${r.renewalsDue.in30} within 30 days (${sar(r.renewalsDue.valueIn30H)}) · ${r.renewalsDue.in60} within 60 · ${r.renewalsDue.in90} within 90`} pad={false}>
+            <Table rows={r.renewalsDue.list.map((x) => ({ ...x, id: x.clientId }))} empty="Nothing due in 90 days." columns={[
+              ['Client', (x) => <Link to={`/superadmin/clients/${x.clientId}`} className="hover:underline" style={{ color: 'var(--text)' }}>{x.client}</Link>],
+              ['Plan', (x) => x.plan ?? '—'], ['Cycle', (x) => x.cycle ?? '—'], ['Ends', (x) => x.endsOn],
+              ['Days left', (x) => <Pill tone={x.days <= 7 ? 'bad' : x.days <= 30 ? 'warn' : 'neutral'}>{x.days}</Pill>, { align: 'right' }],
+              ['MRR', (x) => sar(x.mrrH), { align: 'right' }],
+            ]} />
+          </Panel>
+        </>
+      )}
+      <Panel title="Payments received" pad={false}>
+        <Table rows={pay.data ?? []} empty="No payments recorded yet. Use Record payment when a client pays." columns={[
+          ['Paid on', (p) => p.paidOn], ['Client', (p) => p.client], ['Amount', (p) => <b>{sar(p.amountH)}</b>, { align: 'right' }],
+          ['Method', (p) => p.method], ['Reference', (p) => p.reference ?? '—'], ['Period', (p) => p.period ?? '—'], ['Recorded by', (p) => p.recordedBy ?? '—'],
+        ]} />
+      </Panel>
+      {form && <PaymentForm form={form} setForm={setForm} onSave={save} />}
+    </div>
+  )
+}
+
+function F({ label, children }) {
+  return <label className="block"><span className="text-[12px]" style={{ color: 'var(--text2)' }}>{label}</span><div className="mt-1">{children}</div></label>
+}
+
+function PaymentForm({ form, setForm, onSave }) {
+  const [clients, setClients] = useState([])
+  useEffect(() => { clientService.list().then((c) => setClients(c ?? [])).catch(() => setClients([])) }, [])
+  const set = (k) => (e) => setForm({ ...form, [k]: e.target.value })
+  const cls = 'w-full h-9 px-3 rounded-lg border bg-transparent text-[12.5px]'
+  return (
+    <Drawer open onClose={() => setForm(null)} title="Record a payment" subtitle="The client's outstanding balance goes down by the amount"
+            actions={<button onClick={onSave} disabled={!form.clientId || !(Number(form.amount) > 0)} className="h-8 px-3 rounded-lg text-[12.5px] font-medium disabled:opacity-50" style={{ background: 'var(--primary)', color: 'var(--primary-fg)' }}>Save payment</button>}>
+      <div className="ayn-card p-4 grid gap-3 md:grid-cols-2 max-w-3xl">
+        <F label="Client"><select value={form.clientId} onChange={set('clientId')} className={cls} style={{ borderColor: 'var(--border)' }}>
+          <option value="">Choose…</option>{clients.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></F>
+        <F label="Amount (SAR)"><input type="number" min="0" step="0.01" value={form.amount} onChange={set('amount')} className={cls} style={{ borderColor: 'var(--border)' }} /></F>
+        <F label="Method"><select value={form.method} onChange={set('method')} className={cls} style={{ borderColor: 'var(--border)' }}>{['Bank transfer', 'Card', 'Cash', 'Cheque', 'SADAD'].map((m) => <option key={m}>{m}</option>)}</select></F>
+        <F label="Paid on"><input type="date" value={form.paidOn} onChange={set('paidOn')} className={cls} style={{ borderColor: 'var(--border)' }} /></F>
+        <F label="Reference"><input value={form.reference} onChange={set('reference')} placeholder="Bank reference" className={cls} style={{ borderColor: 'var(--border)' }} /></F>
+        <F label="For period"><input value={form.period} onChange={set('period')} placeholder="e.g. Dec 2026" className={cls} style={{ borderColor: 'var(--border)' }} /></F>
+      </div>
+    </Drawer>
+  )
+}
+
+/*══════════════════════════ ZATCA phase 2 ══*/
+
+const STEP_LABEL = ['Not started', 'Details', 'Device & environment', 'Request (CSR)', 'Compliance certificate', 'Live (production)']
+
+export function Zatca() {
+  const { data: d, error, busy, reload } = useData(() => observability.zatcaFleet(), [])
+  const [open, setOpen] = useState(null)
+  /* Opened from a client's page: ?client=<id> opens that client straight away. */
+  const [params] = useSearchParams()
+  useEffect(() => { const want = params.get('client'); if (want && d?.items) setOpen(d.items.find((x) => x.clientId === want) ?? null) }, [d, params])
+  const [q, setQ] = useState('')
+  const [only, setOnly] = useState('')
+  const rows = (d?.items ?? []).filter((x) => (!only || (only === 'live' ? x.status === 'live' : only === 'errors' ? x.lastError : only === 'todo' ? x.status !== 'live' : true))
+    && (!q || `${x.client} ${x.vatNumber}`.toLowerCase().includes(q.toLowerCase())))
+  const t = d?.totals ?? {}
+  return (
+    <div className="space-y-4">
+      <PageHeader icon={FileCheck2} title="ZATCA phase 2" description="Each client's e-invoicing setup (certificates with ZATCA) and the signed invoices with their QR codes. Click a client to set it up or update it." />
+      <div className="ayn-grid">
+        <StatCard icon={CheckCircle2} label="Live" value={`${t.live ?? 0} / ${t.clients ?? 0}`} tone={t.live === t.clients && t.clients ? 'ok' : 'warn'} onClick={() => setOnly('live')} />
+        <StatCard icon={Clock} label="In progress" value={num(t.inProgress ?? 0)} onClick={() => setOnly('todo')} />
+        <StatCard icon={XCircle} label="Not started" value={num(t.notStarted ?? 0)} tone={t.notStarted ? 'warn' : 'ok'} onClick={() => setOnly('todo')} />
+        <StatCard icon={AlertTriangle} label="Last attempt failed" value={num(t.withErrors ?? 0)} tone={t.withErrors ? 'bad' : 'ok'} onClick={() => setOnly('errors')} />
+        <StatCard icon={Receipt} label="Invoices · 30 days" value={num(t.invoices30d ?? 0)} sub={`${num(t.missingQr30d ?? 0)} without QR`} tone={t.missingQr30d ? 'bad' : 'neutral'} />
+      </div>
+      <Toolbar filters={<Segmented value={only} onChange={setOnly} options={[['', 'All'], ['live', 'Live'], ['todo', 'To do'], ['errors', 'Failed']]} />} search={q} onSearch={setQ}
+               placeholder="Find a client or VAT number" active={!!only} onClear={() => { setOnly(''); setQ('') }} right={<Refresh busy={busy} onClick={reload} />} />
+      <Problems error={error} unreachable={d?.unreachable} />
+      <Panel pad={false}>
+        <Table rows={rows.map((x) => ({ ...x, id: x.clientId }))} onRow={setOpen} empty="No clients." columns={[
+          ['Client', (x) => <span className="font-medium" style={{ color: 'var(--text)' }}>{x.client}</span>],
+          ['Progress', (x) => (
+            <div className="min-w-[160px]" title={STEP_LABEL[x.step]}>
+              <div className="flex gap-1">{[1, 2, 3, 4, 5].map((i) => <span key={i} className="h-1.5 flex-1 rounded-full" style={{ background: i <= x.step ? (x.step === 5 ? 'var(--success)' : 'var(--cyan)') : 'var(--bg3)' }} />)}</div>
+              <span className="text-[11px]" style={{ color: 'var(--text3)' }}>{STEP_LABEL[x.step]}</span>
+            </div>)],
+          ['Environment', (x) => x.environment ?? '—'], ['VAT number', (x) => <span className="font-mono">{x.vatNumber ?? '—'}</span>],
+          ['Invoices (30 d)', (x) => num(x.invoices30d), { align: 'right' }],
+          ['Without QR', (x) => (x.missingQr30d ? <Pill tone="bad">{x.missingQr30d}</Pill> : '0'), { align: 'right' }],
+          ['Last ICV', (x) => x.lastIcv ?? '—', { align: 'right' }],
+          ['Problem', (x) => (x.lastError ? <span className="line-clamp-1" style={{ color: 'var(--danger)' }} title={x.lastError}>{x.lastError}</span> : '—'), { max: 260 }],
+          ['Updated', (x) => ago(x.updatedAt)],
+        ]} />
+      </Panel>
+      {open && <ZatcaClient row={open} onClose={() => { setOpen(null); reload() }} />}
+    </div>
+  )
+}
+
+function ZatcaClient({ row, onClose }) {
+  const toast = useToast()
+  const setup = useData(() => observability.zatcaSetup(row.clientId), [row.clientId])
+  const [q, setQ] = useState('')
+  const inv = useData(() => observability.zatcaInvoices(row.clientId, q), [row.clientId, q])
+  const [otp, setOtp] = useState('')
+  const [env, setEnv] = useState(null)
+  const s = setup.data
+  const run = async (fn, done) => { try { await fn(); toast.success(done); setup.reload() } catch (e) { toast.error('ZATCA step failed', e.message) } }
+  return (
+    <Drawer open onClose={onClose} title={`ZATCA · ${row.client}`} subtitle={`${STEP_LABEL[row.step]} · ${row.environment ?? 'no environment yet'}`}
+            actions={<Refresh busy={setup.busy || inv.busy} onClick={() => { setup.reload(); inv.reload() }} />}>
+      {setup.error && <Note tone="bad">{setup.error}</Note>}
+      {s && (
+        <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]">
+          <Panel title="Setup steps" subtitle="Run on this client's behalf; every step is recorded">
+            <div className="space-y-3">
+              {s.lastError && <Note tone="bad" title="Last attempt failed">{s.lastError}</Note>}
+              <Section title="1–2 · Details, device and environment">
+                <p className="text-[12.5px]" style={{ color: 'var(--text2)' }}>{s.details?.sellerNameEn || '—'} · VAT {s.details?.vatNumber || '—'} · CR {s.details?.crNumber || '—'} · {s.details?.city || '—'} · device {s.details?.deviceName || '—'}</p>
+                <div className="flex items-center gap-2">
+                  <select value={env ?? s.environment} onChange={(e) => setEnv(e.target.value)} className="h-8 px-2 rounded-lg border text-[12.5px] bg-transparent" style={{ borderColor: 'var(--border)' }}>
+                    {['sandbox', 'simulation', 'production'].map((x) => <option key={x}>{x}</option>)}
+                  </select>
+                  <button onClick={() => run(() => observability.zatcaSave(row.clientId, { environment: env ?? s.environment, details: s.details }), 'Details saved')} className="h-8 px-3 rounded-lg border text-[12.5px]" style={{ borderColor: 'var(--border)' }}>Save details</button>
+                </div>
+                <p className="text-[11.5px]" style={{ color: 'var(--text3)' }}>Changing the environment or details after a certificate starts the certificate steps again.</p>
+              </Section>
+              <Section title="3 · Certificate request (CSR)">
+                <button onClick={() => run(() => observability.zatcaCsr(row.clientId), 'Request created')} className="h-8 px-3 rounded-lg border text-[12.5px]" style={{ borderColor: 'var(--border)' }}>{s.status === 'draft' ? 'Create request' : 'Create a new request'}</button>
+              </Section>
+              <Section title="4 · Compliance certificate (OTP from Fatoora)">
+                <div className="flex gap-2">
+                  <input value={otp} onChange={(e) => setOtp(e.target.value.replace(/\D/g, ''))} maxLength={10} placeholder="OTP" className="h-8 w-32 px-3 rounded-lg border text-[12.5px] bg-transparent font-mono" style={{ borderColor: 'var(--border)' }} />
+                  <button disabled={otp.length < 4} onClick={() => run(() => observability.zatcaOnboard(row.clientId, otp), 'Compliance certificate received')} className="h-8 px-3 rounded-lg border text-[12.5px] disabled:opacity-50" style={{ borderColor: 'var(--border)' }}>Connect</button>
+                </div>
+              </Section>
+              <Section title="5 · Go live (production certificate)">
+                <button onClick={() => run(() => observability.zatcaProduction(row.clientId), 'Live with ZATCA')} className="h-8 px-3 rounded-lg text-[12.5px] font-medium" style={{ background: 'var(--primary)', color: 'var(--primary-fg)' }}>Get production certificate</button>
+              </Section>
+              <Section title="Invoice chain"><p className="text-[12.5px]" style={{ color: 'var(--text2)' }}>{row.chains?.length ? row.chains.map((c) => `${c.device}: ICV ${c.icv}, updated ${ago(c.at)}`).join(' · ') : 'No invoices chained yet.'}</p></Section>
+            </div>
+          </Panel>
+          <Panel title="Signed invoices and QR codes" subtitle="Click an invoice for its QR fields" pad={false}
+                 right={<input value={q} onChange={(e) => setQ(e.target.value.replace(/\D/g, ''))} placeholder="Invoice no." className="h-8 w-28 px-2.5 rounded-lg border text-[12px] bg-transparent" style={{ borderColor: 'var(--border)' }} />}>
+            <Table rows={(inv.data?.items ?? []).map((x) => ({ ...x, id: x.invoiceNo }))} empty="No invoices yet."
+              expand={(x) => (
+                <div className="ayn-card p-3 grid gap-2 md:grid-cols-2 text-[12px]">
+                  <Section title="QR content (decoded)">
+                    {x.qrFields ? (x.qrFields.invalid ? <p style={{ color: 'var(--danger)' }}>The QR is not valid base64 TLV.</p> : (
+                      <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5">
+                        {[['Seller', x.qrFields.seller], ['VAT no.', x.qrFields.vatNumber], ['Time', x.qrFields.timestamp], ['Total', x.qrFields.total], ['VAT', x.qrFields.vat],
+                          ['Hash', x.qrFields.hash ? 'present' : '—'], ['Signature', x.qrFields.hasSignature ? 'present' : 'missing'], ['Public key', x.qrFields.hasPublicKey ? 'present' : 'missing'], ['Phase', x.qrFields.phase]].map(([k, v]) => <><dt key={k} style={{ color: 'var(--text3)' }}>{k}</dt><dd style={{ color: 'var(--text)' }}>{v ?? '—'}</dd></>)}
+                      </dl>)) : <p>No QR.</p>}
+                  </Section>
+                  <Section title="Signing">
+                    <p className="break-all"><span style={{ color: 'var(--text3)' }}>UUID</span> {x.uuid}</p>
+                    <p className="break-all"><span style={{ color: 'var(--text3)' }}>Hash</span> {x.hash}</p>
+                    <p className="break-all"><span style={{ color: 'var(--text3)' }}>Previous hash</span> {x.previousHash}</p>
+                    <p className="break-all font-mono text-[11px]" style={{ color: 'var(--text3)' }}>{x.qr}</p>
+                  </Section>
+                </div>
+              )}
+              columns={[
+                ['Invoice', (x) => <span className="font-mono">{x.invoiceNo}</span>], ['When', (x) => when(x.at)], ['ICV', (x) => x.icv ?? '—', { align: 'right' }],
+                ['Total', (x) => sar(x.totalH), { align: 'right' }],
+                ['QR', (x) => <Pill tone={x.state === 'signed' ? (x.qrFields?.phase === 2 ? 'ok' : 'info') : 'bad'}>{x.state === 'signed' ? `phase ${x.qrFields?.phase ?? '?'}` : x.state.replace('_', ' ')}</Pill>],
+                ['Status', (x) => x.status],
+              ]} />
+          </Panel>
+        </div>
+      )}
+      <Note tone="info" title="Reporting to ZATCA">Invoices are signed and carry their QR when they are made. Sending each invoice to ZATCA's reporting / clearance service is not switched on yet; once it is, its answer will show here per invoice.</Note>
+    </Drawer>
+  )
+}
+
+/*══════════════════════════ POS devices (registers seen in sessions) ══*/
+
+export function Devices() {
+  const { data: d, error, busy, reload } = useData(() => observability.devices(), [])
+  const [q, setQ] = useState('')
+  const rows = (d?.items ?? []).filter((x) => !q || `${x.clientName} ${x.name} ${x.branchName} ${x.lastUser}`.toLowerCase().includes(q.toLowerCase()))
+  return (
+    <div className="space-y-4">
+      <PageHeader icon={Cpu} title="POS devices" description="Registers seen opening sessions at each client — online while a session is open." />
+      <div className="ayn-grid">
+        <StatCard label="Devices" value={num(d?.items?.length ?? 0)} />
+        <StatCard label="Online now" value={num((d?.items ?? []).filter((x) => x.status === 'online').length)} tone="ok" />
+      </div>
+      <Toolbar search={q} onSearch={setQ} placeholder="Find a client, register or person" onClear={() => setQ('')} right={<Refresh busy={busy} onClick={reload} />} />
+      <Problems error={error} unreachable={d?.unreachable} />
+      <Panel pad={false}>
+        <Table rows={rows} empty="No registers seen yet." columns={[
+          ['Client', (x) => x.clientName], ['Register', (x) => <span className="font-mono">{x.name}</span>], ['Branch', (x) => x.branchName ?? '—'],
+          ['Status', (x) => <Pill tone={x.status === 'online' ? 'ok' : 'neutral'}>{x.status}</Pill>], ['Last seen', (x) => ago(x.lastSeenAt)],
+          ['Last user', (x) => x.lastUser ?? '—'], ['Sessions', (x) => num(x.sessions), { align: 'right' }],
+        ]} />
+      </Panel>
+    </div>
+  )
+}
+
+export { useData }
+
+/*══════════════════════════ Settings: Ayn administrators ══*/
+
+export function Administrators() {
+  const toast = useToast()
+  const { data, error, busy, reload } = useData(() => observability.admins(), [])
+  const [form, setForm] = useState(null)
+  const [made, setMade] = useState(null)
+  const [confirm, setConfirm] = useState(null)
+  const create = async () => {
+    try { const r = await observability.createAdmin(form); setMade(r); setForm(null); reload() } catch (e) { toast.error('Could not create', e.message) }
+  }
+  const toggle = async (a, reason) => {
+    try { await observability.setAdminStatus(a.id, !a.active, reason); toast.success(a.active ? 'Administrator deactivated' : 'Administrator activated'); setConfirm(null); reload() }
+    catch (e) { toast.error('Could not update', e.message) }
+  }
+  const cls = 'w-full h-9 px-3 rounded-lg border bg-transparent text-[12.5px]'
+  return (
+    <div className="space-y-4">
+      <PageHeader icon={Users2} title="Administrators" description="The people who can sign in to Ayn. Each signs in with a password and a code."
+                  actions={<><button onClick={() => setForm({ name: '', username: '', email: '', role: 'Super admin' })} className="h-8 px-3 rounded-lg inline-flex items-center gap-1.5 text-[12.5px] font-medium" style={{ background: 'var(--primary)', color: 'var(--primary-fg)' }}><Plus className="w-3.5 h-3.5" /> Add administrator</button><Refresh busy={busy} onClick={reload} /></>} />
+      <Problems error={error} />
+      {made && <Note tone="ok" title={`Administrator ${made.username} created`}>Temporary password: <code className="font-mono font-semibold">{made.temporaryPassword}</code> — give it to them separately; they must change it at first sign-in. It is not shown again.</Note>}
+      <Panel pad={false}>
+        <Table rows={data ?? []} empty="No administrators." columns={[
+          ['Name', (a) => <span className="font-medium" style={{ color: 'var(--text)' }}>{a.name}</span>], ['Username', (a) => a.username ?? '—'], ['Email', (a) => a.email],
+          ['Role', (a) => a.role], ['Status', (a) => <Pill tone={a.active ? 'ok' : 'neutral'}>{a.active ? 'Active' : 'Deactivated'}</Pill>],
+          ['Password', (a) => (a.mustChangePassword ? <Pill tone="warn">must change</Pill> : 'set')], ['Last action', (a) => ago(a.lastActionAt)], ['Added', (a) => when(a.createdAt)],
+          ['', (a) => <button onClick={() => setConfirm(a)} className="text-[12px] hover:underline" style={{ color: a.active ? 'var(--danger)' : 'var(--success)' }}>{a.active ? 'Deactivate' : 'Activate'}</button>, { align: 'right' }],
+        ]} />
+      </Panel>
+      {form && (
+        <Drawer open onClose={() => setForm(null)} title="Add administrator" subtitle="A temporary password is created; they change it at first sign-in"
+                actions={<button onClick={create} className="h-8 px-3 rounded-lg text-[12.5px] font-medium" style={{ background: 'var(--primary)', color: 'var(--primary-fg)' }}>Create</button>}>
+          <div className="ayn-card p-4 grid gap-3 md:grid-cols-2 max-w-3xl">
+            {[['Name', 'name'], ['Username', 'username'], ['Email', 'email'], ['Role', 'role']].map(([label, k]) => (
+              <F key={k} label={label}><input value={form[k]} onChange={(e) => setForm({ ...form, [k]: e.target.value })} className={cls} style={{ borderColor: 'var(--border)' }} /></F>
+            ))}
+          </div>
+        </Drawer>
+      )}
+      {confirm && (
+        <Drawer open onClose={() => setConfirm(null)} title={`${confirm.active ? 'Deactivate' : 'Activate'} ${confirm.name}?`}
+                actions={<button onClick={() => toggle(confirm, confirm.active ? 'Deactivated from Settings' : null)} className="h-8 px-3 rounded-lg text-[12.5px] font-medium" style={{ background: confirm.active ? 'var(--danger)' : 'var(--success)', color: '#fff' }}>{confirm.active ? 'Deactivate' : 'Activate'}</button>}>
+          <Note tone={confirm.active ? 'warn' : 'ok'} title="What happens">{confirm.active ? 'They can no longer sign in to Ayn. Their past actions stay in the audit log. You can activate them again later. The last active administrator cannot be deactivated.' : 'They can sign in to Ayn again with their password and code.'}</Note>
+        </Drawer>
+      )}
+    </div>
+  )
+}
+
+/** Trends on their own page (Analytics → Trends). */
+export function TrendsPage() {
+  return (
+    <div className="space-y-4">
+      <PageHeader icon={TrendingUp} title="Trends" description="Orders, takings, sign-ins, voids, failed requests and errors — today against yesterday and last week, then 30 days." />
+      <TrendCards />
+    </div>
+  )
+}

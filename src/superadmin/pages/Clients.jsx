@@ -1,3 +1,4 @@
+import { RefreshCw } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import Copyable from '../components/Copyable'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
@@ -46,12 +47,12 @@ export default function Clients() {
         icon={Building2}
         title="Clients"
         description="Every organisation using the platform."
-        actions={
+        actions={<div className="flex gap-2"><button onClick={clients.retry} title="Read again" className="h-9 px-3 rounded-lg border text-[12.5px] inline-flex items-center gap-1.5" style={{ borderColor: 'var(--border)', background: 'var(--card)', color: 'var(--text2)' }}><RefreshCw className="w-3.5 h-3.5" /> Refresh</button>
           <Link to="/superadmin/clients/new" title="Create a client and provision its tenant"
                 className="px-3.5 py-2 rounded-xl border text-[12.5px] font-medium inline-flex items-center gap-1.5"
                 style={{ background: 'var(--primary)', borderColor: 'var(--primary)', color: 'var(--primary-fg)' }}>
             <Plus className="w-4 h-4" /> Add client
-          </Link>
+          </Link></div>
         }
         strip={
           /* The cards are the filter. Clicking one narrows the list below

@@ -6,12 +6,13 @@ import {
 import { useApp } from '../store/app'
 import { DEMO_ON } from '../lib/demo'
 import { PERSONAS } from '../lib/personas'
-import { analyticsService, clientService } from './services'
+import { analyticsService, clientService, observability } from './services'
+import { USE_MOCKS } from '../lib/env'
 import { TrailContext } from './components'
 import NotificationBell from './components/Notifications'
 import MissedActivity from './components/MissedActivity'
 import { PendingKey, ShortcutHelp, useShortcuts } from './components/Keyboard'
-import { AynMark, BlockUI, TooltipLayer, Typewriter, installErrorReporting, reportView } from './ayn'
+import { AynMark, BlockUI, Confirm, TooltipLayer, Typewriter, installErrorReporting, reportView } from './ayn'
 
 /*
   The navigation, and the permission each entry needs.
@@ -24,12 +25,20 @@ const NAV = [
   { to: '/superadmin', end: true, icon: LayoutDashboard, label: 'Overview', perm: 'overview' },
   { to: '/superadmin/clients', icon: Building2, label: 'Clients', perm: 'clients' },
   {
-    label: 'Platform', perm: 'platform',
+    label: 'Operations', perm: 'platform', icon: Activity,
     children: [
+      { to: '/superadmin/sessions', icon: CalendarClock, label: 'Sessions (open / close)' },
+      { to: '/superadmin/orders/speed', icon: Timer, label: 'Order & print speed' },
       { to: '/superadmin/platform/devices', icon: Smartphone, label: 'POS devices' },
       { to: '/superadmin/platform/users', icon: Users2, label: 'Users' },
-      { to: '/superadmin/platform/usage', icon: Gauge, label: 'Usage' },
+    ],
+  },
+  {
+    label: 'Health', perm: 'platform', icon: HeartPulse,
+    children: [
       { to: '/superadmin/platform/health', icon: HeartPulse, label: 'System health' },
+      { to: '/superadmin/platform/usage', icon: Gauge, label: 'Usage & server load' },
+      { to: '/superadmin/errors', icon: Bug, label: 'Errors' },
     ],
   },
   {
@@ -40,43 +49,13 @@ const NAV = [
       { to: '/superadmin/subscriptions/expiry', icon: CalendarClock, label: 'Expiry' },
     ],
   },
-  {
-    label: 'ZATCA', perm: 'zatca', icon: FileCheck2,
-    children: [
-      { to: '/superadmin/zatca', end: true, icon: FileCheck2, label: 'Overview' },
-      { to: '/superadmin/zatca/sync', icon: RefreshCw, label: 'Sync centre' },
-      { to: '/superadmin/zatca/attention', icon: Gavel, label: 'Needs a decision' },
-      { to: '/superadmin/zatca/registrations', icon: ClipboardList, label: 'Registrations' },
-      { to: '/superadmin/zatca/onboarding', icon: Route, label: 'Onboarding' },
-      { to: '/superadmin/zatca/merchants', icon: Building2, label: 'Merchants' },
-      { to: '/superadmin/zatca/devices', icon: Cpu, label: 'EGS devices' },
-      { to: '/superadmin/zatca/documents', icon: Receipt, label: 'Invoice history' },
-      { to: '/superadmin/zatca/trial', icon: FlaskConical, label: 'Invoice testing' },
-      { to: '/superadmin/zatca/tester', icon: Terminal, label: 'Relay tester' },
-      { to: '/superadmin/zatca/qa', icon: FlaskConical, label: 'Test cases & QA' },
-      { to: '/superadmin/zatca/config', icon: Settings2, label: 'Configuration' },
-      { to: '/superadmin/zatca/audit', icon: History, label: 'Audit trail' },
-      { to: '/superadmin/zatca/logs', icon: ScrollText, label: 'API logs' },
-    ],
-  },
   { to: '/superadmin/revenue', icon: TrendingUp, label: 'Revenue', perm: 'revenue' },
+  { to: '/superadmin/zatca', icon: FileCheck2, label: 'ZATCA phase 2', perm: 'zatca' },
   {
     label: 'Analytics', perm: 'analytics', icon: Activity,
     children: [
+      { to: '/superadmin/trends', icon: TrendingUp, label: 'Trends' },
       { to: '/superadmin/analytics/activity', icon: Users2, label: 'Client activity' },
-      { to: '/superadmin/analytics', end: true, icon: Activity, label: 'Platform' },
-    ],
-  },
-  { to: '/superadmin/errors', icon: Bug, label: 'Errors', perm: 'audit' },
-  { to: '/superadmin/support', icon: LifeBuoy, label: 'Support', perm: 'support' },
-  {
-    label: 'Maintenance', perm: 'clients', icon: Wrench,
-    children: [
-      { to: '/superadmin/maintenance', end: true, icon: Layers, label: 'Master data' },
-      { to: '/superadmin/maintenance/features', icon: Blocks, label: 'Type features' },
-      { to: '/superadmin/maintenance/plans', icon: CreditCard, label: 'Plan features' },
-      { to: '/superadmin/maintenance/lookup', icon: Search, label: 'Feature lookup' },
-      { to: '/superadmin/maintenance/devices', icon: Cpu, label: 'Devices' },
     ],
   },
   {
@@ -89,7 +68,8 @@ const NAV = [
       { to: '/superadmin/audit/frontend', icon: MonitorSmartphone, label: 'Front-end audit' },
     ],
   },
-  { to: '/superadmin/settings', icon: Settings, label: 'Settings', perm: 'settings' },
+  { to: '/superadmin/maintenance', icon: Wrench, label: 'Master data', perm: 'clients' },
+  { to: '/superadmin/settings', icon: Settings, label: 'Administrators', perm: 'settings' },
 ]
 
 /* The order results appear in, coarsest first — a client is a bigger answer
@@ -119,7 +99,12 @@ const CRUMBS = {
   '/superadmin/audit/sql': ['Audit', 'SQL performance'],
   '/superadmin/audit/frontend': ['Audit', 'Front-end audit'],
   '/superadmin/analytics/activity': ['Analytics', 'Client activity'],
-  '/superadmin/errors': ['Errors'],
+  '/superadmin/errors': ['Health', 'Errors'],
+  '/superadmin/sessions': ['Operations', 'Sessions'],
+  '/superadmin/orders/speed': ['Operations', 'Order & print speed'],
+  '/superadmin/trends': ['Analytics', 'Trends'],
+  '/superadmin/zatca': ['ZATCA phase 2'],
+  '/superadmin/settings': ['Administrators'],
   '/superadmin/maintenance': ['Maintenance', 'Master data'],
   '/superadmin/maintenance/features': ['Maintenance', 'Type features'],
   '/superadmin/maintenance/plans': ['Maintenance', 'Plan features'],
@@ -217,6 +202,7 @@ export default function SuperAdminLayout() {
    cannot use; this stops the typed URL and the old bookmark. */
 const PATH_PERMS = [
   ['/superadmin/zatca', 'zatca'], ['/superadmin/clients', 'clients'], ['/superadmin/platform', 'platform'],
+  ['/superadmin/sessions', 'platform'], ['/superadmin/orders', 'platform'], ['/superadmin/trends', 'analytics'], ['/superadmin/errors', 'audit'],
   ['/superadmin/subscriptions', 'subscriptions'], ['/superadmin/revenue', 'revenue'],
   ['/superadmin/analytics', 'analytics'], ['/superadmin/support', 'support'],
   ['/superadmin/maintenance', 'clients'], ['/superadmin/audit', 'audit'], ['/superadmin/settings', 'settings'],
@@ -295,7 +281,7 @@ function SidebarColumn({ open, allowed, className = '', onClose, persona, admin 
             <p className="text-[13px] font-semibold truncate" style={{ color: 'var(--text)' }}>
               Ayn
             </p>
-            <p className="text-[11.5px] truncate" style={{ color: 'var(--text3)' }}>Control plane · عين</p>
+            <p className="text-[11.5px] truncate" style={{ color: 'var(--text3)' }}>Control plane</p>
           </div>
         )}
         {onClose && (
@@ -403,7 +389,8 @@ function QuickLinks() {
     [Plus, 'Add a client', '/superadmin/clients/new', 'Seven-step wizard'],
     [CalendarClock, 'Expiring soon', '/superadmin/subscriptions/expiry', 'Renew before they lapse'],
     [Wrench, 'Master data', '/superadmin/maintenance', 'Cities, types, methods, reasons'],
-    [ScrollText, 'Audit log', '/superadmin/audit', null],
+    [Bug, 'Errors', '/superadmin/errors', 'Everything that failed'],
+    [Gauge, 'Server load', '/superadmin/platform/usage', 'CPU, memory, disk'],
   ]
 
   return (
@@ -447,6 +434,7 @@ function QuickLinks() {
 
 function TopBar({ onBurger, theme, toggleTheme, signOut, admin, searchRef }) {
   const navigate = useNavigate()
+  const [leaving, setLeaving] = useState(false)
   const [alerts, setAlerts] = useState([])
 
   /* The clients needing attention are the alerts — derived from the same rules
@@ -458,7 +446,7 @@ function TopBar({ onBurger, theme, toggleTheme, signOut, admin, searchRef }) {
         kind: c.priority === 'high' ? 'error' : 'warning',
         title: c.issue,
         body: c.otherIssues?.length ? `and ${c.otherIssues.length} more signal${c.otherIssues.length === 1 ? '' : 's'}` : c.plan,
-        at: new Date(Date.now() - Math.random() * 6 * 3600e3).toISOString(),
+        at: null,
       }))))
       .catch(() => setAlerts([]))
   }, [])
@@ -485,7 +473,10 @@ function TopBar({ onBurger, theme, toggleTheme, signOut, admin, searchRef }) {
     if (q.trim().length < 2) { setResults([]); return }
     setBusy(true)
     const t = setTimeout(() => {
-      analyticsService.search(q).then(setResults).catch(() => setResults([]))
+      /* One search across clients, orders (invoice number), users, errors, versions, health and screens. */
+      (USE_MOCKS ? analyticsService.search(q).then((rows) => rows.map((r) => ({ ...r, group: KIND_LABEL[r.kind] ?? r.kind })))
+        : observability.find(q).then((d) => d.groups.flatMap((g) => g.items.map((r, i) => ({ ...r, id: `${g.group}-${i}`, group: g.group })))))
+        .then(setResults).catch(() => setResults([]))
         .finally(() => setBusy(false))
     }, 250)
     return () => clearTimeout(t)
@@ -514,7 +505,7 @@ function TopBar({ onBurger, theme, toggleTheme, signOut, admin, searchRef }) {
              style={{ background: 'var(--bg2)', borderColor: 'var(--border)' }}>
           <Search className="w-4 h-4 shrink-0" style={{ color: 'var(--text3)' }} />
           <input value={q} onChange={(e) => setQ(e.target.value)}
-                 placeholder="Search clients, branches, devices, users, subscriptions"
+                 placeholder="Search clients, invoice no., users, errors, versions, health…"
                  className="w-full py-2 bg-transparent outline-none text-[12.5px]"
                  style={{ color: 'var(--text)' }} />
           {q ? (
@@ -570,8 +561,10 @@ function TopBar({ onBurger, theme, toggleTheme, signOut, admin, searchRef }) {
                 [CreditCard, 'Subscriptions', '/superadmin/subscriptions'],
                 [CalendarClock, 'Expiring subscriptions', '/superadmin/subscriptions/expiry'],
                 [Smartphone, 'POS devices', '/superadmin/platform/devices'],
-                [LifeBuoy, 'Support issues', '/superadmin/support'],
-                [ScrollText, 'Audit log', '/superadmin/audit'],
+                [Bug, 'Errors', '/superadmin/errors'],
+                [HeartPulse, 'System health', '/superadmin/platform/health'],
+                [TrendingUp, 'Revenue', '/superadmin/revenue'],
+                [FileCheck2, 'ZATCA phase 2', '/superadmin/zatca'],
               ].map(([Icon, label, to]) => (
                 <button key={to} onClick={() => { setFocused(false); navigate(to) }}
                         className="w-full px-4 py-2 text-start flex items-center gap-2.5 text-[12.5px]"
@@ -584,7 +577,7 @@ function TopBar({ onBurger, theme, toggleTheme, signOut, admin, searchRef }) {
         )}
 
         {q.trim().length >= 2 && (
-          <div className="absolute top-11 inset-x-0 rounded-lg border overflow-hidden z-50 max-h-[360px] overflow-y-auto"
+          <div className="absolute top-11 inset-x-0 rounded-xl border overflow-hidden z-50 max-h-[480px] overflow-y-auto"
                style={{ background: 'var(--card)', borderColor: 'var(--border)', boxShadow: 'var(--shadow-md)' }}>
             {busy && (
               <p className="px-4 py-3 text-[12.5px]" style={{ color: 'var(--text3)' }}>Searching…</p>
@@ -598,15 +591,15 @@ function TopBar({ onBurger, theme, toggleTheme, signOut, admin, searchRef }) {
 
             {/* Grouped by kind, so a list of eight is read as four kinds of
                 two rather than eight things that happen to match. */}
-            {GROUP_ORDER.filter((kind) => results.some((r) => r.kind === kind)).map((kind) => (
-              <div key={kind}>
-                <p className="px-4 pt-3 pb-1 text-[12.5px] font-bold uppercase tracking-widest"
+            {[...new Set(results.map((r) => r.group))].map((group) => (
+              <div key={group}>
+                <p className="px-4 pt-3 pb-1 text-[11px] font-semibold uppercase tracking-widest"
                    style={{ color: 'var(--text3)' }}>
-                  {KIND_LABEL[kind] ?? kind}
+                  {group}
                 </p>
-                <div className="border-b" style={{ borderColor: 'var(--border)' }} />
+                <div className="border-b border-dotted" style={{ borderColor: 'var(--border2)' }} />
 
-                {results.filter((r) => r.kind === kind).map((r) => (
+                {results.filter((r) => r.group === group).map((r) => (
                   <button key={`${r.kind}-${r.id}`}
                           onClick={() => { setQ(''); setResults([]); navigate(r.to) }}
                           className="w-full px-4 py-2 text-start block">
@@ -639,7 +632,9 @@ function TopBar({ onBurger, theme, toggleTheme, signOut, admin, searchRef }) {
              style={{ background: 'var(--primary-light)', color: 'var(--primary)' }}
              title={admin ?? 'Super Admin'}>{initials}</div>
 
-        <button onClick={signOut} className="w-9 h-9 rounded-lg grid place-items-center"
+        <Confirm open={leaving} title="Sign out of Ayn?" body="You will need your password and the code to sign in again."
+                 confirmLabel="Sign out" onCancel={() => setLeaving(false)} onConfirm={() => { setLeaving(false); signOut() }} />
+        <button onClick={() => setLeaving(true)} className="w-9 h-9 rounded-lg grid place-items-center"
                 style={{ color: 'var(--text2)' }} title="Sign out" aria-label="Sign out">
           <LogOut className="w-4 h-4" />
         </button>

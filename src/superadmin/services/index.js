@@ -405,3 +405,34 @@ export const observability = {
   })),
   createDatabase: (name) => write('/api/superadmin/databases', { name }, () => ({ ok: true, database: name || 'ayn_demo', host: 'localhost', port: 5432, user: 'demo' })),
 }
+
+/* Ayn round 3: load, trends, failures, order speed, sessions, user status, ZATCA, revenue, devices, search. */
+const noData = (extra = {}) => () => ({ items: [], unreachable: [], ...extra })
+const qs = (o) => new URLSearchParams(Object.entries(o).filter(([, v]) => v != null && v !== '')).toString()
+Object.assign(observability, {
+  find: (q) => call(`/api/superadmin/find?q=${encodeURIComponent(q)}`, () => ({ groups: [] })),
+  server: () => call('/api/superadmin/server', () => ({ now: {}, hourly: { today: [], yesterday: [], lastWeek: [] }, summary: { today: {}, yesterday: {}, lastWeek: {} } })),
+  trends: (clientId, days = 30) => call(`/api/superadmin/trends?${qs({ clientId, days })}`, () => ({ metrics: {}, perClient: [], unreachable: [] })),
+  failures: (clientId, days = 7) => call(`/api/superadmin/clients/${clientId}/failures?days=${days}`, () => ({ groups: [], voids: [], voidReasons: [], voidsBy: [], totals: {}, unreachable: [] })),
+  orderSpeed: (clientId, days = 1) => call(clientId ? `/api/superadmin/clients/${clientId}/orders/speed?days=${days}` : `/api/superadmin/orders/speed?days=${days}`,
+    () => ({ orders: 0, perHour: 0, stages: {}, perHourSeries: [], list: [], unreachable: [] })),
+  sessions: (clientId, days = 14) => call(`/api/superadmin/sessions?${qs({ clientId, days })}`, noData({ openNow: 0, withDiscrepancy: 0, avgMinutesOpen: 0 })),
+  setUserStatus: (clientId, userId, active, reason) => write(`/api/superadmin/clients/${clientId}/users/${userId}/status`, { active, reason },
+    () => audited(active ? 'user.activate' : 'user.deactivate', clientId, active ? 'Activated user' : 'Deactivated user', null, null, reason)),
+  zatcaFleet: () => call('/api/superadmin/zatca/clients', noData({ totals: {} })),
+  zatcaSetup: (clientId) => call(`/api/superadmin/clients/${clientId}/zatca`, () => null),
+  zatcaSave: (clientId, body) => request('PUT', `/api/sa/clients/${clientId}/zatca`, body),
+  zatcaCsr: (clientId) => write(`/api/superadmin/clients/${clientId}/zatca/csr`, {}, () => null),
+  zatcaOnboard: (clientId, otp) => write(`/api/superadmin/clients/${clientId}/zatca/onboard`, { otp }, () => null),
+  zatcaProduction: (clientId) => write(`/api/superadmin/clients/${clientId}/zatca/production`, {}, () => null),
+  zatcaInvoices: (clientId, q) => call(`/api/superadmin/clients/${clientId}/zatca/invoices?${qs({ q, take: 100 })}`, noData()),
+  revenue: () => call('/api/superadmin/revenue', () => null),
+  payments: (clientId) => call(`/api/superadmin/revenue/payments?${qs({ clientId })}`, () => []),
+  recordPayment: (body) => write('/api/superadmin/revenue/payments', body, () => ({ ok: true })),
+  devices: () => call('/api/superadmin/platform/devices', noData()),
+})
+Object.assign(observability, {
+  admins: () => call('/api/superadmin/admins', () => []),
+  createAdmin: (body) => write('/api/superadmin/admins', body, () => ({ ok: true, temporaryPassword: 'demo' })),
+  setAdminStatus: (id, active, reason) => write(`/api/superadmin/admins/${id}/status`, { active, reason }, () => ({ ok: true })),
+})

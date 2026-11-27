@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom'
 import { ArrowUpRight, Clock, Gauge } from 'lucide-react'
 import { clientService, superAdminService, observability } from '../services'
 import { USE_MOCKS } from '../../lib/env'
+import { TrendCards } from './Ops'
 import {
   Async, ChartCard, FilterBar, Freshness, KpiSkeleton, MiniKpi, PageHeader, Select, StatusBadge,
 } from '../components'
@@ -50,7 +51,7 @@ export default function Overview() {
   const attention = usePanel(() => clientService.needingAttention(), [])
   /* What clients did (sales, sign-ins, changes) — from each client's own audit trail. In the demo, Ayn's own events. */
   const activity = usePanel(() => (USE_MOCKS ? superAdminService.activity(10)
-    : observability.clientActivity().then((d) => d.items.slice(0, 12).map((a, i) => ({
+    : observability.clientActivity().then((d) => d.items.slice(0, 10).map((a, i) => ({
       id: `${a.clientId}-${i}`, at: a.at, clientId: a.clientId, clientName: a.client,
       label: `${a.user ?? 'Someone'} · ${a.action.replaceAll('_', ' ').toLowerCase()}`,
       detail: [a.module, a.entity && a.entityId ? `${a.entity} #${a.entityId}` : null].filter(Boolean).join(' · '),
@@ -103,12 +104,6 @@ export default function Overview() {
               <MiniKpi label="Suspended" value={k.suspended?.total} previous={k.suspended?.previous}
                        format={num} invert tone="var(--danger)" to="/superadmin/clients?status=suspended" />
 
-              <MiniKpi label="Active POS" value={k.devices?.total} previous={k.devices?.previous}
-                       format={num} to="/superadmin/platform/devices" />
-              <MiniKpi label="Online POS" value={k.devicesOnline?.total} previous={k.devicesOnline?.previous}
-                       format={num} tone="var(--success)" to="/superadmin/platform/devices"
-                       hint={k.devices?.total
-                         ? `${Math.round((k.devicesOnline?.total / k.devices.total) * 100)}% of fleet` : undefined} />
               <MiniKpi label="Transactions" value={k.transactions?.total} previous={k.transactions?.previous}
                        format={num} to="/superadmin/analytics" />
               <MiniKpi label="Client sales" value={k.clientSalesH?.total} previous={k.clientSalesH?.previous}
@@ -127,6 +122,8 @@ export default function Overview() {
           </Async>
         }
       />
+
+      <TrendCards />
 
       <div className="grid gap-3" style={{ gridTemplateColumns: 'minmax(0, 3fr) minmax(0, 2fr)' }}>
         {/* The reason travels with the row: a list of names under "requires

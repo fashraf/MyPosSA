@@ -3,7 +3,7 @@ import { ArrowRight, AtSign, Eye, EyeOff, KeyRound, Lock, ShieldCheck, WifiOff }
 import { useApp } from '../store/app'
 import { DEMO_ON } from '../lib/demo'
 import { PERSONAS, POSSA_OTP, POSSA_PASSWORD } from '../lib/personas'
-import { AynMark, Typewriter } from '../superadmin/ayn'
+import { AynMark } from '../superadmin/ayn'
 
 /**
  * Sign in to the control plane, then verify.
@@ -70,13 +70,13 @@ export default function Login() {
           <AynMark size={40} inverse />
           <div>
             <p className="text-lg font-semibold tracking-tight">Ayn</p>
-            <p className="text-[12px] opacity-60">Control plane · عين</p>
+            <p className="text-[12px] opacity-60">Control plane</p>
           </div>
         </div>
         <div className="relative max-w-md">
-          <p className="text-[34px] leading-[1.15] font-semibold tracking-tight min-h-[84px]">
-            <Typewriter phrases={['Every client, one view.', 'عين على كل عميل', 'Health, errors, activity.', 'Ayn · عين']} every={10000} />
-          </p>
+          <div className="mb-6 opacity-90"><AynMark size={64} rounded="rounded-2xl" inverse /></div>
+          <p className="text-[34px] leading-[1.15] font-semibold tracking-tight">Ayn</p>
+          <p className="mt-2 text-[15px] opacity-60">Clients, health, errors and activity in one place.</p>
           <div className="mt-8 grid grid-cols-3 gap-3 text-[12px]">
             {[['Clients', 'each in its own database'], ['Health', 'API, SQL and sign-ins live'], ['Audit', 'every action recorded']].map(([k, v]) => (
               <div key={k} className="rounded-xl border border-dashed px-3 py-2.5" style={{ borderColor: 'rgba(255,255,255,.18)' }}>
@@ -94,7 +94,7 @@ export default function Login() {
         <div className="ayn-card p-6 sm:p-8" style={{ boxShadow: 'var(--shadow-md)' }}>
           <div className="flex items-center gap-3 mb-6 lg:hidden">
             <AynMark size={36} />
-            <div><p className="font-semibold" style={{ color: 'var(--text)' }}>Ayn</p><p className="text-[12px]" style={{ color: 'var(--text3)' }}>Control plane · عين</p></div>
+            <div><p className="font-semibold" style={{ color: 'var(--text)' }}>Ayn</p><p className="text-[12px]" style={{ color: 'var(--text3)' }}>Control plane</p></div>
           </div>
 
           <div className="flex items-center gap-2 mb-5">

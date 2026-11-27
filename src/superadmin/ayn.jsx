@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { AlertTriangle, ChevronRight, Info, Search, X } from 'lucide-react'
 import { USE_MOCKS } from '../lib/env'
@@ -8,13 +8,33 @@ import { USE_MOCKS } from '../lib/env'
  * and error/screen reporting to the server. Every page builds from these so they stay alike.
  */
 
-export const AYN_WORDS = ['Ayn', 'عين', 'Ayn · every client, one view', 'عين على كل عميل']
+export const AYN_WORDS = ['Ayn']
+
+/** The Ayn mark: a quiet, sitting eagle on a branch. */
+export function EagleGlyph({ size = 20, color = 'currentColor', eye = 'var(--primary)' }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 64 64" aria-hidden="true">
+      {/* perched eagle in profile, facing left: hooked beak, flat brow, folded wing, tail down */}
+      <path fill={color} d="M9 22.5c-.6-2.6.2-5.2 2.2-7.1 2.3-2.2 5.3-3.2 8.6-3.6 4.6-.6 9.4-1.6 13.9-.9 4.3.7 7.1 3.5 7.7 7.4 5.4 3.4 8.9 10.1 9 18.3.1 5.4-1.3 10-3.9 13.6l7.9 8.2-9.2-1.6-1.8-1.9c-4.3 1.6-9.7 1.6-13.9-.3-4.6-2.1-7.2-6.5-7-11.6.2-4.4 1.6-8.4 1.1-12.2-.3-2.3-1.6-3.9-3.4-4.6-1.5.9-3 1.6-4.6 1.8-1.4.2-2.3-.2-3.1-1.2-.7-.8-1.6-1.4-2.6-1.6-.4-.1-.8-.3-.9-.7z" />
+      {/* beak line, eye, brow */}
+      <path fill="none" stroke={eye} strokeWidth="1.4" strokeLinecap="round" d="M12.5 19.2c2-.4 4-.4 6 .2" />
+      <circle cx="23.2" cy="16.3" r="1.6" fill={eye} />
+      <path fill="none" stroke={eye} strokeWidth="1.2" strokeLinecap="round" d="M20.5 13.9c2.4-.5 4.8-.4 7 .4" />
+      {/* folded wing */}
+      <path fill="none" stroke={eye} strokeOpacity=".45" strokeWidth="1.5" strokeLinecap="round" d="M35 23c6 5 8.4 14 6.6 23.5M30 27.5c3.3 5 4.2 11.6 3 18" />
+      {/* talons and branch */}
+      <path stroke={color} strokeWidth="2.2" strokeLinecap="round" d="M30 56v3.4M36 56.5v2.9M8 60h46" />
+    </svg>
+  )
+}
 
 export function AynMark({ size = 32, rounded = 'rounded-xl', inverse = false }) {
+  const bg = inverse ? '#FAFAFA' : 'var(--primary)'
+  const fg = inverse ? '#111113' : 'var(--primary-fg)'
   return (
-    <span className={`${rounded} grid place-items-center shrink-0 font-semibold select-none`}
-          style={{ width: size, height: size, background: inverse ? '#FAFAFA' : 'var(--primary)', color: inverse ? '#111113' : 'var(--primary-fg)', fontSize: size * 0.5, lineHeight: 1 }}
-          aria-hidden="true">ع</span>
+    <span className={`${rounded} grid place-items-center shrink-0 select-none`} style={{ width: size, height: size, background: bg }} aria-hidden="true">
+      <EagleGlyph size={size * 0.72} color={fg} eye={bg} />
+    </span>
   )
 }
 
@@ -79,7 +99,7 @@ export function BlockUI() {
               <span className="text-2xl font-semibold tracking-tight" style={{ color: 'var(--text)' }}>Ayn</span>
             </div>
             <p className="mt-3 text-[13px] h-5" style={{ color: 'var(--text2)' }}>
-              <Typewriter phrases={['Working on it…', 'جارٍ التنفيذ…', 'Ayn · عين']} every={1800} />
+              Working on it…
             </p>
             <div className="ayn-dots mt-3" aria-hidden="true"><i /><i /><i /></div>
           </div>
@@ -323,7 +343,7 @@ export function Consequences({ kind }) {
 
 /*──────────────────────────────── one-line toolbar: filters + search ──*/
 
-export function Toolbar({ filters, search, onSearch, placeholder = 'Search', right, children }) {
+export function Toolbar({ filters, search, onSearch, placeholder = 'Search', right, children, active, onClear }) {
   return (
     <div className="ayn-card px-3 py-2 flex items-center gap-2 overflow-x-auto">
       {filters}
@@ -335,6 +355,10 @@ export function Toolbar({ filters, search, onSearch, placeholder = 'Search', rig
         </label>
       )}
       {children}
+      {(active || search) && onClear && (
+        <button onClick={onClear} title="Clear every filter and the search" className="h-8 px-2.5 rounded-lg border text-[12px] shrink-0 inline-flex items-center gap-1"
+                style={{ borderColor: 'var(--border)', background: 'var(--bg2)', color: 'var(--text2)' }}><X className="w-3.5 h-3.5" /> Clear</button>
+      )}
       {right && <div className="ms-auto flex items-center gap-2 shrink-0">{right}</div>}
     </div>
   )
@@ -354,7 +378,7 @@ export function Segmented({ value, onChange, options }) {
 
 /*──────────────────────────────── detail drawer ──*/
 
-export function Drawer({ open, onClose, title, subtitle, children, width = 640 }) {
+export function Drawer({ open, onClose, title, subtitle, children, actions }) {
   useEffect(() => {
     if (!open) return
     const k = (e) => e.key === 'Escape' && onClose()
@@ -363,18 +387,23 @@ export function Drawer({ open, onClose, title, subtitle, children, width = 640 }
   }, [open, onClose])
   if (!open) return null
   return createPortal(
-    <div className="fixed inset-0 z-[150] flex justify-end" onMouseDown={(e) => e.target === e.currentTarget && onClose()}
-         style={{ background: 'rgba(16,16,18,.28)' }}>
-      <aside className="h-full w-full overflow-y-auto ayn-slide" style={{ maxWidth: width, background: 'var(--bg)', boxShadow: 'var(--shadow-md)' }}>
-        <div className="sticky top-0 z-10 flex items-center gap-3 px-5 py-3 border-b border-dotted" style={{ background: 'var(--card)', borderColor: 'var(--border2)' }}>
+    <div className="fixed inset-0 z-[150] grid place-items-center p-3" onMouseDown={(e) => e.target === e.currentTarget && onClose()}
+         style={{ background: 'rgba(16,16,18,.32)', backdropFilter: 'blur(2px)' }}>
+      {/* 80% of the window on desktop, full screen on phones. */}
+      <section className="ayn-modal flex flex-col overflow-hidden rounded-2xl border" role="dialog" aria-modal="true"
+               style={{ background: 'var(--bg)', borderColor: 'var(--border)', boxShadow: 'var(--shadow-md)' }}>
+        <header className="shrink-0 flex items-center gap-3 px-5 py-3 border-b border-dotted" style={{ background: 'var(--card)', borderColor: 'var(--border2)' }}>
           <div className="min-w-0">
-            <h2 className="text-[14px] font-semibold truncate" style={{ color: 'var(--text)' }}>{title}</h2>
+            <h2 className="text-[15px] font-semibold truncate" style={{ color: 'var(--text)' }}>{title}</h2>
             {subtitle && <p className="text-[12px] truncate" style={{ color: 'var(--text3)' }}>{subtitle}</p>}
           </div>
-          <button onClick={onClose} className="ms-auto w-8 h-8 rounded-lg grid place-items-center hover:bg-black/5" aria-label="Close"><X className="w-4 h-4" /></button>
-        </div>
-        <div className="p-5 space-y-4">{children}</div>
-      </aside>
+          <div className="ms-auto flex items-center gap-2">
+            {actions}
+            <button onClick={onClose} className="w-8 h-8 rounded-lg grid place-items-center hover:bg-black/5" aria-label="Close" title="Close (Esc)"><X className="w-4 h-4" /></button>
+          </div>
+        </header>
+        <div className="flex-1 overflow-y-auto p-5 space-y-4">{children}</div>
+      </section>
     </div>, document.body)
 }
 
@@ -400,13 +429,15 @@ export const when = (at) => (at ? new Date(at).toLocaleString('en-GB', { day: '2
 export const num = (v) => (v == null ? '—' : Number(v).toLocaleString('en-US'))
 
 /** A simple white table with a dotted header rule; columns: [label, render, {align, width}]. */
-export function Table({ columns, rows, empty = 'Nothing yet.', onRow, rowTone }) {
+export function Table({ columns, rows, empty = 'Nothing yet.', onRow, rowTone, expand }) {
+  const [openRow, setOpenRow] = useState(null)
   if (!rows?.length) return <p className="px-4 py-8 text-center text-[12.5px]" style={{ color: 'var(--text3)' }}>{empty}</p>
   return (
     <div className="overflow-x-auto">
       <table className="w-full text-[12.5px]">
         <thead>
           <tr className="border-b border-dotted" style={{ borderColor: 'var(--border2)' }}>
+            {expand && <th className="w-8" />}
             {columns.map(([label, , o = {}]) => (
               <th key={label} className={`px-4 py-2 font-medium text-[11px] uppercase tracking-wider whitespace-nowrap ${o.align === 'right' ? 'text-end' : 'text-start'}`}
                   style={{ color: 'var(--text3)', width: o.width }}>{label}</th>
@@ -416,15 +447,29 @@ export function Table({ columns, rows, empty = 'Nothing yet.', onRow, rowTone })
         <tbody>
           {rows.map((r, i) => {
             const tone = rowTone?.(r)
+            const key = r.id ?? r.key ?? i
+            const isOpen = expand && openRow === key
+            const click = expand ? () => setOpenRow(isOpen ? null : key) : onRow ? () => onRow(r) : undefined
             return (
-              <tr key={r.id ?? i} onClick={onRow ? () => onRow(r) : undefined}
-                  className={`border-b border-dotted last:border-0 ${onRow ? 'cursor-pointer hover:bg-black/[.02]' : ''}`}
-                  style={{ borderColor: 'var(--border)', background: tone ? `color-mix(in srgb, ${tone} 6%, transparent)` : undefined }}>
+              <Fragment key={key}>
+              <tr onClick={click}
+                  className={`border-b border-dotted ${click ? 'cursor-pointer hover:bg-black/[.02]' : ''}`}
+                  style={{ borderColor: 'var(--border)', background: isOpen ? 'var(--bg2)' : tone ? `color-mix(in srgb, ${tone} 6%, transparent)` : undefined }}>
+                {expand && <td className="ps-3 align-top pt-2.5"><ChevronRight className="w-3.5 h-3.5 transition-transform" style={{ transform: isOpen ? 'rotate(90deg)' : 'none', color: 'var(--text3)' }} /></td>}
                 {columns.map(([label, render, o = {}]) => (
                   <td key={label} className={`px-4 py-2 align-top ${o.align === 'right' ? 'text-end tabular-nums' : ''} ${o.mono ? 'font-mono text-[12px]' : ''}`}
                       style={{ color: 'var(--text2)', maxWidth: o.max }}>{render(r)}</td>
                 ))}
               </tr>
+              {isOpen && (
+                <tr className="border-b border-dotted" style={{ borderColor: 'var(--border2)' }}>
+                  <td colSpan={columns.length + 1} className="p-0" style={{ background: 'var(--bg2)' }}>
+                    {/* The nested grid: indented, white, with its own sections. */}
+                    <div className="ps-10 pe-4 py-3">{expand(r)}</div>
+                  </td>
+                </tr>
+              )}
+              </Fragment>
             )
           })}
         </tbody>
@@ -438,3 +483,127 @@ export function Pill({ tone = 'neutral', children, title }) {
   const [colour, soft] = TONES[tone] ?? TONES.neutral
   return <span title={title} className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium whitespace-nowrap" style={{ background: soft, color: colour }}>{children}</span>
 }
+
+
+/*──────────────────────────────── gauges and comparison charts ──*/
+
+/** A half-circle gauge: 0-100%, green / amber / red by the limits given. */
+export function Gauge({ value, label, sub, warn = 70, bad = 90, size = 132, suffix = '%' }) {
+  const v = value == null || value < 0 ? null : Math.min(100, value)
+  const tone = v == null ? 'var(--text3)' : v >= bad ? 'var(--danger)' : v >= warn ? 'var(--warning)' : 'var(--success)'
+  const r = 52; const c = Math.PI * r
+  return (
+    <div className="flex flex-col items-center" title={`${label}: ${v == null ? 'not known' : `${v}${suffix}`}${sub ? `\n${sub}` : ''}`}>
+      <svg width={size} height={size * 0.62} viewBox="0 0 132 82">
+        <path d="M14 70 A52 52 0 0 1 118 70" fill="none" stroke="var(--bg3)" strokeWidth="11" strokeLinecap="round" />
+        {v != null && <path d="M14 70 A52 52 0 0 1 118 70" fill="none" stroke={tone} strokeWidth="11" strokeLinecap="round" strokeDasharray={`${(v / 100) * c} ${c}`} style={{ transition: 'stroke-dasharray .4s' }} />}
+        {[warn, bad].map((t) => { const a = Math.PI * (1 - t / 100); return <line key={t} x1={66 + 44 * Math.cos(a)} y1={70 - 44 * Math.sin(a)} x2={66 + 60 * Math.cos(a)} y2={70 - 60 * Math.sin(a)} stroke="var(--border2)" strokeDasharray="2 2" /> })}
+        <text x="66" y="64" textAnchor="middle" fontSize="20" fontWeight="600" fill="var(--text)">{v == null ? '—' : `${Math.round(v)}${suffix}`}</text>
+      </svg>
+      <p className="text-[12px] font-medium -mt-1" style={{ color: 'var(--text)' }}>{label}</p>
+      {sub && <p className="text-[11px] text-center" style={{ color: 'var(--text3)' }}>{sub}</p>}
+    </div>
+  )
+}
+
+/** Several lines over the same x labels (e.g. today / yesterday / last week). Hover a column for every value. */
+export function LineChart({ series, labels, height = 160, format = (v) => v }) {
+  const [hover, setHover] = useState(null)
+  const all = series.flatMap((s) => s.values.filter((v) => v != null))
+  const max = Math.max(1, ...all)
+  const w = 1000; const h = 100
+  const n = Math.max(1, labels.length - 1)
+  const x = (i) => (i * w) / n
+  const y = (v) => h - (v / max) * (h - 6) - 2
+  return (
+    <div>
+      <div className="relative" style={{ height }} onMouseLeave={() => setHover(null)}>
+        {/* Stretched to the full width; strokes keep their thickness. */}
+        <svg viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none" className="absolute inset-0 w-full h-full">
+          {[0.25, 0.5, 0.75, 1].map((t) => <line key={t} x1="0" x2={w} y1={y(max * t)} y2={y(max * t)} stroke="var(--border)" strokeDasharray="4 4" vectorEffect="non-scaling-stroke" />)}
+          {series.map((s) => {
+            const pts = s.values.map((v, i) => (v == null ? null : [x(i), y(v)]))
+            const d = pts.reduce((acc, p, i) => (p ? `${acc}${acc && pts[i - 1] ? 'L' : 'M'}${p[0].toFixed(1)},${p[1].toFixed(1)}` : acc), '')
+            return <path key={s.name} d={d} fill="none" stroke={s.color} strokeWidth={s.width ?? 2} strokeDasharray={s.dashed ? '6 5' : undefined} vectorEffect="non-scaling-stroke" strokeLinejoin="round" strokeLinecap="round" opacity={s.opacity ?? 1} />
+          })}
+          {hover != null && <line x1={x(hover)} x2={x(hover)} y1="0" y2={h} stroke="var(--border2)" vectorEffect="non-scaling-stroke" />}
+        </svg>
+        {/* Single readings (and every reading under the pointer) as dots. */}
+        {series.map((s) => s.values.map((v, i) => (v == null || (hover !== i && s.values.filter((z) => z != null).length > 1) ? null : (
+          <span key={`${s.name}-${i}`} className="absolute w-2 h-2 rounded-full -translate-x-1/2 -translate-y-1/2 pointer-events-none"
+                style={{ left: `${(x(i) / w) * 100}%`, top: `${(y(v) / h) * 100}%`, background: s.color, opacity: s.opacity ?? 1 }} />
+        ))))}
+        <div className="absolute inset-0 flex">
+          {labels.map((l, i) => <div key={i} className="flex-1" onMouseEnter={() => setHover(i)} />)}
+        </div>
+        {hover != null && (
+          <div className="ayn-tooltip" style={{ position: 'absolute', top: 4, left: `min(calc(${(x(hover) / w) * 100}% + 12px), calc(100% - 220px))` }}>
+            <b>{labels[hover]}</b>
+            {series.map((s) => <div key={s.name}><span style={{ color: s.color }}>●</span> {s.name}: {s.values[hover] == null ? '—' : format(s.values[hover])}</div>)}
+          </div>
+        )}
+      </div>
+      <div className="flex justify-between text-[10.5px] mt-1" style={{ color: 'var(--text3)' }}>
+        {labels.filter((_, i) => i % Math.ceil(labels.length / 8) === 0).map((l) => <span key={l}>{l}</span>)}
+      </div>
+      <div className="flex flex-wrap gap-3 mt-1.5">
+        {series.map((s) => <span key={s.name} className="inline-flex items-center gap-1.5 text-[11.5px]" style={{ color: 'var(--text2)' }}><span className="w-3 h-0.5 rounded" style={{ background: s.color, opacity: s.opacity ?? 1 }} />{s.name}</span>)}
+      </div>
+    </div>
+  )
+}
+
+/** "+12% vs yesterday" in green / red (or flat). invert = lower is better. */
+export function Change({ now, before, label = 'vs yesterday', invert = false }) {
+  if (before == null) return null
+  if (!before) return <span className="text-[11.5px]" style={{ color: 'var(--text3)' }}>{now ? `new ${label}` : `±0 ${label}`}</span>
+  const pct = ((now - before) / before) * 100
+  const flat = Math.abs(pct) < 0.5
+  const good = invert ? pct < 0 : pct > 0
+  return <span className="text-[11.5px] tabular-nums" style={{ color: flat ? 'var(--text3)' : good ? 'var(--success)' : 'var(--danger)' }}>{flat ? '±0%' : `${pct > 0 ? '▲ +' : '▼ '}${pct.toFixed(0)}%`} {label}</span>
+}
+
+/** A plain confirm window (used for sign-out and other single-step questions). */
+export function Confirm({ open, title, body, confirmLabel = 'Confirm', danger = false, onCancel, onConfirm }) {
+  useEffect(() => {
+    if (!open) return
+    const k = (e) => { if (e.key === 'Escape') onCancel() }
+    window.addEventListener('keydown', k)
+    return () => window.removeEventListener('keydown', k)
+  }, [open, onCancel])
+  if (!open) return null
+  return createPortal(
+    <div className="fixed inset-0 z-[180] grid place-items-center p-4" style={{ background: 'rgba(16,16,18,.32)' }} onMouseDown={(e) => e.target === e.currentTarget && onCancel()}>
+      <div className="ayn-card w-full max-w-sm p-5" role="alertdialog" aria-modal="true" style={{ boxShadow: 'var(--shadow-md)' }}>
+        <h2 className="text-[15px] font-semibold" style={{ color: 'var(--text)' }}>{title}</h2>
+        {body && <p className="text-[12.5px] mt-1.5" style={{ color: 'var(--text2)' }}>{body}</p>}
+        <div className="mt-5 flex justify-end gap-2">
+          <button onClick={onCancel} autoFocus className="h-9 px-3.5 rounded-lg border text-[12.5px]" style={{ borderColor: 'var(--border)', color: 'var(--text)', background: 'var(--card)' }}>Cancel</button>
+          <button onClick={onConfirm} className="h-9 px-3.5 rounded-lg text-[12.5px] font-medium" style={{ background: danger ? 'var(--danger)' : 'var(--primary)', color: '#fff' }}>{confirmLabel}</button>
+        </div>
+      </div>
+    </div>, document.body)
+}
+
+/** A titled section inside a card: heading, dotted rule, content. */
+export function Section({ title, right, children }) {
+  return (
+    <div className="space-y-2">
+      <div className="flex items-center gap-2 pb-1 border-b border-dotted" style={{ borderColor: 'var(--border2)' }}>
+        <h4 className="text-[11px] font-semibold uppercase tracking-wider" style={{ color: 'var(--text3)' }}>{title}</h4>
+        {right && <div className="ms-auto">{right}</div>}
+      </div>
+      {children}
+    </div>
+  )
+}
+
+/** Seconds as "4 s", "2 min 10 s", "1 h 5 min". */
+export const dur = (sec) => {
+  if (sec == null) return '—'
+  const s = Math.round(sec)
+  if (s < 60) return `${s} s`
+  if (s < 3600) return `${Math.floor(s / 60)} min${s % 60 ? ` ${s % 60} s` : ''}`
+  return `${Math.floor(s / 3600)} h ${Math.floor((s % 3600) / 60)} min`
+}
+export const time = (at) => (at ? new Date(at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : '—')
