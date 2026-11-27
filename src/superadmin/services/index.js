@@ -14,6 +14,10 @@ import { FEATURES, PLAN_MATRIX, TYPE_FEATURES, orphansFor } from './features'
 import { deviceData } from './devices'
 
 import { USE_MOCKS } from '../../lib/env'
+import { request } from '../../lib/api'
+
+/* The console's paths, on the server: /api/superadmin/x -> /api/sa/x. */
+const server = (path) => path.replace(/^\/api\/superadmin\//, '/api/sa/')
 const wait = (ms = 260) => new Promise((r) => setTimeout(r, ms))
 
 /* Sensitive actions go through here, so every one is recorded the same way. */
@@ -33,16 +37,7 @@ async function write(path, body, mockFn) {
     return result
   }
 
-  const res = await fetch(path, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
-  })
-  if (!res.ok) {
-    const payload = await res.json().catch(() => ({}))
-    throw new Error(payload.message ?? `${path} failed (${res.status})`)
-  }
-  return res.json()
+  return request('POST', server(path), body ?? {})
 }
 
 /**
@@ -65,9 +60,7 @@ function audited(action, clientId, label, before, after, reason) {
 async function call(path, mockFn) {
   if (USE_MOCKS) { await wait(); return mockFn() }
 
-  const res = await fetch(path, { headers: { 'Content-Type': 'application/json' } })
-  if (!res.ok) throw new Error(`${path} failed (${res.status})`)
-  return res.json()
+  return request('GET', server(path))
 }
 
 /** Cities, services, payment methods, reasons and plans. */

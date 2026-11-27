@@ -48,8 +48,8 @@ export default function Login() {
     e.preventDefault()
     setError(''); setBusy(true)
     try {
-      if (otp !== POSSA_OTP) throw new Error('That code is not correct.')
-      await signIn(email, password)
+      if (DEMO_ON && otp !== POSSA_OTP) throw new Error('That code is not correct.')
+      await signIn(email, password, { otp })
     } catch (err) {
       setError(err.message ?? 'Could not reach the server.')
     } finally { setBusy(false) }
@@ -93,9 +93,9 @@ export default function Login() {
                 <p className="text-[12.5px] mt-1" style={{ color: 'var(--text3)' }}>Sign in with your platform account.</p>
               </div>
 
-              <Field label="Email" icon={AtSign}>
-                <input dir="ltr" type="email" autoComplete="username" autoFocus required
-                       value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@possa.io"
+              <Field label={DEMO_ON ? "Email" : "Username or email"} icon={AtSign}>
+                <input dir="ltr" type={DEMO_ON ? "email" : "text"} autoComplete="username" autoFocus required
+                       value={email} onChange={(e) => setEmail(e.target.value)} placeholder={DEMO_ON ? "you@possa.io" : "admin"}
                        className="w-full py-2.5 bg-transparent outline-none" style={{ color: 'var(--text)' }} />
               </Field>
 
@@ -136,7 +136,7 @@ export default function Login() {
 
               <Field label="Verification code" icon={KeyRound}>
                 <input ref={otpBox} inputMode="numeric" maxLength={6} required value={otp}
-                       onChange={(e) => setOtp(e.target.value.replace(/\D/g, ''))} placeholder={POSSA_OTP}
+                       onChange={(e) => setOtp(e.target.value.replace(/\D/g, ''))} placeholder={DEMO_ON ? POSSA_OTP : "1234"}
                        className="w-full py-2.5 bg-transparent outline-none font-mono tracking-[0.5em] text-center"
                        style={{ color: 'var(--text)' }} />
               </Field>

@@ -7,8 +7,13 @@
 import { demo, DEMO_ON, demoSignIn } from './demo'
 import { findPersona, POSSA_PASSWORD } from './personas'
 
-let token = null
-export const setToken = (v) => { token = v }
+/* Kept for the tab's lifetime so a reload does not sign out mid-work (cleared on sign-out or 401). */
+let token = (() => { try { return sessionStorage.getItem('possa.token') } catch { return null } })()
+export const setToken = (v) => {
+  token = v
+  try { v ? sessionStorage.setItem('possa.token', v) : sessionStorage.removeItem('possa.token') } catch { /* private mode */ }
+}
+export const hasToken = () => !!token && token !== 'demo'
 
 export class ApiError extends Error {
   constructor(status, message) { super(message); this.status = status }
@@ -16,7 +21,7 @@ export class ApiError extends Error {
 
 const wait = (ms = 200) => new Promise((r) => setTimeout(r, ms))
 
-async function request(method, path, body) {
+export async function request(method, path, body) {
   /* Mock-mode firewall: nothing reaches the network while demo data is on. */
   if (DEMO_ON) throw new ApiError(503, `Offline demo: ${method} ${path} has no mock.`)
   const res = await fetch(path, {
@@ -26,19 +31,20 @@ async function request(method, path, body) {
   })
 
   if (res.status === 401 && !path.includes('/auth/login')) {
-    token = null
+    setToken(null)
     window.dispatchEvent(new Event('possa:signed-out'))
   }
 
   if (!res.ok) {
     const payload = await res.json().catch(() => ({}))
-    throw new ApiError(res.status, payload.message ?? `Request failed (${res.status})`)
+    throw new ApiError(res.status, payload.message ?? payload.messageEn ?? `Request failed (${res.status})`)
   }
+  if (res.status === 204) return null
   return res.json()
 }
 
 export const api = {
-  async login(mobile, password) {
+  async login(mobile, password, otp) {
     if (DEMO_ON) {
       await wait()
       const persona = findPersona(mobile)
@@ -47,23 +53,23 @@ export const api = {
       if (demoSignIn(mobile, password)) return { accessToken: 'demo', name: 'Demo admin' }
       throw new ApiError(401, 'That email or password is not correct.')
     }
-    return request('POST', '/api/auth/login', { mobile, password })
+    return request('POST', '/api/sa/auth/login', { identifier: mobile, password, otp: otp || undefined })
   },
   async dashboard() {
     if (DEMO_ON) { await wait(); return demo.dashboard() }
-    return request('GET', '/api/dashboard')
+    return request('GET', '/api/sa/overview')
   },
   async clients() {
     if (DEMO_ON) { await wait(); return demo.tenants() }
-    return request('GET', '/api/tenants')
+    return request('GET', '/api/sa/clients')
   },
   async client(id) {
     if (DEMO_ON) { await wait(); return demo.tenant(id) }
-    return request('GET', `/api/tenants/${id}`)
+    return request('GET', `/api/sa/clients/${id}`)
   },
   async users(id) {
     if (DEMO_ON) { await wait(); return demo.users(id) }
-    return request('GET', `/api/tenants/${id}/users`)
+    return request('GET', `/api/sa/clients/${id}/users`)
   },
   async logins() {
     if (DEMO_ON) { await wait(); return demo.logins() }
@@ -79,7 +85,7 @@ export const api = {
   },
   async allAudit() {
     if (DEMO_ON) { await wait(); return demo.allAudit() }
-    return request('GET', '/api/audit')
+    return request('GET', '/api/sa/audit')
   },
   async allUsers() {
     if (DEMO_ON) { await wait(); return demo.allUsers() }
@@ -87,7 +93,7 @@ export const api = {
   },
   async notifications() {
     if (DEMO_ON) { await wait(); return demo.notifications() }
-    return request('GET', '/api/notifications')
+    return request('GET', '/api/sa/notifications')
   },
   /* Writes refuse in demo rather than appearing to work — clicking Block and
      seeing it succeed on invented customers is the wrong thing to learn. */

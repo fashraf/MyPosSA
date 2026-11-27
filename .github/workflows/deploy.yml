@@ -1,0 +1,27 @@
+name: Deploy POSSA
+# Builds POSSA (api mode) and puts it live on site MyPOS-admin (http://<server IP>:9090, later adminpos.wateeq.com).
+# Uses the same repo secrets as MyPosAPI: DEPLOY_SSH_KEY, DEPLOY_HOST_PRODUCTION, DEPLOY_USER, DEPLOY_PORT.
+on:
+  push: { branches: [main] }
+  workflow_dispatch:
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20, cache: npm }
+      - run: npm ci && npm run build
+      - name: Ship and switch
+        env:
+          KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          H: ${{ secrets.DEPLOY_USER || 'Administrator' }}@${{ secrets.DEPLOY_HOST_PRODUCTION }}
+          P: ${{ secrets.DEPLOY_PORT || '22' }}
+        run: |
+          mkdir -p ~/.ssh && printf '%s\n' "$KEY" | tr -d '\r' > ~/.ssh/id && chmod 600 ~/.ssh/id
+          O="-i $HOME/.ssh/id -o StrictHostKeyChecking=accept-new"
+          t="sha-${GITHUB_SHA::7}"; z="possa-$t.zip"
+          (cd dist && zip -qr "../$z" .)
+          scp $O -P "$P" "$z" "$H:C:/Project/POS/artifacts/$z"
+          ssh $O -p "$P" "$H" "powershell -NoProfile -ExecutionPolicy Bypass -File C:\Project\POS\bin\deploy-admin.ps1 -Env production -Tag $t -Zip C:/Project/POS/artifacts/$z; exit \$LASTEXITCODE"
