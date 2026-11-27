@@ -1,0 +1,569 @@
+import { useMemo, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import {
+  AlertCircle, Building2, Check, CheckCircle2, ChevronLeft, ChevronRight, ClipboardCheck,
+  CreditCard, HelpCircle, MapPin, ShieldCheck, SlidersHorizontal, UserPlus,
+} from 'lucide-react'
+import { tenantService } from '../services'
+import { PageHeader } from '../components'
+import SearchSelect from '../components/SearchSelect'
+import { sar } from '../lib'
+
+const STEPS = ['Company', 'Subscription', 'Admin user', 'Location', 'Configuration', 'Verify', 'Review']
+
+const BUSINESS_TYPES = ['Laundry', 'Retail Shop', 'Restaurant', 'Barber Shop', 'Grocery',
+                        'Pharmacy', 'Cafe', 'Car Wash', 'Bakery']
+
+const CITY_LIST = ['Riyadh', 'Jeddah', 'Makkah', 'Madinah', 'Dammam', 'Khobar', 'Dhahran',
+                   'Tabuk', 'Abha', 'Buraydah', 'Hail', 'Najran', 'Jubail', 'Yanbu', 'Taif']
+
+const METHODS = ['Cash', 'Mada', 'Bank transfer', 'Apple Pay', 'STC Pay', 'Visa', 'Mastercard']
+
+/* The demo OTP. Stated in the form rather than hidden, because a code nobody
+   can guess is a code nobody can test with. */
+const DEMO_OTP = '0000'
+
+/* One icon per step, so a step is recognisable before its label is read. */
+const STEP_ICONS = [Building2, CreditCard, UserPlus, MapPin, SlidersHorizontal, ShieldCheck, ClipboardCheck]
+
+const PLAN_PRICE = { Basic: 29900, Pro: 79900, Enterprise: null }
+
+/**
+ * Creating a client, in five steps.
+ *
+ * Each step validates before it lets you past, so an error never surfaces four
+ * screens later on a summary — by which point nobody remembers which field it
+ * came from.
+ */
+export default function ClientNew() {
+  const navigate = useNavigate()
+  const [step, setStep] = useState(0)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const [touched, setTouched] = useState({})
+
+  const [form, setForm] = useState({
+    companyName: '', cr: '', vat: '', industry: 'Laundry', country: 'Saudi Arabia',
+    city: '', email: '', phone: '',
+    plan: 'Pro', cycle: 'monthly', startsOn: new Date().toISOString().slice(0, 10), trial: false,
+    adminName: '', adminEmail: '', adminPhone: '',
+    adminUsername: '', adminPassword: 'Nazad@1234',
+    branchName: 'Main Branch', branchAddress: '', latitude: '', longitude: '',
+    businessType: 'Laundry',
+    paymentMethods: ['Cash', 'Mada'],
+    defaultVat: 15, pricesIncludeVat: true,
+    certificate: '', certificateExpiry: '',
+    otp: '',
+  })
+
+  const toggleMethod = (m) => setForm((f) => ({
+    ...f,
+    paymentMethods: f.paymentMethods.includes(m)
+      ? f.paymentMethods.filter((x) => x !== m)
+      : [...f.paymentMethods, m],
+  }))
+
+  const set = (k) => (e) =>
+    setForm({ ...form, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value })
+
+  const errors = useMemo(() => {
+    const e = {}
+    if (!form.companyName.trim()) e.companyName = 'A company name is required.'
+    if (form.vat && !/^\d{15}$/.test(form.vat)) e.vat = 'A VAT number is exactly 15 digits.'
+    if (form.email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(form.email)) e.email = 'That is not an email address.'
+    if (form.phone && !/^0\d{9}$/.test(form.phone)) e.phone = 'Ten digits starting with 0.'
+
+    if (!form.startsOn) e.startsOn = 'A start date is required.'
+
+    if (!form.adminName.trim()) e.adminName = 'The admin needs a name.'
+    if (!form.adminEmail.trim()) e.adminEmail = 'The admin needs an email.'
+    else if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(form.adminEmail)) e.adminEmail = 'That is not an email address.'
+    if (form.adminPhone && !/^0\d{9}$/.test(form.adminPhone)) e.adminPhone = 'Ten digits starting with 0.'
+
+    if (!form.branchName.trim()) e.branchName = 'The first branch needs a name.'
+
+    if (!form.adminUsername.trim()) e.adminUsername = 'The admin needs a username.'
+    else if (!/^[a-z0-9._-]{3,40}$/.test(form.adminUsername)) {
+      e.adminUsername = 'Lowercase letters, digits, dot, dash or underscore.'
+    }
+    if ((form.adminPassword ?? '').length < 8) e.adminPassword = 'At least eight characters.'
+
+    if (form.cr && !/^\d{10}$/.test(form.cr)) e.cr = 'A CR number is ten digits.'
+
+    if (!form.paymentMethods.length) e.paymentMethods = 'Choose at least one payment method.'
+    if (form.defaultVat < 0 || form.defaultVat > 100) e.defaultVat = 'Between 0 and 100.'
+
+    /* The OTP gate. It proves the contact number reaches somebody before an
+       account is created against it. */
+    if (form.otp && form.otp !== DEMO_OTP) e.otp = 'That code is not correct.'
+    if (!form.otp) e.otp = 'Enter the code sent to the contact mobile.'
+    return e
+  }, [form])
+
+  /* Which errors belong to which step, so a step is blocked only by its own. */
+  const STEP_FIELDS = [
+    ['companyName', 'cr', 'vat', 'email', 'phone'],
+    ['startsOn'],
+    ['adminName', 'adminEmail', 'adminPhone', 'adminUsername', 'adminPassword'],
+    ['branchName'],
+    ['paymentMethods', 'defaultVat'],
+    ['otp'],
+    [],
+  ]
+
+  const stepErrors = STEP_FIELDS[step].filter((f) => errors[f])
+  const canAdvance = stepErrors.length === 0
+
+  const next = () => {
+    setTouched((t) => ({ ...t, ...Object.fromEntries(STEP_FIELDS[step].map((f) => [f, true])) }))
+    if (canAdvance) setStep((s) => Math.min(STEPS.length - 1, s + 1))
+  }
+
+  const submit = async () => {
+    setBusy(true); setError('')
+    try {
+      await tenantService.create(form)
+      navigate('/superadmin/clients')
+    } catch (e) { setError(e.message) } finally { setBusy(false) }
+  }
+
+  const show = (k) => (touched[k] ? errors[k] : undefined)
+
+  return (
+    <div className="space-y-5">
+      <PageHeader icon={UserPlus} title="Add client" description="Create an organisation and its first branch." />
+
+      {/*
+        The steps, with each state coloured.
+
+        Green for done, filled for where you are, outlined for what is ahead —
+        so progress is read at a glance rather than counted.
+      */}
+      <ol className="flex flex-wrap items-center gap-1.5">
+        {STEPS.map((label, i) => {
+          const done = i < step
+          const here = i === step
+          const Icon = STEP_ICONS[i]
+
+          return (
+            <li key={label} className="flex items-center gap-1.5">
+              <button
+                onClick={() => i < step && setStep(i)}
+                disabled={i > step}
+                title={done ? label + ' — done, click to go back'
+                     : here ? label + ' — you are here' : label + ' — not yet'}
+                className="flex items-center gap-2 px-3 py-2 rounded-xl border text-[12.5px] font-medium transition-all disabled:cursor-default"
+                style={done
+                  ? { background: 'var(--success-light)', borderColor: 'var(--success)',
+                      color: 'var(--success)' }
+                  : here
+                    ? { background: 'var(--primary)', borderColor: 'var(--primary)', color: 'var(--primary-fg)' }
+                    : { background: 'var(--card)', borderColor: 'var(--border)', color: 'var(--text3)' }}
+              >
+                {done
+                  ? <Check className="w-3.5 h-3.5 shrink-0" />
+                  : <Icon className="w-3.5 h-3.5 shrink-0" />}
+                {label}
+              </button>
+
+              {i < STEPS.length - 1 && (
+                <span className="w-5 border-b border-dotted"
+                      style={{ borderColor: done ? 'var(--success)' : 'var(--border)' }} />
+              )}
+            </li>
+          )
+        })}
+      </ol>
+
+      <div className="rounded-2xl border overflow-hidden"
+           style={{ background: 'var(--card)', borderColor: 'var(--border)' }}>
+        <div className="px-5 py-3 flex items-center gap-2"
+             style={{ background: 'var(--bg2)', borderBottom: '2px solid var(--primary)' }}>
+          {(() => { const StepIcon = STEP_ICONS[step]
+            return <StepIcon className="w-4 h-4" style={{ color: 'var(--primary)' }} /> })()}
+          <p className="text-[12.5px] font-bold uppercase tracking-widest"
+             style={{ color: 'var(--primary)' }}>
+            Step {step + 1} of {STEPS.length} — {STEPS[step]}
+          </p>
+        </div>
+
+      <div className="p-5" style={{ background: 'var(--card)', borderColor: 'var(--border)' }}>
+        {step === 0 && (
+          <Grid>
+            <F label="Company name" required error={show('companyName')}
+               hint="As it appears on the CR." tip="2 to 120 characters.">
+              <I value={form.companyName} onChange={set('companyName')} maxLength={120}
+                 placeholder="Al Faisaliah Laundry Est."
+                 onBlur={() => setTouched({ ...touched, companyName: true })} />
+            </F>
+
+            <F label="Commercial registration" error={show('cr')} hint="Ten digits."
+               tip="The CR number on the commercial register, without spaces.">
+              <I value={form.cr} onChange={set('cr')} maxLength={10} placeholder="1010223344"
+                 onBlur={() => setTouched({ ...touched, cr: true })} />
+            </F>
+
+            <F label="VAT number" error={show('vat')} hint="Fifteen digits, starting and ending with 3."
+               tip="The ZATCA VAT registration number.">
+              <I value={form.vat} onChange={set('vat')} maxLength={15} placeholder="310122393500003"
+                 onBlur={() => setTouched({ ...touched, vat: true })} />
+            </F>
+
+            {/* Searchable, and rendered in place rather than over the next
+                field — a dropdown that covers what it is next to is a dropdown
+                people close to check. */}
+            <F label="Business type" required tip="Drives reporting and the default till layout.">
+              <SearchSelect value={form.industry} clearable={false}
+                            onChange={(v) => setForm({ ...form, industry: v ?? form.industry })}
+                            options={BUSINESS_TYPES.map((b) => ({ value: b, label: b }))} />
+            </F>
+
+            <F label="Country"><I value={form.country} onChange={set('country')} /></F>
+
+            <F label="City" tip="From the master list. Add new cities under Maintenance.">
+              <SearchSelect value={form.city} onChange={(v) => setForm({ ...form, city: v })}
+                            placeholder="Choose a city"
+                            options={CITY_LIST.map((c2) => ({ value: c2, label: c2 }))} />
+            </F>
+
+            <F label="Email" error={show('email')} hint="Where invoices are sent.">
+              <I value={form.email} onChange={set('email')} placeholder="accounts@faisaliah.sa"
+                 onBlur={() => setTouched({ ...touched, email: true })} />
+            </F>
+
+            <F label="Phone" error={show('phone')} hint="Ten digits starting 05.">
+              <I value={form.phone} onChange={set('phone')} maxLength={10} placeholder="0551234567"
+                 onBlur={() => setTouched({ ...touched, phone: true })} />
+            </F>
+          </Grid>
+        )}
+
+        {step === 1 && (
+          <Grid>
+            <F label="Plan">
+              <S value={form.plan} onChange={set('plan')} options={['Basic', 'Pro', 'Enterprise']} />
+            </F>
+            <F label="Billing cycle">
+              <S value={form.cycle} onChange={set('cycle')} options={['monthly', 'annual']} />
+            </F>
+            <F label="Start date" required error={show('startsOn')}>
+              <I type="date" value={form.startsOn} onChange={set('startsOn')} />
+            </F>
+            <F label="Trial">
+              <label className="flex items-center gap-2 text-[12.5px] py-2" style={{ color: 'var(--text2)' }}>
+                <input type="checkbox" checked={form.trial} onChange={set('trial')} />
+                Start as a trial
+              </label>
+            </F>
+            <div className="sm:col-span-2 rounded-lg border p-3 text-[12.5px]"
+                 style={{ background: 'var(--bg2)', borderColor: 'var(--border)', color: 'var(--text2)' }}>
+              {PLAN_PRICE[form.plan] == null
+                ? 'Enterprise is priced per agreement, so no amount is set here.'
+                : `${sar(PLAN_PRICE[form.plan])} per month on this plan.`}
+              {form.trial && ' Billing starts when the trial ends.'}
+            </div>
+          </Grid>
+        )}
+
+        {step === 2 && (
+          <>
+            <p className="text-[12.5px] mb-4" style={{ color: 'var(--text3)' }}>
+              This person owns the account inside Nazad. They create everyone else.
+            </p>
+            <Grid>
+              <F label="Name" required error={show('adminName')}>
+                <I value={form.adminName} onChange={set('adminName')} placeholder="Khalid Al Harbi"
+                   onBlur={() => setTouched({ ...touched, adminName: true })} />
+              </F>
+              <F label="Email" required error={show('adminEmail')}>
+                <I value={form.adminEmail} onChange={set('adminEmail')} placeholder="khalid@faisaliah.sa"
+                   onBlur={() => setTouched({ ...touched, adminEmail: true })} />
+              </F>
+              <F label="Phone" error={show('adminPhone')}>
+                <I value={form.adminPhone} onChange={set('adminPhone')} maxLength={10}
+                   placeholder="0551234567"
+                   onBlur={() => setTouched({ ...touched, adminPhone: true })} />
+              </F>
+              <F label="Username" required error={show('adminUsername')}>
+                <I value={form.adminUsername}
+                   onChange={(e) => setForm({ ...form, adminUsername: e.target.value.toLowerCase() })}
+                   maxLength={40} placeholder="khalid"
+                   onBlur={() => setTouched({ ...touched, adminUsername: true })} />
+              </F>
+              <F label="Starting password" required error={show('adminPassword')}
+                 hint="They change it on first sign-in. Send it separately from the username.">
+                <I value={form.adminPassword} onChange={set('adminPassword')}
+                   onBlur={() => setTouched({ ...touched, adminPassword: true })} />
+              </F>
+            </Grid>
+          </>
+        )}
+
+        {step === 3 && (
+          <Grid>
+            <F label="Branch name" required error={show('branchName')}>
+              <I value={form.branchName} onChange={set('branchName')}
+                 onBlur={() => setTouched({ ...touched, branchName: true })} />
+            </F>
+            <F label="Address"><I value={form.branchAddress} onChange={set('branchAddress')} /></F>
+            <F label="Latitude" hint="Optional. Used for the branch map.">
+              <I value={form.latitude} onChange={set('latitude')} placeholder="24.7136" />
+            </F>
+            <F label="Longitude">
+              <I value={form.longitude} onChange={set('longitude')} placeholder="46.6753" />
+            </F>
+          </Grid>
+        )}
+
+        {step === 4 && (
+          <div className="space-y-5">
+            <Grid>
+              <F label="Business type" hint="Used for filtering and reporting across the platform.">
+                <S value={form.businessType} onChange={set('businessType')} options={BUSINESS_TYPES} />
+              </F>
+              <F label="Default VAT rate (%)" required error={show('defaultVat')}
+                 hint="Saudi standard is 15%.">
+                <I type="number" min="0" max="100" step="0.01" value={form.defaultVat}
+                   onChange={(e) => setForm({ ...form, defaultVat: Number(e.target.value) })}
+                   onBlur={() => setTouched({ ...touched, defaultVat: true })} />
+              </F>
+              <F label="Prices include VAT">
+                <label className="flex items-center gap-2 text-[12.5px] py-2" style={{ color: 'var(--text2)' }}>
+                  <input type="checkbox" checked={form.pricesIncludeVat}
+                         onChange={(e) => setForm({ ...form, pricesIncludeVat: e.target.checked })} />
+                  Shelf prices already include VAT
+                </label>
+              </F>
+              <F label="ZATCA certificate" hint="Paste the certificate, or add it later.">
+                <I value={form.certificate} onChange={set('certificate')} placeholder="Optional" />
+              </F>
+              <F label="Certificate expiry">
+                <I type="date" value={form.certificateExpiry} onChange={set('certificateExpiry')} />
+              </F>
+            </Grid>
+
+            <div>
+              <p className="text-[12.5px] font-bold uppercase tracking-widest mb-2"
+                 style={{ color: 'var(--text3)' }}>
+                Payment methods <span style={{ color: 'var(--danger)' }}>*</span>
+              </p>
+              <p className="text-[12.5px] mb-3" style={{ color: 'var(--text3)' }}>
+                What this client can take at the till. Set per client, because a
+                barber taking only cash and Mada should not see Apple Pay on the
+                screen.
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {METHODS.map((m) => {
+                  const on = form.paymentMethods.includes(m)
+                  return (
+                    <button key={m} type="button" onClick={() => toggleMethod(m)}
+                            className="px-3 py-2 rounded-xl border text-[12.5px] inline-flex items-center gap-1.5"
+                            style={on
+                              ? { background: 'var(--primary-light)', borderColor: 'var(--primary)',
+                                  color: 'var(--primary)' }
+                              : { background: 'var(--bg2)', borderColor: 'var(--border)',
+                                  color: 'var(--text2)' }}>
+                      {on && <Check className="w-3.5 h-3.5" />} {m}
+                    </button>
+                  )
+                })}
+              </div>
+              {show('paymentMethods') && (
+                <p className="text-[12.5px] mt-2 flex items-center gap-1" style={{ color: 'var(--danger)' }}>
+                  <AlertCircle className="w-3.5 h-3.5" /> {errors.paymentMethods}
+                </p>
+              )}
+            </div>
+          </div>
+        )}
+
+        {step === 5 && (
+          <div className="max-w-md space-y-4">
+            <p className="text-[12.5px]" style={{ color: 'var(--text2)' }}>
+              A code has been sent to <span style={{ color: 'var(--text)' }}>
+              {form.adminPhone || form.phone || 'the contact mobile'}</span>.
+              This proves the number reaches somebody before an account is made
+              against it.
+            </p>
+
+            <div className="rounded-xl border p-3 text-[12.5px]"
+                 style={{ background: 'var(--warning-light)', borderColor: 'var(--warning)',
+                          color: 'var(--warning)' }}>
+              Demo mode — the code is <span className="font-mono font-bold">{DEMO_OTP}</span>.
+            </div>
+
+            <F label="Verification code" required error={show('otp')}>
+              <I value={form.otp} maxLength={6}
+                 onChange={(e) => setForm({ ...form, otp: e.target.value.replace(/\D/g, '') })}
+                 onBlur={() => setTouched({ ...touched, otp: true })}
+                 placeholder="0000"
+                 className="font-mono tracking-[0.5em] text-center" />
+            </F>
+          </div>
+        )}
+
+        {step === 6 && (
+          <div className="space-y-5">
+            {[
+              ['Company', [['Name', form.companyName], ['CR', form.cr || '—'], ['VAT', form.vat || '—'],
+                           ['Industry', form.industry], ['City', form.city || '—'],
+                           ['Email', form.email || '—'], ['Phone', form.phone || '—']]],
+              ['Subscription', [['Plan', form.plan], ['Cycle', form.cycle],
+                                ['Starts', form.startsOn], ['Trial', form.trial ? 'Yes' : 'No']]],
+              ['Admin user', [['Name', form.adminName], ['Username', form.adminUsername],
+                              ['Email', form.adminEmail], ['Phone', form.adminPhone || '—'],
+                              ['Starting password', form.adminPassword]]],
+              ['First branch', [['Name', form.branchName], ['Address', form.branchAddress || '—'],
+                                ['Coordinates', form.latitude ? `${form.latitude}, ${form.longitude}` : '—']]],
+              ['Configuration', [['Business type', form.businessType],
+                                 ['Default VAT', `${form.defaultVat}%`],
+                                 ['Prices include VAT', form.pricesIncludeVat ? 'Yes' : 'No'],
+                                 ['Payment methods', form.paymentMethods.join(', ')],
+                                 ['Certificate', form.certificate ? 'Provided' : 'Not yet']]],
+            ].map(([title, rows]) => (
+              <div key={title}>
+                <p className="text-[12.5px] font-bold uppercase tracking-widest mb-2"
+                   style={{ color: 'var(--text3)' }}>{title}</p>
+                <dl className="space-y-1.5">
+                  {rows.map(([k, v]) => (
+                    <div key={k} className="flex items-baseline gap-2">
+                      <dt className="text-[12.5px] shrink-0" style={{ color: 'var(--text3)' }}>{k}</dt>
+                      <span className="flex-1 border-b border-dotted" style={{ borderColor: 'var(--border)' }} />
+                      <dd className="text-[12.5px] shrink-0" style={{ color: 'var(--text)' }}>{v}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </div>
+            ))}
+
+            <div className="rounded-lg border p-3" style={{ background: 'var(--bg2)', borderColor: 'var(--border)' }}>
+              <p className="text-[12.5px]" style={{ color: 'var(--text2)' }}>
+                Creating this client provisions its own database. That is not
+                undone by deleting the client, so the details above are worth a
+                second read.
+              </p>
+            </div>
+
+            {error && (
+              <p className="text-[12.5px] flex items-center gap-1.5" style={{ color: 'var(--danger)' }}>
+                <AlertCircle className="w-4 h-4" /> {error}
+              </p>
+            )}
+          </div>
+        )}
+      </div>
+      </div>
+
+      <div className="flex items-center justify-between gap-3">
+        {/* Named, not counted. "2 fields need attention" makes you hunt for
+            which two. */}
+        {stepErrors.length ? (
+          <p className="text-[12.5px] flex items-center gap-1.5" style={{ color: 'var(--danger)' }}>
+            <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+            {stepErrors.map((f2) => errors[f2]).join(' ')}
+          </p>
+        ) : (
+          <p className="text-[12.5px] flex items-center gap-1.5" style={{ color: 'var(--success)' }}>
+            <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+            {step === STEPS.length - 1 ? 'Everything checks out — review and create.'
+                                       : `${STEPS[step]} looks complete.`}
+          </p>
+        )}
+
+        <div className="flex gap-2">
+          <button onClick={() => (step === 0 ? navigate('/superadmin/clients') : setStep(step - 1))}
+                  disabled={busy}
+                  className="px-3.5 py-2 rounded-lg border text-[12.5px] inline-flex items-center gap-1.5"
+                  style={{ background: 'var(--card2)', borderColor: 'var(--border)', color: 'var(--text)' }}>
+            <ChevronLeft className="w-4 h-4" /> {step === 0 ? 'Cancel' : 'Back'}
+          </button>
+
+          {step < STEPS.length - 1 ? (
+            <button onClick={next}
+                    className="px-3.5 py-2 rounded-lg border text-[12.5px] font-medium inline-flex items-center gap-1.5"
+                    style={{ background: 'var(--primary)', borderColor: 'var(--primary)', color: 'var(--primary-fg)' }}>
+              Next <ChevronRight className="w-4 h-4" />
+            </button>
+          ) : (
+            <button onClick={submit} disabled={busy || Object.keys(errors).length > 0}
+                    className="px-3.5 py-2 rounded-lg border text-[12.5px] font-medium disabled:opacity-50"
+                    style={{ background: 'var(--primary)', borderColor: 'var(--primary)', color: 'var(--primary-fg)' }}>
+              {busy ? 'Creating…' : 'Create client'}
+            </button>
+          )}
+        </div>
+      </div>
+    </div>
+  )
+}
+
+const Grid = ({ children }) => (
+  <div className="grid gap-4" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))' }}>
+    {children}
+  </div>
+)
+
+/**
+ * A field, with its example and its rule.
+ *
+ * The placeholder shows the shape, the hint states the limit, and the error
+ * replaces the hint rather than appearing under it — two lines of guidance
+ * under one input is a field nobody reads.
+ */
+function F({ label, required, hint, error, tip, children }) {
+  return (
+    <label className="block">
+      <span className="text-[12.5px] font-bold uppercase tracking-widest flex items-center gap-1"
+            style={{ color: 'var(--text3)' }}>
+        {label}
+        {required
+          ? <span style={{ color: 'var(--danger)' }}>*</span>
+          : <span className="font-normal normal-case tracking-normal"
+                  style={{ color: 'var(--text3)' }}>— optional</span>}
+        {tip && (
+          <span title={tip} className="cursor-help"
+                style={{ color: 'var(--text3)' }}><HelpCircle className="w-3 h-3" /></span>
+        )}
+      </span>
+
+      <div className="mt-1">{children}</div>
+
+      {error ? (
+        <p className="text-[12.5px] mt-1 flex items-center gap-1" style={{ color: 'var(--danger)' }}>
+          <AlertCircle className="w-3.5 h-3.5 shrink-0" /> {error}
+        </p>
+      ) : hint ? (
+        <p className="text-[12.5px] mt-1" style={{ color: 'var(--text3)' }}>{hint}</p>
+      ) : null}
+    </label>
+  )
+}
+
+function OldF({ label, required, hint, error, children }) {
+  return (
+    <label className="block">
+      <span className="text-[12.5px] font-bold uppercase tracking-widest" style={{ color: 'var(--text3)' }}>
+        {label}{required && <span style={{ color: 'var(--danger)' }}> *</span>}
+      </span>
+      <div className="mt-1">{children}</div>
+      {error
+        ? <p className="text-[12.5px] mt-1 flex items-center gap-1" style={{ color: 'var(--danger)' }}>
+            <AlertCircle className="w-3.5 h-3.5" /> {error}</p>
+        : hint && <p className="text-[12.5px] mt-1" style={{ color: 'var(--text3)' }}>{hint}</p>}
+    </label>
+  )
+}
+
+const I = (props) => (
+  <input {...props} className="w-full px-3 py-2 rounded-lg border text-[12.5px] outline-none"
+         style={{ background: 'var(--bg2)', borderColor: 'var(--border)', color: 'var(--text)' }} />
+)
+
+const S = ({ options, value, onChange }) => (
+  /* Searchable, like every other dropdown in the console. A form field that
+     behaves differently from the filter above it is a small surprise repeated
+     every time. */
+  <SearchSelect value={value} clearable={false}
+                onChange={(v) => onChange({ target: { value: v ?? value } })}
+                options={options.map((o) => ({ value: o, label: o }))} />
+)

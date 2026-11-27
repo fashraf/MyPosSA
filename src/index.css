@@ -1,0 +1,222 @@
+@tailwind base;
+
+/* The reading size for the whole console. Set once here rather than repeated
+   on every element, so it can be raised in one place. */
+:root { --base-size: 12.5px; }
+html { font-size: 100%; }
+body { font-size: var(--base-size); line-height: 1.55; }
+input, select, textarea, button, table { font-size: var(--base-size); }
+
+@tailwind components;
+@tailwind utilities;
+
+:root, html.light {
+  /* Solvix-style neutral theme: grey canvas, white cards, ink-black accent. */
+  --bg:           #F4F4F5;
+  --bg2:          #FAFAFA;
+  --bg3:          #F1F1F2;
+  --card:         #FFFFFF;
+  --card2:        #FAFAFA;
+  --border:       #E7E7E9;
+  --border2:      #D4D4D8;
+  --text:         #111113;
+  --text2:        #52525B;
+  --text3:        #71717A;
+  --primary:      #18181B;
+  --primary-fg:   #FFFFFF;
+  --primary-light:#F4F4F5;
+  --primary-dark: #000000;
+  --success:      #039855;
+  --success-light:#ECFDF3;
+  --warning:      #DC6803;
+  --warning-light:#FFFAEB;
+  --danger:       #D92D20;
+  --danger-light: #FEF3F2;
+  --purple:       #6938EF;
+  --purple-light: #F4F3FF;
+  --cyan:         #1570EF;
+  --cyan-light:   #EFF8FF;
+  --sidebar-bg:   #F4F4F5;
+  --demo-bar:     #111113;
+  --shadow:       0 1px 2px rgba(16,16,18,.05);
+  --shadow-md:    0 8px 24px -6px rgba(16,16,18,.12);
+}
+
+html.dark {
+  --bg:           #0E0E10;
+  --bg2:          #131316;
+  --bg3:          #1C1C1F;
+  --card:         #18181B;
+  --card2:        #1C1C1F;
+  --border:       #2A2A2E;
+  --border2:      #3F3F46;
+  --text:         #FAFAFA;
+  --text2:        #C4C4CA;
+  --text3:        #A1A1AA;
+  --primary:      #F4F4F5;
+  --primary-fg:   #111113;
+  --primary-light:#27272A;
+  --primary-dark: #FFFFFF;
+  --success:      #32D583;
+  --success-light:#052E16;
+  --warning:      #FDB022;
+  --warning-light:#2A1A00;
+  --danger:       #F97066;
+  --danger-light: #2A0A0A;
+  --purple:       #A48AFB;
+  --purple-light: #1A0F33;
+  --cyan:         #53B1FD;
+  --cyan-light:   #0A1F33;
+  --sidebar-bg:   #0E0E10;
+  --demo-bar:     #000000;
+  --shadow:       0 1px 2px rgba(0,0,0,.4);
+  --shadow-md:    0 8px 24px rgba(0,0,0,.5);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html, body, #root {
+  height: 100%;
+  margin: 0;
+  font-family: 'Inter Variable', Inter, ui-sans-serif, system-ui, sans-serif;
+  font-feature-settings: 'cv02', 'cv03', 'cv04', 'ss01';
+  font-size: 13px;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+body { background: var(--bg); color: var(--text); }
+
+::-webkit-scrollbar       { width: 4px; height: 4px; }
+::-webkit-scrollbar-track { background: var(--bg2); }
+::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0);   }
+}
+.animate-fade-in { animation: fadeIn 0.2s ease-out; }
+
+@keyframes slideIn {
+  from { opacity: 0; transform: translateY(-6px); }
+  to   { opacity: 1; transform: translateY(0);    }
+}
+
+@keyframes flashPulse {
+  0%, 100% { opacity: 1; }
+  50%      { opacity: 0.6; }
+}
+.kpi-flash { animation: flashPulse 0.6s ease-in-out 2; }
+
+@keyframes shrinkWidth {
+  from { width: 100%; }
+  to   { width: 0%;   }
+}
+
+/* Urgent actions ambulance-light blink */
+@keyframes urgentBlink {
+  0%, 100% { opacity: 1;   transform: scale(1);    }
+  50%      { opacity: 0.5; transform: scale(1.10); }
+}
+.urgent-blink { animation: urgentBlink 1.4s ease-in-out infinite; }
+
+.login-line-light { position: absolute; pointer-events: none; overflow: hidden; }
+
+.login-line-light-h {
+  left: 0; right: 0; height: 1px;
+  background:
+    linear-gradient(90deg,
+      rgba(15,23,42,0) 0%, rgba(15,23,42,0) 42%,
+      rgba(245,158,11,0) 45%, rgba(245,158,11,0.9) 50%,
+      rgba(245,158,11,0) 55%, rgba(15,23,42,0) 58%, rgba(15,23,42,0) 100%),
+    linear-gradient(90deg,
+      transparent 0%, rgba(148,163,184,0.18) 20%,
+      rgba(148,163,184,0.30) 50%, rgba(148,163,184,0.18) 80%, transparent 100%);
+  background-size: 200% 1px, 100% 1px;
+  background-position: -100% 0, 0 0;
+  background-repeat: no-repeat;
+  animation: lineFlowH 14s linear infinite;
+}
+
+.login-line-light-v {
+  top: 0; bottom: 0; width: 1px;
+  background:
+    linear-gradient(180deg,
+      rgba(15,23,42,0) 0%, rgba(15,23,42,0) 42%,
+      rgba(37,99,235,0) 45%, rgba(37,99,235,0.85) 50%,
+      rgba(37,99,235,0) 55%, rgba(15,23,42,0) 58%, rgba(15,23,42,0) 100%),
+    linear-gradient(180deg,
+      transparent 0%, rgba(148,163,184,0.15) 20%,
+      rgba(148,163,184,0.25) 50%, rgba(148,163,184,0.15) 80%, transparent 100%);
+  background-size: 1px 200%, 1px 100%;
+  background-position: 0 -100%, 0 0;
+  background-repeat: no-repeat;
+  animation: lineFlowV 16s linear infinite;
+}
+
+.login-line-light-v-divider {
+  position: absolute; inset: 0;
+  background:
+    linear-gradient(180deg,
+      transparent 0%, rgba(245,158,11,0) 35%,
+      rgba(245,158,11,0.85) 50%, rgba(245,158,11,0) 65%, transparent 100%),
+    linear-gradient(180deg,
+      transparent 0%, rgba(148,163,184,0.18) 15%,
+      rgba(148,163,184,0.28) 50%, rgba(148,163,184,0.18) 85%, transparent 100%);
+  background-size: 1px 200%, 1px 100%;
+  background-position: 0 -100%, 0 0;
+  background-repeat: no-repeat;
+  animation: lineFlowV 18s linear infinite;
+}
+
+.login-line-light-h-divider {
+  position: absolute; inset: 0;
+  background:
+    linear-gradient(90deg,
+      transparent 0%, rgba(245,158,11,0) 35%,
+      rgba(245,158,11,0.85) 50%, rgba(245,158,11,0) 65%, transparent 100%),
+    linear-gradient(90deg,
+      transparent 0%, rgba(148,163,184,0.15) 15%,
+      rgba(148,163,184,0.25) 50%, rgba(148,163,184,0.15) 85%, transparent 100%);
+  background-size: 200% 1px, 100% 1px;
+  background-position: -100% 0, 0 0;
+  background-repeat: no-repeat;
+  animation: lineFlowH 9s linear infinite;
+}
+
+@keyframes lineFlowH {
+  0%   { background-position: -100% 0, 0 0; }
+  100% { background-position:  200% 0, 0 0; }
+}
+@keyframes lineFlowV {
+  0%   { background-position: 0 -100%, 0 0; }
+  100% { background-position: 0  200%, 0 0; }
+}
+
+/* Login card animated conic border */
+.login-card-light { position: relative; }
+.login-card-light::before {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  border-radius: 1rem;
+  padding: 1px;
+  background: conic-gradient(
+    from var(--login-angle, 0deg),
+    rgba(37,  99, 235, 0)    0%,
+    rgba(37,  99, 235, 0.55)12%,
+    rgba(37,  99, 235, 0)   24%,
+    rgba(245, 158, 11, 0)   50%,
+    rgba(245, 158, 11, 0.45)60%,
+    rgba(245, 158, 11, 0)   72%,
+    rgba(37,  99, 235, 0)  100%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+          mask-composite: exclude;
+  animation: loginCardSpin 14s linear infinite;
+  pointer-events: none;
+}
+@property --login-angle {
+  syntax: '<angle>';
+  initial-value: 0deg;
+  inherits: false;
+}
+@keyframes loginCardSpin { to { --login-angle: 360deg; } }

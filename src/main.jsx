@@ -1,0 +1,181 @@
+import { lazy, StrictMode, Suspense, useEffect } from 'react'
+import { createRoot } from 'react-dom/client'
+import { createHashRouter, Navigate, RouterProvider } from 'react-router-dom'
+import Login from './pages/Login'
+import { useApp } from './store/app'
+import { ToastProvider } from './superadmin/toast'
+import '@fontsource-variable/inter'
+import '@fontsource/jetbrains-mono/400.css'
+import '@fontsource/jetbrains-mono/500.css'
+import './index.css'
+
+
+const SuperAdminLayout = lazy(() => import('./superadmin/SuperAdminLayout'))
+const Overview      = lazy(() => import('./superadmin/pages/Overview'))
+const SaClients     = lazy(() => import('./superadmin/pages/Clients'))
+const SaClientNew   = lazy(() => import('./superadmin/pages/ClientNew'))
+const SaClientDetail = lazy(() => import('./superadmin/pages/ClientDetail'))
+const SaExpiry      = lazy(() => import('./superadmin/pages/Expiry'))
+const SaClientAudit = lazy(() => import('./superadmin/pages/ClientAudit'))
+const SaMasterData  = lazy(() => import('./superadmin/pages/MasterData'))
+const SaDevices     = lazy(() => import('./superadmin/pages/Devices'))
+
+const Feat = (name) => lazy(() => import('./superadmin/pages/Features').then((m) => ({ default: m[name] })))
+const Features = {
+  Type: Feat('TypeFeatures'), Plan: Feat('PlanFeatures'), Lookup: Feat('FeatureLookup'),
+}
+
+
+/* Grouped modules, so one import covers several routes. */
+const Platform = {
+  Devices: lazy(() => import('./superadmin/pages/Platform').then((m) => ({ default: m.Devices }))),
+  Users:   lazy(() => import('./superadmin/pages/Platform').then((m) => ({ default: m.Users }))),
+  Usage:   lazy(() => import('./superadmin/pages/Platform').then((m) => ({ default: m.Usage }))),
+  Health:  lazy(() => import('./superadmin/pages/Platform').then((m) => ({ default: m.Health }))),
+}
+
+const B = (name) => lazy(() => import('./superadmin/pages/Business').then((m) => ({ default: m[name] })))
+const A = (name) => lazy(() => import('./superadmin/pages/Analytics').then((m) => ({ default: m[name] })))
+const S = (name) => lazy(() => import('./superadmin/pages/Settings').then((m) => ({ default: m[name] })))
+
+const Business = {
+  Subscriptions: B('Subscriptions'), Plans: B('Plans'),
+  Revenue: B('Revenue'), ClientRevenue: B('ClientRevenue'), Payments: B('Payments'),
+  Support: B('Support'), Audit: B('Audit'),
+}
+
+const Analytics = { Platform: A('PlatformAnalytics'), Clients: A('ClientAnalytics') }
+
+const Z = (name) => lazy(() => import('./superadmin/pages/Zatca').then((m) => ({ default: m[name] })))
+const ZF = (name) => lazy(() => import('./superadmin/pages/ZatcaFleet').then((m) => ({ default: m[name] })))
+
+const Zatca = {
+  Overview: Z('ZatcaOverview'), Sync: Z('ZatcaSync'), Attention: Z('ZatcaAttention'),
+  Merchants: ZF('ZatcaMerchants'), Devices: ZF('ZatcaDevices'),
+  Documents: ZF('ZatcaDocuments'), Logs: ZF('ZatcaLogs'),
+  Onboarding: lazy(() => import('./superadmin/pages/ZatcaOnboarding')
+    .then((m) => ({ default: m.ZatcaOnboardingBoard }))),
+  Trial: lazy(() => import('./superadmin/pages/ZatcaTrial')
+    .then((m) => ({ default: m.ZatcaTrial }))),
+  Tester: lazy(() => import('./superadmin/pages/ZatcaTester')
+    .then((m) => ({ default: m.ZatcaTester }))),
+  Registrations: lazy(() => import('./superadmin/pages/ZatcaRegistrations')
+    .then((m) => ({ default: m.ZatcaRegistrations }))),
+  Qa: lazy(() => import('./superadmin/pages/ZatcaQa').then((m) => ({ default: m.ZatcaQa }))),
+  Config: lazy(() => import('./superadmin/pages/ZatcaQa').then((m) => ({ default: m.ZatcaConfig }))),
+  Audit: lazy(() => import('./superadmin/pages/ZatcaQa').then((m) => ({ default: m.ZatcaAudit }))),
+}
+
+const Settings = {
+  Administrators: S('Administrators'), Notifications: S('Notifications'),
+  Platform: S('PlatformSettings'),
+}
+
+const Loading = () => (
+  <p className="text-[12.5px] p-6" style={{ color: 'var(--text3)' }}>Loading…</p>
+)
+
+const P = (C) => <Suspense fallback={<Loading />}><C /></Suspense>
+
+const router = createHashRouter([
+  {
+    path: '/superadmin',
+    element: P(SuperAdminLayout),
+    children: [
+      { index: true, element: P(Overview) },
+
+      { path: 'clients', element: P(SaClients) },
+      { path: 'clients/new', element: P(SaClientNew) },
+      { path: 'clients/:id', element: P(SaClientDetail) },
+
+      { path: 'platform/devices', element: P(Platform.Devices) },
+      { path: 'platform/users', element: P(Platform.Users) },
+      { path: 'platform/usage', element: P(Platform.Usage) },
+      { path: 'platform/health', element: P(Platform.Health) },
+
+      { path: 'subscriptions', element: P(Business.Subscriptions) },
+      { path: 'subscriptions/plans', element: P(Business.Plans) },
+      { path: 'subscriptions/expiry', element: P(SaExpiry) },
+
+      { path: 'revenue', element: P(Business.Revenue) },
+      { path: 'revenue/clients', element: P(Business.ClientRevenue) },
+      { path: 'revenue/payments', element: P(Business.Payments) },
+
+      { path: 'analytics', element: P(Analytics.Platform) },
+      { path: 'analytics/clients', element: P(Analytics.Clients) },
+
+      /* ZATCA Phase 2. Its own section rather than a tab under Platform: the
+         24-hour reporting deadline is a legal obligation, not a device
+         statistic, and it needs to be one click from the overview. */
+      { path: 'zatca', element: P(Zatca.Overview) },
+      { path: 'zatca/sync', element: P(Zatca.Sync) },
+      { path: 'zatca/attention', element: P(Zatca.Attention) },
+      { path: 'zatca/merchants', element: P(Zatca.Merchants) },
+      { path: 'zatca/devices', element: P(Zatca.Devices) },
+      { path: 'zatca/documents', element: P(Zatca.Documents) },
+      { path: 'zatca/onboarding', element: P(Zatca.Onboarding) },
+      { path: 'zatca/trial', element: P(Zatca.Trial) },
+      { path: 'zatca/tester', element: P(Zatca.Tester) },
+      { path: 'zatca/registrations', element: P(Zatca.Registrations) },
+      { path: 'zatca/qa', element: P(Zatca.Qa) },
+      { path: 'zatca/config', element: P(Zatca.Config) },
+      { path: 'zatca/audit', element: P(Zatca.Audit) },
+      { path: 'zatca/logs', element: P(Zatca.Logs) },
+
+      { path: 'support', element: P(Business.Support) },
+      { path: 'audit', element: P(Business.Audit) },
+      { path: 'audit/clients', element: P(SaClientAudit) },
+
+
+      /* Maintenance is the master data. Client create, edit, deactivate and
+         restore live on the client itself, where the context already is. */
+      { path: 'maintenance', element: P(SaMasterData) },
+      { path: 'maintenance/features', element: P(Features.Type) },
+      { path: 'maintenance/plans', element: P(Features.Plan) },
+      { path: 'maintenance/lookup', element: P(Features.Lookup) },
+      { path: 'maintenance/devices', element: P(SaDevices) },
+
+      { path: 'settings', element: P(Settings.Administrators) },
+      { path: 'settings/notifications', element: P(Settings.Notifications) },
+      { path: 'settings/platform', element: P(Settings.Platform) },
+
+    ],
+  },
+  /*
+   * Everything lives under /superadmin.
+   *
+   * The root redirects there rather than rendering a second dashboard. The
+   * earlier POSSA screens are gone: two shells in one app meant the console
+   * could be built and never seen.
+   */
+  { path: '/', element: <Navigate to="/superadmin" replace /> },
+  { path: '*', element: <Navigate to="/superadmin" replace /> },
+])
+
+/* Light is the default. The console is read in an office, not a server room,
+   and a dark panel of figures is harder to scan under strip lighting. */
+document.documentElement.classList.remove('dark')
+document.documentElement.classList.add('light')
+
+function App() {
+  const admin = useApp((s) => s.admin)
+  const signOut = useApp((s) => s.signOut)
+
+  /* The API dispatches this when a token is refused, so an expired session
+     returns to the login screen rather than showing empty pages. */
+  useEffect(() => {
+    const out = () => signOut()
+    window.addEventListener('possa:signed-out', out)
+    return () => window.removeEventListener('possa:signed-out', out)
+  }, [signOut])
+
+  return (
+    <ToastProvider>
+      {admin ? <RouterProvider router={router} /> : <Login />}
+    </ToastProvider>
+  )
+}
+
+createRoot(document.getElementById('root')).render(
+  <StrictMode><App /></StrictMode>,
+)

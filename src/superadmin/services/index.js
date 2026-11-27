@@ -1,0 +1,389 @@
+/**
+ * The console's data, behind four services.
+ *
+ * Every screen talks to these and never to fetch, so the ASP.NET endpoints can
+ * replace the mock source one service at a time without a component changing.
+ * The shape each returns is the contract; where it comes from is not.
+ */
+import { mock, newClientRow } from './mock'
+import { demoStore } from '../../lib/demoStore'
+import { currentPersona } from '../../lib/personas'
+import { platformData } from './platform'
+import { masterData } from './masterdata'
+import { FEATURES, PLAN_MATRIX, TYPE_FEATURES, orphansFor } from './features'
+import { deviceData } from './devices'
+
+import { USE_MOCKS } from '../../lib/env'
+const wait = (ms = 260) => new Promise((r) => setTimeout(r, ms))
+
+/* Sensitive actions go through here, so every one is recorded the same way. */
+async function write(path, body, mockFn) {
+  if (USE_MOCKS) {
+    await wait(320)
+    /* Read-only personas (Support) may look but not change, except what their
+       role explicitly allows. Enforced here, where every write passes. */
+    const persona = currentPersona()
+    if (persona?.readOnly && !(persona.canWrite ?? []).some((prefix) => path.includes(prefix))) {
+      throw new Error(`Your role (${persona.title}) is read-only for this action.`)
+    }
+    const result = mockFn()
+    if (result?.audit) {
+      demoStore.recordAudit({ ...result.audit, admin: persona?.name ?? 'Platform admin' })
+    }
+    return result
+  }
+
+  const res = await fetch(path, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  })
+  if (!res.ok) {
+    const payload = await res.json().catch(() => ({}))
+    throw new Error(payload.message ?? `${path} failed (${res.status})`)
+  }
+  return res.json()
+}
+
+/**
+ * The audit row a sensitive action wrote.
+ *
+ * Returned to the caller rather than written and forgotten: a screen that can
+ * show what was recorded cannot claim an action succeeded without one.
+ */
+function audited(action, clientId, label, before, after, reason) {
+  return {
+    ok: true,
+    audit: {
+      id: `AUD-${Date.now()}`, at: new Date().toISOString(),
+      admin: 'Platform admin', action, label, clientId,
+      before, after, reason: reason ?? null, result: 'success',
+    },
+  }
+}
+
+async function call(path, mockFn) {
+  if (USE_MOCKS) { await wait(); return mockFn() }
+
+  const res = await fetch(path, { headers: { 'Content-Type': 'application/json' } })
+  if (!res.ok) throw new Error(`${path} failed (${res.status})`)
+  return res.json()
+}
+
+/** Cities, services, payment methods, reasons and plans. */
+export const masterService = {
+  cities: () => call('/api/superadmin/master/cities', () => masterData.cities()),
+  services: () => call('/api/superadmin/master/services', () => masterData.services()),
+  paymentMethods: () => call('/api/superadmin/master/payment-methods', () => masterData.paymentMethods()),
+  reasons: () => call('/api/superadmin/master/deactivation-reasons', () => masterData.reasons()),
+  plans: () => call('/api/superadmin/master/plans', () => masterData.plans()),
+}
+
+/** The feature catalogue, and the two maps over it. */
+export const featureService = {
+  catalogue: () => call('/api/superadmin/features', () => FEATURES),
+
+  /** What each business type may use. */
+  byType: () => call('/api/superadmin/features/by-type', () => TYPE_FEATURES),
+
+  /** What each plan includes, per business type, with its limits. */
+  matrix: () => call('/api/superadmin/features/matrix', () => PLAN_MATRIX),
+
+  /** Features a plan claims that its business type no longer allows. */
+  orphans: (type, plan) => call(`/api/superadmin/features/orphans?type=${type}&plan=${plan}`,
+    () => orphansFor(type, plan)),
+}
+
+/** The hardware register. */
+export const deviceService = {
+  list: () => call('/api/superadmin/devices', () => deviceData.all()),
+  forClient: (id) => call(`/api/superadmin/clients/${id}/hardware`, () => deviceData.forClient(id)),
+  history: (id) => call(`/api/superadmin/devices/${id}/history`, () => deviceData.history(id)),
+  warrantyEnding: (days) => call(`/api/superadmin/devices/warranty?days=${days}`,
+    () => deviceData.warrantyEnding(days)),
+
+  save: (device) => write('/api/superadmin/devices', device,
+    () => audited('device.save', device.id, 'Saved device', null, device.serial)),
+
+  move: (id, to, reason) => write(`/api/superadmin/devices/${id}/status`, { to, reason },
+    () => audited('device.status', id, `Device moved to ${to}`, null, to, reason)),
+}
+
+export const superAdminService = {
+  /** The three KPI rows, each figure with its previous period. */
+  overview: (range = '30d') => call(`/api/superadmin/overview?range=${range}`, () => mock.overview(range)),
+
+  /** Everything that happened across the platform, newest first. */
+  activity: (take = 12) => call(`/api/superadmin/activity?take=${take}`, () => mock.activity(take)),
+}
+
+export const clientService = {
+  list: (query = {}) =>
+    call(`/api/superadmin/clients?${new URLSearchParams(query)}`, () => mock.clients()),
+
+  /**
+   * Clients whose state needs a decision, with the reason.
+   *
+   * The reason travels with the row. A list of names under "requires
+   * attention" tells nobody what to do about any of them.
+   */
+  needingAttention: () => call('/api/superadmin/clients/attention', () => mock.attention()),
+
+  /** Counts by health band, and what puts a client in each. */
+  health: () => call('/api/superadmin/clients/health', () => mock.health()),
+
+  growth: (range = '30d') =>
+    call(`/api/superadmin/clients/growth?range=${range}`, () => mock.growth(range)),
+}
+
+/**
+ * One client, and the things that belong to it.
+ *
+ * Every read is scoped by client id here rather than in a screen. A filter
+ * applied in a component is a filter someone can forget, and forgetting it
+ * shows one client another client's devices.
+ */
+export const tenantService = {
+  get: (id) => call(`/api/superadmin/clients/${id}`,
+    () => mock.clients().find((c) => c.id === id) ?? null),
+
+  branches: (id) => call(`/api/superadmin/clients/${id}/branches`,
+    () => platformData.branches.filter((b) => b.clientId === id)),
+
+  devices: (id) => call(`/api/superadmin/clients/${id}/devices`,
+    () => platformData.devices.filter((d) => d.clientId === id)),
+
+  users: (id) => call(`/api/superadmin/clients/${id}/users`,
+    () => platformData.users.filter((u) => u.clientId === id)),
+
+  usage: (id) => call(`/api/superadmin/clients/${id}/usage`,
+    () => platformData.usageFor(id)),
+
+  subscription: (id) => call(`/api/superadmin/clients/${id}/subscription`,
+    () => platformData.subscriptions.find((s) => s.clientId === id) ?? null),
+
+  issues: (id) => call(`/api/superadmin/clients/${id}/issues`,
+    () => platformData.issues.filter((i) => i.clientId === id)),
+
+  activity: (id) => call(`/api/superadmin/clients/${id}/activity`,
+    () => platformData.audit.filter((a) => a.clientId === id).slice(0, 40)),
+
+  transactions: (id) => call(`/api/superadmin/clients/${id}/transactions`,
+    () => platformData.transactionsFor(id)),
+
+  /**
+   * Sensitive actions.
+   *
+   * Each returns the audit row it wrote, so a screen cannot report success
+   * without something having been recorded.
+   */
+  suspend: (id, reason) => write(`/api/superadmin/clients/${id}/suspend`,
+    { reason }, () => {
+      demoStore.override(id, { status: 'suspended' })
+      return audited('client.suspend', id, 'Suspended client', 'active', 'suspended', reason)
+    }),
+
+  activate: (id) => write(`/api/superadmin/clients/${id}/activate`, {},
+    () => {
+      demoStore.override(id, { status: 'active' })
+      return audited('client.activate', id, 'Activated client', 'suspended', 'active')
+    }),
+
+  startSupportSession: (id, reason) => write(`/api/superadmin/clients/${id}/support-session`,
+    { reason }, () => audited('support.session', id, 'Started support session', null, 'active', reason)),
+
+  /**
+   * Bring a deactivated client back.
+   *
+   * Separate from activate() because restoring is undoing a decision someone
+   * made, and the audit should say which of the two happened.
+   */
+  restore: (id, reason) => write(`/api/superadmin/clients/${id}/restore`, { reason },
+    () => {
+      demoStore.override(id, { status: 'active' })
+      return audited('client.restore', id, 'Restored client', 'suspended', 'active', reason)
+    }),
+
+  update: (id, payload) => write(`/api/superadmin/clients/${id}`, payload,
+    () => {
+      demoStore.override(id, { patch: payload })
+      return audited('client.update', id, 'Updated client', 'previous values', 'new values')
+    }),
+
+  /* Provisioning persists: the new client appears in Clients and survives a reload. */
+  create: (payload) => write('/api/superadmin/clients', payload,
+    () => {
+      const row = newClientRow(payload)
+      demoStore.addClient(row)
+      return { ...audited('client.create', row.id, 'Created client', null, 'created'), client: row }
+    }),
+}
+
+export const platformService = {
+  /** Each service, its status and the numbers behind that status. */
+  health: () => call('/api/superadmin/platform/health', () => mock.platformHealth()),
+}
+
+/** Everything across every client. */
+export const fleetService = {
+  devices: (query = {}) =>
+    call(`/api/superadmin/platform/devices?${new URLSearchParams(query)}`,
+      () => platformData.devices),
+
+  users: () => call('/api/superadmin/platform/users', () => platformData.users),
+
+  usage: () => call('/api/superadmin/platform/usage', () => platformData.usage()),
+
+  issues: () => call('/api/superadmin/support/issues', () => platformData.issues),
+}
+
+export const subscriptionService = {
+  list: () => call('/api/superadmin/subscriptions', () => platformData.subscriptions),
+  plans: () => call('/api/superadmin/subscriptions/plans', () => platformData.plans),
+}
+
+export const revenueService = {
+  /**
+   * SaaS revenue only.
+   *
+   * Client POS sales live on analyticsService and are never added to these —
+   * they are different money, and the larger figure is not ours.
+   */
+  summary: () => call('/api/superadmin/revenue', () => {
+    const subs = platformData.subscriptions.filter((s) => s.status === 'active')
+    const mrrH = subs.reduce((n, s) => n + s.mrrH, 0)
+    const paid = platformData.payments.filter((p) => p.status === 'paid')
+    const pending = platformData.payments.filter((p) => p.status === 'pending')
+    const failed = platformData.payments.filter((p) => p.status === 'failed')
+    const refunded = platformData.payments.filter((p) => p.status === 'refunded')
+
+    return {
+      mrrH, arrH: mrrH * 12,
+      collectedH: paid.reduce((n, p) => n + p.amountH, 0),
+      outstandingH: pending.reduce((n, p) => n + p.amountH, 0),
+      overdueH: failed.reduce((n, p) => n + p.amountH, 0),
+      refundedH: refunded.reduce((n, p) => n + p.amountH, 0),
+      previousMrrH: Math.round(mrrH * 0.924),
+      byPlan: ['Basic', 'Pro', 'Enterprise'].map((plan) => ({
+        plan,
+        mrrH: subs.filter((s) => s.plan === plan).reduce((n, s) => n + s.mrrH, 0),
+        clients: subs.filter((s) => s.plan === plan).length,
+      })),
+      byClient: subs.slice().sort((a, b) => b.mrrH - a.mrrH).slice(0, 25),
+    }
+  }),
+
+  payments: () => call('/api/superadmin/revenue/payments', () => platformData.payments),
+}
+
+export const auditService = {
+  /* Console actions taken in this browser come first, then the seeded history. */
+  list: () => call('/api/superadmin/audit', () => [...demoStore.get().audit, ...platformData.audit]),
+
+  /** One client's activity, in full detail. */
+  forClient: (id) => call(`/api/superadmin/audit?clientId=${id}`,
+    () => platformData.audit.filter((a) => a.clientId === id)),
+}
+
+/** Subscriptions that end soon, and what to do about them. */
+export const expiryService = {
+  list: (withinDays = 60) => call(`/api/superadmin/subscriptions/expiring?days=${withinDays}`,
+    () => platformData.subscriptions
+      .filter((s) => s.daysToRenewal <= withinDays)
+      .sort((a, b) => a.daysToRenewal - b.daysToRenewal)
+      .map((s) => {
+        const c = mock.clients().find((x) => x.id === s.clientId)
+        return {
+          ...s, businessType: c?.businessType, poc: c?.poc, balanceH: c?.balanceH ?? 0,
+          users: c?.users, devices: c?.devices, renewals: c?.renewals ?? 0,
+          lastRenewedOn: c?.lastRenewedOn, clientStatus: c?.status,
+        }
+      })),
+
+  renew: (id, days = 360) => write(`/api/superadmin/subscriptions/${id}/renew`, { days },
+    () => {
+      const ends = new Date(Date.now() + days * 864e5).toISOString().slice(0, 10)
+      demoStore.override(id, { subscriptionEnds: ends, daysToRenewal: days, status: 'active' })
+      return audited('subscription.renew', id, 'Renewed subscription', null, `${days} days`)
+    }),
+
+  cancel: (id, reason) => write(`/api/superadmin/subscriptions/${id}/cancel`, { reason },
+    () => audited('subscription.cancel', id, 'Cancelled subscription', 'active', 'cancelled', reason)),
+}
+
+export const analyticsService = {
+  /**
+   * Client POS sales — what the clients sold.
+   *
+   * Not platform revenue. They are different money and are never summed.
+   */
+  clientSales: (range = '30d') =>
+    call(`/api/superadmin/analytics/client-sales?range=${range}`, () => mock.clientSales(range)),
+
+  /** SaaS revenue — what the platform earned in subscriptions. */
+  platformRevenue: (range = '30d') =>
+    call(`/api/superadmin/analytics/platform-revenue?range=${range}`, () => mock.platformRevenue(range)),
+
+  /**
+   * Global search.
+   *
+   * One entry point over seven kinds of record. The UI treats results as a flat
+   * list carrying a `kind`, so adding branches or invoices later needs no
+   * screen change.
+   */
+  /**
+   * Global search across every record type.
+   *
+   * One flat list carrying a `kind`, capped per kind so one match-heavy type
+   * cannot push the others off the end.
+   */
+  search: (q) => call(`/api/superadmin/search?q=${encodeURIComponent(q)}`, () => {
+    const needle = (q ?? '').trim().toLowerCase()
+    if (needle.length < 2) return []
+
+    const hit = (s) => String(s ?? '').toLowerCase().includes(needle)
+    const take = (arr, n = 4) => arr.slice(0, n)
+
+    return [
+      ...take(mock.clients().filter((c) => hit(c.name) || hit(c.id)).map((c) => ({
+        kind: 'client', id: c.id, title: c.name,
+        subtitle: `${c.plan} · ${c.region} · ${c.branches} branches`,
+        to: `/superadmin/clients/${c.id}` }))),
+
+      ...take(platformData.branches.filter((b) => hit(b.name) || hit(b.id)).map((b) => ({
+        kind: 'branch', id: b.id, title: b.name,
+        subtitle: `${b.clientName} · ${b.devices} devices`,
+        to: `/superadmin/clients/${b.clientId}` }))),
+
+      ...take(platformData.devices.filter((d) => hit(d.id) || hit(d.ip)).map((d) => ({
+        kind: 'device', id: d.id, title: d.id,
+        subtitle: `${d.clientName} · ${d.branchName} · ${d.status}`,
+        to: `/superadmin/platform/devices` }))),
+
+      ...take(platformData.users.filter((u) => hit(u.name)).map((u) => ({
+        kind: 'user', id: u.id, title: u.name,
+        subtitle: `${u.clientName} · ${u.role}`,
+        to: `/superadmin/clients/${u.clientId}` }))),
+
+      ...take(platformData.subscriptions.filter((s) => hit(s.id) || hit(s.clientName)).map((s) => ({
+        kind: 'subscription', id: s.id, title: s.id,
+        subtitle: `${s.clientName} · ${s.plan} · renews ${s.renewsOn}`,
+        to: `/superadmin/subscriptions` }))),
+
+      ...take(platformData.payments.filter((p) => hit(p.id) || hit(p.clientName)).map((p) => ({
+        kind: 'invoice', id: p.id, title: p.id,
+        subtitle: `${p.clientName} · ${p.status}`,
+        to: `/superadmin/revenue/payments` }))),
+
+      ...take(platformData.issues.filter((i) => hit(i.title) || hit(i.clientName) || hit(i.id)).map((i) => ({
+        kind: 'issue', id: i.id, title: i.title,
+        subtitle: `${i.clientName} · ${i.priority}`,
+        to: `/superadmin/support` }))),
+
+      ...take(platformData.audit.filter((a) => hit(a.label) || hit(a.clientName)).map((a) => ({
+        kind: 'audit', id: a.id, title: a.label,
+        subtitle: `${a.clientName} · ${new Date(a.at).toLocaleString()}`,
+        to: `/superadmin/audit` }), 3)),
+    ]
+  }),
+}

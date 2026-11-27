@@ -1,0 +1,741 @@
+import { Fragment, useState } from 'react'
+import Copyable from '../components/Copyable'
+import {
+  AtSign, BadgeCheck, Ban, CheckCircle2, Database, FolderOpen, HardDrive, LifeBuoy,
+  Mail, Pencil, Phone, Rows3, Smartphone, Store, TrendingUp, User, Users,
+} from 'lucide-react'
+import { Link, useParams } from 'react-router-dom'
+import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+
+import { deviceService, tenantService } from '../services'
+import { Async, KpiSkeleton, PageHeader, Skeleton, StatusBadge } from '../components'
+import HorizontalTimeline from '../components/Timeline'
+import BigConfirm from '../components/BigConfirm'
+import { LIFECYCLE } from '../services/devices'
+
+import { ago, ConfirmDialog, Meter, num, onDate, sar, usePanel, when } from '../lib'
+import DataTable from '../../lib/DataTable'
+
+const TABS = ['Overview', 'Branches', 'POS', 'Hardware', 'Users', 'Usage',
+              'Transactions', 'Subscription', 'Audit', 'Activity', 'Issues']
+
+/* The reasons a client is deactivated, from master data rather than typed. */
+const REASONS = [
+  { value: 'non_payment', label: 'Non-payment' },
+  { value: 'requested', label: 'Client requested closure' },
+  { value: 'fraud', label: 'Suspected fraud or misuse' },
+  { value: 'trial_ended', label: 'Trial ended without conversion' },
+  { value: 'duplicate', label: 'Duplicate account' },
+  { value: 'migration', label: 'Moved to another account' },
+  { value: 'other', label: 'Other — see comment' },
+]
+
+export default function ClientDetail() {
+  const { id } = useParams()
+  const [tab, setTab] = useState('Overview')
+  /* The branch you drilled into, if any. Held here rather than in a route so
+     the tab keeps its filters when you come back out. */
+  const [branch, setBranch] = useState(null)
+  const [dialog, setDialog] = useState(null)
+  const [notice, setNotice] = useState(null)
+
+  const client = usePanel(() => tenantService.get(id), [id])
+  const branches = usePanel(() => tenantService.branches(id), [id])
+  const devices = usePanel(() => tenantService.devices(id), [id])
+  const users = usePanel(() => tenantService.users(id), [id])
+  const usage = usePanel(() => tenantService.usage(id), [id])
+  const sub = usePanel(() => tenantService.subscription(id), [id])
+  const issues = usePanel(() => tenantService.issues(id), [id])
+  const activity = usePanel(() => tenantService.activity(id), [id])
+  const sales = usePanel(() => tenantService.transactions(id), [id])
+  const hardware = usePanel(() => deviceService.forClient(id), [id])
+
+  const c = client.data
+
+  const act = async (fn, reason) => {
+    const result = await fn(reason)
+    /* The audit row comes back from the service, so this cannot report success
+       without something having been recorded. */
+    setNotice(result.audit)
+    setDialog(null)
+    client.retry()
+  }
+
+  const axis = { fontSize: 11, fill: 'var(--text3)' }
+  const tip = { contentStyle: { background: 'var(--card)', border: '1px solid var(--border)',
+                                borderRadius: 8, fontSize: 12 } }
+
+  return (
+    <Async loading={client.loading} error={client.error} onRetry={client.retry}
+           empty={!client.loading && !c} emptyProps={{ title: 'No such client' }}>
+      {c && (
+        <div className="space-y-5">
+          <PageHeader
+            title={c.name}
+            description={
+              <span className="flex flex-wrap items-center gap-3">
+                <span className="font-mono">Client ID: <Copyable value={c.id} /></span>
+                <StatusBadge status={c.status} />
+                <span>Plan: {c.plan}</span>
+                <span>Subscription: {onDate(c.createdOn)} — {onDate(c.subscriptionEnds)}</span>
+              </span>
+            }
+            actions={
+              <div className="flex flex-wrap gap-2">
+                <Btn icon={Pencil} label="Edit" />
+                {c.status === 'suspended' ? (
+                  <Btn icon={CheckCircle2} label="Activate" tone="success"
+                       onClick={() => setDialog('activate')} />
+                ) : (
+                  <Btn icon={Ban} label="Suspend" tone="danger"
+                       onClick={() => setDialog('suspend')} />
+                )}
+                <Btn icon={LifeBuoy} label="Support access" onClick={() => setDialog('support')} />
+              </div>
+            }
+          />
+
+          {/* Days remaining, large enough to read without looking for it. */}
+          {c.daysToRenewal != null && (
+            <div className="rounded-xl border px-4 py-3 flex flex-wrap items-center gap-x-6 gap-y-2"
+                 style={{ background: 'var(--card)', borderColor: 'var(--border)',
+                          borderInlineStart: `3px solid ${
+                            c.daysToRenewal < 0 ? 'var(--danger)'
+                            : c.daysToRenewal <= 14 ? 'var(--warning)' : 'var(--success)'}` }}>
+              <span className="flex items-baseline gap-2">
+                <span className="font-mono font-bold text-2xl" style={{
+                  color: c.daysToRenewal < 0 ? 'var(--danger)'
+                       : c.daysToRenewal <= 14 ? 'var(--warning)' : 'var(--text)' }}>
+                  {c.daysToRenewal < 0 ? Math.abs(c.daysToRenewal) : c.daysToRenewal}
+                </span>
+                <span className="text-[12.5px]" style={{ color: 'var(--text3)' }}>
+                  {c.daysToRenewal < 0 ? 'days overdue'
+                   : c.isTrial ? 'days of trial left' : 'days of subscription left'}
+                </span>
+              </span>
+
+              <Fact k="Plan" v={c.isTrial ? 'Free trial' : c.plan}
+                    tone={c.isTrial ? 'var(--cyan)' : undefined} />
+              {c.isTrial && (
+                <>
+                  <Fact k="Trial length" v={`${c.trialDays ?? 15} days`} />
+                  <Fact k="Started" v={onDate(c.createdOn)} />
+                </>
+              )}
+              <Fact k="Expires" v={onDate(c.subscriptionEnds)} />
+              <Fact k="Users" v={num(c.users)} />
+              <Fact k="Balance" v={c.balanceH ? sar(c.balanceH) : 'Nothing owed'}
+                    tone={c.balanceH ? 'var(--danger)' : 'var(--success)'} />
+            </div>
+          )}
+
+          {notice && (
+            <div className="rounded-xl border p-3 flex items-start justify-between gap-3"
+                 style={{ background: 'var(--success-light)', borderColor: 'var(--success)' }}>
+              <p className="text-[12.5px]" style={{ color: 'var(--success)' }}>
+                {notice.label} · recorded as {notice.id} at {when(notice.at)}
+                {notice.reason ? ` · "${notice.reason}"` : ''}
+              </p>
+              <Link to="/superadmin/audit" className="text-[12.5px] shrink-0 hover:underline"
+                    style={{ color: 'var(--success)' }}>Audit log</Link>
+            </div>
+          )}
+
+          <div className="rounded-xl border" style={{ background: 'var(--card)', borderColor: 'var(--border)' }}>
+            <div className="flex overflow-x-auto" style={{ borderBottom: '1px solid var(--border)' }}>
+              {TABS.map((t) => (
+                <button key={t} onClick={() => setTab(t)}
+                        className="px-4 py-3 text-[12.5px] font-medium whitespace-nowrap"
+                        style={tab === t
+                          ? { color: 'var(--primary)', borderBottom: '2px solid var(--primary)' }
+                          : { color: 'var(--text3)' }}>{t}</button>
+              ))}
+            </div>
+
+            {tab === 'Overview' && (
+              <div className="p-5 space-y-5">
+                {/* The journey first — it frames everything below it. */}
+                <section>
+                  <p className="text-[12.5px] font-bold uppercase tracking-widest mb-3"
+                     style={{ color: 'var(--text3)' }}>Client journey</p>
+                  <div className="rounded-xl border p-4"
+                       style={{ background: 'var(--bg2)', borderColor: 'var(--border)' }}>
+                    <HorizontalTimeline points={journey(c)} />
+                  </div>
+                </section>
+
+                {/* Who to call, in full. A name alone is not enough to act on. */}
+                <section>
+                  <p className="text-[12.5px] font-bold uppercase tracking-widest mb-3"
+                     style={{ color: 'var(--text3)' }}>Point of contact</p>
+                  <div className="rounded-xl border p-4 grid gap-4"
+                       style={{ background: 'var(--bg2)', borderColor: 'var(--border)',
+                                gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))' }}>
+                    {[
+                      [User, 'Name', c.poc?.name],
+                      [AtSign, 'Username', c.poc?.username],
+                      [Phone, 'Mobile', c.poc?.mobile],
+                      [Mail, 'Email', c.poc?.email],
+                      [BadgeCheck, 'Role', c.poc?.role],
+                    ].map(([Icon, k, v]) => (
+                      <div key={k}>
+                        <p className="text-[12.5px] flex items-center gap-1.5" style={{ color: 'var(--text3)' }}>
+                          <Icon className="w-3.5 h-3.5" /> {k}
+                        </p>
+                        <p className="text-[12.5px] mt-1 truncate" style={{ color: 'var(--text)' }}
+                           title={v ?? ''}>{v ?? '—'}</p>
+                      </div>
+                    ))}
+                    <div>
+                      <p className="text-[12.5px]" style={{ color: 'var(--text3)' }}>Status</p>
+                      <div className="mt-1">
+                        <StatusBadge status={c.poc?.status === 'active' ? 'active' : 'suspended'} />
+                      </div>
+                    </div>
+                  </div>
+                </section>
+
+              <div className="grid gap-5" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))' }}>
+                <Facts title="Scale" rows={[
+                  ['Branches', num(c.branches)], ['POS devices', num(c.devices)],
+                  ['Online', `${num(c.devicesOnline)} of ${num(c.devices)}`],
+                  ['Users', num(c.users)], ['Transactions', num(c.transactions)],
+                  ['Sales value', sar(c.salesH)]]} />
+
+                <Facts title="Subscription" rows={[
+                  ['Plan', c.plan], ['Status', c.status],
+                  ['Start', onDate(c.createdOn)], ['Renewal', onDate(c.subscriptionEnds)],
+                  ['Billing cycle', sub.data?.cycle ?? '—'], ['MRR', sar(c.mrrH)]]} />
+
+                <Facts title="Registration" rows={[
+                  ['Registered', onDate(c.createdOn)],
+                  /* Who did it, not only when. The next question after "when
+                     was this activated" is always "and by whom". */
+                  ['Registered by', c.registeredBy ?? '—'],
+                  ['Activated', c.activatedAtUtc ? onDate(c.activatedAtUtc) : 'not yet'],
+                  ['Activated by', c.activatedBy ?? 'not yet'],
+                  ['City', c.region],
+                  ['Business type', c.businessType]]} />
+
+                <Facts title="Activity" rows={[
+                  ['Last login', ago(c.lastLoginAt) + ' ago'],
+                  ['Last transaction', ago(c.lastTransactionAt) + ' ago'],
+                  ['Last POS sync', devices.data?.length
+                    ? ago(devices.data.map((d) => d.lastSeenAt).sort().at(-1)) + ' ago' : '—'],
+                  ['API error rate', `${c.apiErrorRate}%`]]} />
+
+                {c.health?.reasons?.length > 0 && (
+                  <div className="rounded-xl border p-4"
+                       style={{ background: 'var(--warning-light)', borderColor: 'var(--warning)' }}>
+                    <p className="text-[12.5px] font-bold uppercase tracking-widest mb-2"
+                       style={{ color: 'var(--warning)' }}>Health signals</p>
+                    <ul className="space-y-1">
+                      {c.health.reasons.map((r) => (
+                        <li key={r} className="text-[12.5px]" style={{ color: 'var(--warning)' }}>— {r}</li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+              </div>
+              </div>
+            )}
+
+            {tab === 'Branches' && (
+              <Async loading={branches.loading} error={branches.error} onRetry={branches.retry}>
+                <DataTable rows={branches.data ?? []} searchKeys={['name', 'city']}
+                  /* Clicking a branch shows its devices — the next step down
+                     from platform, to client, to branch, to device. */
+                  onRowClick={(b) => { setBranch(b); setTab('POS') }}
+                  columns={[
+                    { key: 'name', label: 'Branch' },
+                    { key: 'city', label: 'City', dim: true },
+                    { key: 'devices', label: 'POS', align: 'right' },
+                    { key: 'devicesOnline', label: 'Online', align: 'right',
+                      render: (b) => (
+                        <span style={{ color: b.devicesOnline < b.devices ? 'var(--warning)' : 'var(--text)' }}>
+                          {b.devicesOnline}
+                        </span>) },
+                    { key: 'users', label: 'Users', align: 'right', dim: true },
+                    { key: 'transactions', label: 'Transactions', align: 'right',
+                      render: (b) => num(b.transactions) },
+                  ]} />
+              </Async>
+            )}
+
+            {tab === 'POS' && (
+              <Async loading={devices.loading} error={devices.error} onRetry={devices.retry}
+             skeleton={<KpiSkeleton count={5} />}>
+                <>
+                  {branch && (
+                    <div className="px-4 py-3 flex items-center justify-between gap-3"
+                         style={{ background: 'var(--bg2)', borderBottom: '1px solid var(--border)' }}>
+                      <p className="text-[12.5px]" style={{ color: 'var(--text2)' }}>
+                        Showing devices at <span style={{ color: 'var(--text)' }}>{branch.name}</span> only
+                      </p>
+                      <button onClick={() => setBranch(null)} className="text-[12.5px] hover:underline"
+                              style={{ color: 'var(--primary)' }}>
+                        Show every branch
+                      </button>
+                    </div>
+                  )}
+                <DataTable rows={(devices.data ?? []).filter((d) => !branch || d.branchId === branch.id)}
+                  pageSize={25}
+                  searchKeys={['id', 'branchName', 'firmware', 'ip']}
+                  filters={[{ key: 'branchName', label: 'Branch' }, { key: 'status', label: 'Status' },
+                            { key: 'firmware', label: 'Firmware' }]}
+                  initialSort={{ key: 'secondsSince', dir: 'desc' }}
+                  columns={[
+                    { key: 'id', label: 'Device' },
+                    { key: 'branchName', label: 'Branch', dim: true },
+                    { key: 'type', label: 'Type', dim: true },
+                    { key: 'status', label: 'Status', render: (d) => <StatusBadge status={d.status === 'online' ? 'operational' : 'down'} label={d.status} /> },
+                    /* Unknown, not "ready", when the device is offline — a stale
+                       reading shown as current is the light that lies. */
+                    { key: 'printer', label: 'Printer', dim: true },
+                    { key: 'paper', label: 'Paper', dim: true },
+                    { key: 'secondsSince', label: 'Last seen', dim: true,
+                      render: (d) => ago(d.lastSeenAt) },
+                    { key: 'firmware', label: 'Firmware', dim: true },
+                    { key: 'ip', label: 'IP', dim: true },
+                  ]} />
+                </>
+              </Async>
+            )}
+
+            {tab === 'Hardware' && (
+              <Async loading={hardware.loading} error={hardware.error} onRetry={hardware.retry}
+                     empty={(hardware.data ?? []).length === 0}
+                     emptyProps={{ title: 'No hardware on the register',
+                                   body: 'Nothing has been assigned to this client yet.' }}>
+                <>
+                  <p className="px-4 pt-4 text-[12.5px]" style={{ color: 'var(--text3)' }}>
+                    {/* The register, not the terminals. One is what we own and
+                        sent them; the other is what is paired and trading. */}
+                    Physical devices on the register assigned to this client.
+                    The POS tab shows the terminals that are paired and trading.
+                  </p>
+                  <DataTable rows={hardware.data ?? []} pageSize={25}
+                    searchKeys={['serial', 'name', 'manufacturer', 'model', 'branchName']}
+                    filters={[{ key: 'status', label: 'Status' }, { key: 'branchName', label: 'Branch' },
+                              { key: 'type', label: 'Type' }]}
+                    columns={[
+                      { key: 'serial', label: 'Serial' },
+                      { key: 'name', label: 'Device',
+                        render: (d) => `${d.manufacturer} ${d.model}` },
+                      { key: 'type', label: 'Type', dim: true },
+                      { key: 'branchName', label: 'Branch', dim: true },
+                      { key: 'status', label: 'Status', render: (d) => (
+                        <span className="inline-flex items-center gap-1.5 text-[12.5px]"
+                              style={{ color: 'var(--text2)' }}>
+                          <span className="w-1.5 h-1.5 rounded-full"
+                                style={{ background: LIFECYCLE[d.status]?.tone }} />
+                          {LIFECYCLE[d.status]?.label ?? d.status}
+                        </span>) },
+                      { key: 'lastOnlineAt', label: 'Last online', dim: true,
+                        render: (d) => (d.lastOnlineAt ? `${ago(d.lastOnlineAt)} ago` : '—') },
+                      { key: 'warrantyEndsOn', label: 'Warranty', render: (d) => {
+                        const left = Math.round((new Date(d.warrantyEndsOn) - Date.now()) / 864e5)
+                        return (
+                          <span style={{ color: left < 0 ? 'var(--text3)'
+                                              : left < 90 ? 'var(--warning)' : 'var(--text2)' }}>
+                            {left < 0 ? 'expired' : `${left} d`}
+                          </span>) } },
+                    ]} />
+                </>
+              </Async>
+            )}
+
+            {tab === 'Users' && (
+              <Async loading={users.loading} error={users.error} onRetry={users.retry}
+        skeleton={<div className="rounded-xl border" style={{ background: 'var(--card)', borderColor: 'var(--border)' }}><Skeleton rows={8} columns={6} /></div>}>
+                <>
+                  <p className="px-4 pt-4 text-[12.5px]" style={{ color: 'var(--text3)' }}>
+                    Client users only. Super Admin accounts live in the control
+                    database and never appear here.
+                  </p>
+                  <DataTable rows={users.data ?? []} pageSize={25}
+                    searchKeys={['name', 'role', 'branchName']}
+                    filters={[{ key: 'role', label: 'Role' }, { key: 'branchName', label: 'Branch' }]}
+                    columns={[
+                      { key: 'name', label: 'User' },
+                      { key: 'role', label: 'Role', dim: true },
+                      { key: 'branchName', label: 'Branch', dim: true },
+                      { key: 'lastLoginAt', label: 'Last login', dim: true,
+                        render: (u) => ago(u.lastLoginAt) + ' ago' },
+                      { key: 'status', label: 'Status',
+                        render: (u) => <StatusBadge status={u.status === 'active' ? 'active' : 'suspended'} /> },
+                    ]} />
+                </>
+              </Async>
+            )}
+
+            {tab === 'Usage' && (
+              <Async loading={usage.loading} error={usage.error} onRetry={usage.retry}>
+                {usage.data && (
+                  <div className="p-5 space-y-5">
+                    {/* The resources, each with its own icon — a wall of
+                        numbers is read slower than the same numbers labelled
+                        by what they are. */}
+                    <div className="grid gap-3"
+                         style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))' }}>
+                      <Resource icon={Database} label="Database size"
+                                value={`${usage.data.database.sizeGb} GB`}
+                                sub={`${num(usage.data.database.rows)} rows · ${usage.data.database.tables} tables`} />
+                      <Resource icon={Rows3} label="Largest table"
+                                value={num(usage.data.database.largestTableRows)}
+                                sub={usage.data.database.largestTable} />
+                      <Resource icon={FolderOpen} label="Files"
+                                value={`${usage.data.files.sizeGb} GB`}
+                                sub={`${num(usage.data.files.count)} files`} />
+                      <Resource icon={HardDrive} label="Storage used"
+                                value={`${usage.data.storage.used} GB`}
+                                sub={usage.data.storage.limit == null
+                                  ? 'No limit on this plan'
+                                  : `of ${usage.data.storage.limit} GB`}
+                                tone={usage.data.storage.percent >= 90 ? 'var(--danger)'
+                                    : usage.data.storage.percent >= 75 ? 'var(--warning)' : undefined} />
+                      <Resource icon={TrendingUp} label="Storage growth"
+                                value={`+${usage.data.growth.storagePct}%`}
+                                sub="month on month" />
+                      <Resource icon={Rows3} label="Rows per day"
+                                value={num(usage.data.growth.rowsPerDay)} sub="average" />
+                      <Resource icon={Users} label="Users"
+                                value={num(usage.data.users.used)}
+                                sub={usage.data.users.limit ? `of ${usage.data.users.limit}` : 'No limit'} />
+                      <Resource icon={Store} label="Branches"
+                                value={num(usage.data.branches.used)}
+                                sub={usage.data.branches.limit ? `of ${usage.data.branches.limit}` : 'No limit'} />
+                      <Resource icon={Smartphone} label="POS terminals"
+                                value={num(usage.data.devices.used)}
+                                sub={usage.data.devices.limit ? `of ${usage.data.devices.limit}` : 'No limit'} />
+                    </div>
+
+                    <div>
+                      <p className="text-[12.5px] font-bold uppercase tracking-widest mb-3"
+                         style={{ color: 'var(--text3)' }}>Against the plan</p>
+                      <div className="space-y-4" style={{ maxWidth: 640 }}>
+                        {[['Branches', usage.data.branches], ['POS devices', usage.data.devices],
+                          ['Users', usage.data.users], ['Monthly transactions', usage.data.transactions],
+                          ['Storage', usage.data.storage]].map(([label, m]) => (
+                          <Meter key={label} label={label} {...m}
+                                 format={label === 'Storage' ? (v) => `${v} GB` : num} />
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </Async>
+            )}
+
+            {tab === 'Transactions' && (
+              <Async loading={sales.loading} error={sales.error} onRetry={sales.retry}
+                     empty={(sales.data ?? []).length === 0}
+                     emptyProps={{ title: 'No transactions', body: 'Nothing has gone through their tills yet.' }}>
+                <>
+                  <div className="px-4 py-3 flex flex-wrap items-center gap-x-6 gap-y-2"
+                       style={{ background: 'var(--bg2)', borderBottom: '1px solid var(--border)' }}>
+                    <p className="text-[12.5px]" style={{ color: 'var(--text3)' }}>
+                      Their POS takings — the client's money, not platform revenue.
+                    </p>
+
+                    {(() => {
+                      const rows = sales.data ?? []
+                      /* Refunds subtract and voids count as nothing, so the
+                         total is what was actually taken. */
+                      const net = rows.reduce((n, t) => n + t.signedTotalH, 0)
+                      const vat = rows.filter((t) => t.status === 'completed')
+                                      .reduce((n, t) => n + t.vatH, 0)
+                      const refunds = rows.filter((t) => t.status === 'refunded').length
+
+                      return (
+                        <>
+                          <Fact k="Transactions" v={num(rows.length)} />
+                          <Fact k="Net taken" v={sar(net)} />
+                          <Fact k="VAT" v={sar(vat)} />
+                          <Fact k="Refunds" v={num(refunds)}
+                                tone={refunds ? 'var(--warning)' : undefined} />
+                        </>
+                      )
+                    })()}
+                  </div>
+
+                  <DataTable rows={sales.data ?? []} pageSize={25}
+                    initialSort={{ key: 'at', dir: 'desc' }}
+                    searchKeys={['invoiceNo', 'branchName', 'deviceId', 'cashier', 'method', 'customer']}
+                    filters={[{ key: 'branchName', label: 'Branch' }, { key: 'method', label: 'Payment method' },
+                              { key: 'status', label: 'Status' }, { key: 'cashier', label: 'Cashier' }]}
+                    columns={[
+                      { key: 'invoiceNo', label: 'Invoice' },
+                      { key: 'at', label: 'When', render: (t) => when(t.at) },
+                      { key: 'branchName', label: 'Branch', dim: true },
+                      { key: 'deviceId', label: 'Till', dim: true,
+                        render: (t) => t.deviceId.split('-').slice(-2).join('-') },
+                      { key: 'cashier', label: 'Cashier', dim: true },
+                      { key: 'items', label: 'Items', align: 'right', dim: true },
+                      { key: 'method', label: 'Method', dim: true },
+                      { key: 'netH', label: 'Net', align: 'right', render: (t) => sar(t.netH) },
+                      { key: 'vatH', label: 'VAT', align: 'right', dim: true, render: (t) => sar(t.vatH) },
+                      { key: 'totalH', label: 'Total', align: 'right', render: (t) => (
+                        <span style={{ color: t.status === 'refunded' ? 'var(--danger)'
+                                            : t.status === 'void' ? 'var(--text3)' : 'var(--text)' }}>
+                          {t.status === 'refunded' ? `-${sar(t.totalH)}` : sar(t.totalH)}
+                        </span>) },
+                      { key: 'status', label: 'Status', render: (t) => (
+                        <StatusBadge label={t.status}
+                          status={t.status === 'completed' ? 'healthy'
+                                : t.status === 'refunded' ? 'attention' : 'inactive'} />) },
+                    ]} />
+                </>
+              </Async>
+            )}
+
+            {tab === 'Subscription' && (
+              <Async loading={sub.loading} error={sub.error} onRetry={sub.retry}>
+                <div className="p-5 grid gap-5" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))' }}>
+                  <Facts title="Subscription" rows={[
+                    ['Reference', sub.data?.id], ['Plan', sub.data?.plan],
+                    ['Cycle', sub.data?.cycle], ['Starts', onDate(sub.data?.startsOn)],
+                    ['Renews', onDate(sub.data?.renewsOn)],
+                    ['Days remaining', num(sub.data?.daysToRenewal)],
+                    ['MRR', sar(sub.data?.mrrH)], ['ARR', sar(sub.data?.arrH)]]} />
+
+                  <Facts title="Plan limits" rows={[
+                    ['Branches', sub.data?.limits?.branches ?? 'Unlimited'],
+                    ['POS devices', sub.data?.limits?.devices ?? 'Unlimited'],
+                    ['Users', sub.data?.limits?.users ?? 'Unlimited'],
+                    ['Transactions', sub.data?.limits?.transactions
+                      ? num(sub.data.limits.transactions) : 'Unlimited'],
+                    ['Storage', sub.data?.limits?.storageGb
+                      ? `${sub.data.limits.storageGb} GB` : 'Unlimited']]} />
+                </div>
+              </Async>
+            )}
+
+            {tab === 'Audit' && (
+              <Async loading={activity.loading} error={activity.error} onRetry={activity.retry}
+                     empty={activity.data?.length === 0}>
+                <DataTable rows={activity.data ?? []} pageSize={25}
+                  initialSort={{ key: 'at', dir: 'desc' }}
+                  searchKeys={['label', 'admin', 'action', 'table', 'endpoint']}
+                  filters={[{ key: 'operation', label: 'Operation' }, { key: 'admin', label: 'User' },
+                            { key: 'table', label: 'Table' }, { key: 'result', label: 'Result' }]}
+                  columns={[
+                    { key: 'at', label: 'When', render: (a) => when(a.at) },
+                    { key: 'operation', label: 'Operation', render: (a) => (
+                      <span className="font-bold" style={{ color: OP_TONE[a.operation] }}>{a.operation}</span>) },
+                    { key: 'label', label: 'Action' },
+                    { key: 'admin', label: 'User', dim: true },
+                    { key: 'table', label: 'Table', dim: true },
+                    { key: 'endpoint', label: 'API', dim: true },
+                    /* Slow calls coloured, so they are noticed beside the action
+                       that caused them. */
+                    { key: 'durationMs', label: 'Time', align: 'right', render: (a) => (
+                      <span style={{ color: a.durationMs > 200 ? 'var(--warning)' : 'var(--text3)' }}>
+                        {a.durationMs} ms
+                      </span>) },
+                    { key: 'result', label: 'Result', render: (a) => (
+                      <StatusBadge status={a.result === 'failed' ? 'critical' : 'healthy'} label={a.result} />) },
+                  ]} />
+              </Async>
+            )}
+
+            {tab === 'Activity' && (
+              <Async loading={activity.loading} error={activity.error} onRetry={activity.retry}
+                     empty={activity.data?.length === 0}>
+                <DataTable rows={activity.data ?? []} pageSize={25}
+                  initialSort={{ key: 'at', dir: 'desc' }}
+                  searchKeys={['label', 'admin', 'action']}
+                  columns={[
+                    { key: 'at', label: 'When', render: (a) => when(a.at) },
+                    { key: 'admin', label: 'Admin', dim: true },
+                    { key: 'label', label: 'Action' },
+                    { key: 'before', label: 'Before', dim: true },
+                    { key: 'after', label: 'After', dim: true },
+                    { key: 'result', label: 'Result',
+                      render: (a) => <StatusBadge status={a.result === 'failed' ? 'critical' : 'healthy'} label={a.result} /> },
+                  ]} />
+              </Async>
+            )}
+
+            {tab === 'Issues' && (
+              <Async loading={issues.loading} error={issues.error} onRetry={issues.retry}
+                     empty={issues.data?.length === 0}
+                     emptyProps={{ title: 'No issues', body: 'Nothing has been raised for this client.' }}>
+                <DataTable rows={issues.data ?? []}
+                  searchKeys={['title', 'assignee']}
+                  columns={[
+                    { key: 'id', label: 'Reference' },
+                    { key: 'title', label: 'Issue' },
+                    { key: 'priority', label: 'Priority', render: (i) => <StatusBadge status={i.priority} /> },
+                    { key: 'ageHours', label: 'Age', align: 'right', render: (i) => `${i.ageHours} h` },
+                    { key: 'assignee', label: 'Assignee', dim: true },
+                    { key: 'status', label: 'Status', dim: true },
+                  ]} />
+              </Async>
+            )}
+          </div>
+
+          {dialog === 'suspend' && (
+            <BigConfirm
+              danger reasons={REASONS} title="Deactivate this client" subtitle={`${c.name} · ${c.id}`}
+              confirmLabel="Deactivate client"
+              warnings={[
+                ...(c.balanceH > 0
+                  ? [`This client owes ${sar(c.balanceH)}. Deactivating does not collect it, and they cannot pay while locked out.`]
+                  : []),
+                ...(c.daysToRenewal > 30
+                  ? [`Their subscription still has ${num(c.daysToRenewal)} days to run.`]
+                  : []),
+              ]}
+              /* Four figures, because these are the four that decide it: what
+                 they owe, who loses access, whether the subscription is live,
+                 and how much of it is still paid for. */
+              facts={[
+                { label: 'Balance', value: c.balanceH ? sar(c.balanceH) : 'Nothing owed',
+                  note: c.balanceH ? 'cannot be paid while locked out' : 'settled',
+                  tone: c.balanceH ? 'var(--danger)' : 'var(--success)' },
+                { label: 'Users affected', value: num(c.users),
+                  note: `across ${num(c.branches)} branches`, tone: 'var(--warning)' },
+                { label: 'Subscription', value: c.status,
+                  note: `ends ${onDate(c.subscriptionEnds)}` },
+                { label: 'Days remaining', value: num(c.daysToRenewal),
+                  note: `${num(c.devices)} devices go offline`,
+                  tone: c.daysToRenewal > 30 ? 'var(--warning)' : undefined },
+              ]}
+              timeline={journey(c)}
+              disables={[
+                `All ${num(c.users)} users refused at sign-in, immediately`,
+                'Anyone already signed in loses access when their session renews',
+                `All ${num(c.devices)} POS devices stop syncing and cannot take payments`,
+                'Their API access stops returning data',
+                'Scheduled jobs and notifications for this client stop',
+              ]}
+              remains={[
+                'Their database is untouched — no sales, stock or customers are deleted',
+                'Their subscription keeps running and its dates do not change',
+                'Their branches, devices and users all return on reactivation',
+                'This deactivation is recorded with your reason and can be reversed',
+              ]}
+              onCancel={() => setDialog(null)}
+              onConfirm={(reason) => act((r) => tenantService.suspend(id, r), reason)}
+            />
+          )}
+
+          {dialog === 'activate' && (
+            <ConfirmDialog
+              title="Activate this client"
+              body={`${c.name} will be able to sign in again.`}
+              consequences={['Users can sign in, if their licence is current',
+                             'POS devices resume syncing']}
+              confirmLabel="Activate"
+              onCancel={() => setDialog(null)}
+              onConfirm={() => act(() => tenantService.activate(id))}
+            />
+          )}
+
+          {dialog === 'support' && (
+            <ConfirmDialog
+              requireReason title="Support access"
+              body={`You are about to access ${c.name}. Your actions will be logged.`}
+              consequences={[
+                'You act inside their tenant as Super Admin',
+                'Every action during the session is recorded against you',
+                'The client can see that a support session took place',
+              ]}
+              confirmLabel="Start support session"
+              onCancel={() => setDialog(null)}
+              onConfirm={(reason) => act((r) => tenantService.startSupportSession(id, r), reason)}
+            />
+          )}
+        </div>
+      )}
+    </Async>
+  )
+}
+
+/**
+ * The five moments that matter, with the gap between each.
+ *
+ * Built from the client's own dates, so it can never disagree with the record
+ * shown beside it.
+ */
+function journey(c) {
+  const days = (a, b) => (a && b ? Math.round((new Date(b) - new Date(a)) / 864e5) : null)
+  const gap = (n) => (n == null ? null : n === 0 ? 'same day' : `${n} days`)
+
+  return [
+    { label: 'Registered', value: onDate(c.createdOn), done: true },
+    { label: 'Activated', value: c.activatedAtUtc ? onDate(c.activatedAtUtc) : 'not yet',
+      done: Boolean(c.activatedAtUtc), gap: gap(days(c.createdOn, c.activatedAtUtc)) },
+    { label: 'First login', value: c.firstLoginOn ? onDate(c.firstLoginOn) : 'never',
+      done: Boolean(c.firstLoginOn), tone: 'var(--cyan)',
+      gap: gap(days(c.activatedAtUtc, c.firstLoginOn)) },
+    { label: c.renewals ? `Renewed ×${c.renewals}` : 'Not renewed',
+      value: c.lastRenewedOn ? onDate(c.lastRenewedOn) : '—',
+      done: Boolean(c.lastRenewedOn), tone: 'var(--success)' },
+    { label: 'Expires', value: onDate(c.subscriptionEnds), done: false, tone: 'var(--warning)',
+      gap: c.daysToRenewal >= 0 ? `${c.daysToRenewal} left` : `${Math.abs(c.daysToRenewal)} overdue` },
+  ]
+}
+
+const OP_TONE = {
+  INSERT: 'var(--success)', UPDATE: 'var(--warning)',
+  DELETE: 'var(--danger)', VIEW: 'var(--text3)',
+}
+
+/** One resource, with the icon that says what it is. */
+function Resource({ icon: Icon, label, value, sub, tone }) {
+  return (
+    <div className="rounded-xl border p-3" title={`${label} — ${value}`}
+         style={{ background: 'var(--card)', borderColor: 'var(--border)',
+                  borderInlineStart: `2px solid ${tone ?? 'var(--primary)'}` }}>
+      <p className="text-[12.5px] flex items-center gap-1.5" style={{ color: 'var(--text3)' }}>
+        <Icon className="w-3.5 h-3.5" style={{ color: tone ?? 'var(--primary)' }} /> {label}
+      </p>
+      <p className="font-mono font-bold text-[15px] mt-1" style={{ color: tone ?? 'var(--text)' }}>{value}</p>
+      {sub && <p className="text-[12.5px]" style={{ color: 'var(--text3)' }}>{sub}</p>}
+    </div>
+  )
+}
+
+function Fact({ k, v, tone }) {
+  return (
+    <span className="flex items-baseline gap-1.5">
+      <span className="text-[12.5px]" style={{ color: 'var(--text3)' }}>{k}</span>
+      <span className="font-mono text-[12.5px]" style={{ color: tone ?? 'var(--text)' }}>{v}</span>
+    </span>
+  )
+}
+
+function Facts({ title, rows }) {
+  return (
+    <div>
+      <p className="text-[12.5px] font-bold uppercase tracking-widest mb-2"
+         style={{ color: 'var(--text3)' }}>{title}</p>
+      <dl className="space-y-1.5">
+        {rows.map(([k, v]) => (
+          <div key={k} className="flex items-baseline gap-2">
+            <dt className="text-[12.5px] shrink-0" style={{ color: 'var(--text3)' }}>{k}</dt>
+            <span className="flex-1 border-b border-dotted" style={{ borderColor: 'var(--border)' }} />
+            <dd className="font-mono text-[12.5px] shrink-0" style={{ color: 'var(--text)' }}>{v ?? '—'}</dd>
+          </div>
+        ))}
+      </dl>
+    </div>
+  )
+}
+
+function Btn({ icon: Icon, label, tone, onClick }) {
+  const styles = {
+    danger: { color: 'var(--danger)', borderColor: 'var(--danger)' },
+    success: { color: 'var(--success)', borderColor: 'var(--success)' },
+  }[tone] ?? { color: 'var(--text)', borderColor: 'var(--border)' }
+
+  return (
+    <button onClick={onClick} disabled={!onClick}
+            className="px-3.5 py-2 rounded-lg border text-[12.5px] inline-flex items-center gap-1.5 disabled:opacity-50"
+            style={{ background: 'var(--card2)', ...styles }}>
+      <Icon className="w-4 h-4" /> {label}
+    </button>
+  )
+}
