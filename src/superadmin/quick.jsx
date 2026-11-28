@@ -166,10 +166,15 @@ export function SearchWindow({ open, onClose }) {
     const t = setTimeout(() => observability.find(q.trim()).then((d) => setGroups(d.groups)).catch(() => setGroups([])).finally(() => setBusy(false)), 220)
     return () => clearTimeout(t)
   }, [q])
+  const [cat, setCat] = useState('All')
   const go = (to) => { onClose(); navigate(to) }
-  const first = groups[0]?.items?.[0]
+  const CATS = ['All', 'Clients', 'Orders', 'Users', 'Errors', 'Database', 'Health', 'Screens']
+  const inCat = (g) => cat === 'All' || g.group === cat || (cat === 'Database' && g.group === 'Versions') || (cat === 'Health' && g.group === 'Health check')
+  const shown = groups.filter(inCat)
+  const count = (c) => groups.filter((g) => c === 'All' || g.group === c || (c === 'Database' && g.group === 'Versions') || (c === 'Health' && g.group === 'Health check')).reduce((n, g) => n + g.items.length, 0)
+  const first = shown[0]?.items?.[0]
   return (
-    <Drawer open={open} onClose={onClose} size={65} title="Search Ayn" subtitle="Clients, invoice numbers, users, errors, versions, health and screens">
+    <Drawer open={open} onClose={onClose} size={65} title="Search Ayn" subtitle="Clients, orders, users, errors, databases, health and screens">
       <label className="ayn-card flex items-center gap-2.5 px-4 h-12">
         <Search className="w-4 h-4 shrink-0" style={{ color: 'var(--text3)' }} />
         <input ref={box} value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && first) go(first.to) }}
@@ -179,10 +184,22 @@ export function SearchWindow({ open, onClose }) {
         {q && <button onClick={() => setQ('')} aria-label="Clear"><X className="w-4 h-4" style={{ color: 'var(--text3)' }} /></button>}
       </label>
 
+      {/* Categories: narrow the results to one kind. */}
+      <div className="flex flex-wrap gap-1.5">
+        {CATS.map((c) => {
+          const n = q.trim().length >= 2 ? count(c) : null
+          return (
+            <button key={c} onClick={() => setCat(c)} className="h-8 px-3 rounded-full border text-[12px] inline-flex items-center gap-1.5"
+                    style={cat === c ? { background: 'var(--primary)', color: 'var(--primary-fg)', borderColor: 'var(--primary)' } : { borderColor: 'var(--border)', borderStyle: 'dashed', color: 'var(--text2)', background: 'var(--card)' }}>
+              {c}{n != null && <span className="tabular-nums opacity-70">{n}</span>}
+            </button>
+          )
+        })}
+      </div>
       {q.trim().length >= 2 ? (
-        groups.length === 0 && !busy ? <p className="text-[12.5px] px-1" style={{ color: 'var(--text3)' }}>Nothing matches “{q}”. Try fewer letters, an invoice number, or a word like “version” or “health”.</p> : (
+        shown.length === 0 && !busy ? <p className="text-[12.5px] px-1" style={{ color: 'var(--text3)' }}>Nothing {cat === 'All' ? '' : `in ${cat} `}matches “{q}”. Try fewer letters, an invoice number, or a word like “version” or “health”.</p> : (
           <div className="grid gap-3 lg:grid-cols-2">
-            {groups.map((g) => {
+            {shown.map((g) => {
               const Icon = GROUP_ICON[g.group] ?? Search
               return (
                 <Panel key={g.group} title={<span className="inline-flex items-center gap-1.5"><Icon className="w-3.5 h-3.5" />{g.group}</span>} subtitle={`${g.items.length} found`} pad={false}>
@@ -226,7 +243,7 @@ export function SearchWindow({ open, onClose }) {
               </button>
             ))}
           </Panel>
-          <div className="lg:col-span-3"><Section title="Tips"><p className="text-[12px]" style={{ color: 'var(--text3)' }}>Press Enter to open the first result. Ctrl+F opens this window from anywhere; Esc closes it.</p></Section></div>
+          <div className="lg:col-span-3"><Section title="Tips"><p className="text-[12px]" style={{ color: 'var(--text3)' }}>Choose a category to narrow the results. Words that help: an invoice number, “version” (database version on each client), “health”, “error”. Enter opens the first result; Ctrl+F opens this window; Esc closes it.</p></Section></div>
         </div>
       )}
     </Drawer>
