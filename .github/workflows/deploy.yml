@@ -23,7 +23,25 @@ jobs:
           H: ${{ secrets.DEPLOY_USER || 'Administrator' }}@${{ secrets[format('DEPLOY_HOST_{0}', inputs.environment || 'staging')] }}
           P: ${{ secrets.DEPLOY_PORT || '22' }}
         run: |
-          mkdir -p ~/.ssh && printf '%s\n' "$KEY" | tr -d '\r' | sed 's/[[:space:]]*$//' > ~/.ssh/id && chmod 600 ~/.ssh/id
+          mkdir -p ~/.ssh && printf '%s\n' "$KEY" | tr -d '\r' | sed 's/^[[:space:]]*//; s/[[:space:]]*$//' | sed '/^$/d' > ~/.ssh/id && chmod 600 ~/.ssh/id
+          # Pasted as one long line (line breaks lost)? Put the breaks back.
+          if [ "$(wc -l < ~/.ssh/id)" -le 1 ] && grep -q 'BEGIN.*PRIVATE KEY-----.*-----END' ~/.ssh/id; then
+            kind=$(sed -E 's/.*-----BEGIN (.*PRIVATE KEY)-----.*/\1/' ~/.ssh/id)
+            body=$(sed -E 's/.*-----BEGIN [^-]*-----(.*)-----END.*/\1/' ~/.ssh/id | tr -d ' ')
+            { echo "-----BEGIN $kind-----"; echo "$body" | fold -w 70; echo "-----END $kind-----"; } > ~/.ssh/id
+          fi
+          # Say what is wrong with the key (never print it).
+          first=$(head -1 ~/.ssh/id); last=$(tail -1 ~/.ssh/id); lines=$(wc -l < ~/.ssh/id)
+          echo "Key: $lines lines; first line ${first:0:36}; last line ${last:0:34}"
+          case "$first" in
+            "-----BEGIN OPENSSH PRIVATE KEY-----"|"-----BEGIN RSA PRIVATE KEY-----"|"-----BEGIN PRIVATE KEY-----") ;;
+            ssh-ed25519*|ssh-rsa*) echo "::error::DEPLOY_SSH_KEY holds the PUBLIC key (.pub). Paste the private key file instead (no .pub)."; exit 1 ;;
+            PuTTY*) echo "::error::DEPLOY_SSH_KEY is a PuTTY .ppk key. Export it as OpenSSH in PuTTYgen first."; exit 1 ;;
+            *) echo "::error::DEPLOY_SSH_KEY does not start with -----BEGIN ... PRIVATE KEY-----. Paste the whole private key."; exit 1 ;;
+          esac
+          case "$last" in "-----END"*"PRIVATE KEY-----") ;; *) echo "::error::DEPLOY_SSH_KEY is cut short: the -----END ... PRIVATE KEY----- line is missing."; exit 1 ;; esac
+          ssh-keygen -y -P '' -f ~/.ssh/id > /dev/null || { echo "::error::DEPLOY_SSH_KEY looks like a key but cannot be read (part of it is missing, or it has a passphrase)."; exit 1; }
+          echo "Key OK: $(ssh-keygen -y -P '' -f ~/.ssh/id | cut -d' ' -f1,3)"
           O="-i $HOME/.ssh/id -o StrictHostKeyChecking=accept-new"
           t="sha-${GITHUB_SHA::7}"; z="possa-$t.zip"
           (cd dist && zip -qr "../$z" .)
