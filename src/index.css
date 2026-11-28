@@ -303,3 +303,9 @@ html[dir="rtl"] .ayn-slide { animation-name: ayn-in-rtl; }
 @keyframes ayn-spin { to { transform: rotate(360deg); } }
 @keyframes ayn-breathe { 50% { transform: translateY(-2px) scale(1.04); } }
 .ayn-progress { display: none !important; }
+/* Ayn type: Cairo; headings and labels at 600. */
+html, body, #root, input, select, textarea, button { font-family: 'Cairo', 'Inter Variable', ui-sans-serif, system-ui, sans-serif; }
+h1, h2, h3, h4, .font-semibold, .font-medium, th { font-weight: 600; }
+.font-mono, code, pre, kbd { font-family: 'JetBrains Mono', ui-monospace, monospace; }
+/* Cards in a row are the same height; text inside never pushes a card wider. */
+.ayn-grid > * { min-width: 0; height: 100%; }

@@ -615,3 +615,36 @@ export const time = (at) => (at ? new Date(at).toLocaleTimeString('en-GB', { hou
 export function AynWord({ className = '', style }) {
   return <Typewriter phrases={['Ayn']} every={10000} speed={380} className={className} style={style} />
 }
+
+
+/*──────────────────────────────── card rows that always fit ──*/
+
+/**
+ * Every .ayn-grid gets a balanced number of columns for the width it has right now: as many as fit (170 px each),
+ * spread evenly so no card sits alone on a second row (7 cards on a narrow screen → 4 + 3, not 6 + 1).
+ * Runs again whenever the width changes (menu opened or closed, window resized) or cards are added.
+ */
+export function useBalancedGrids(root) {
+  useEffect(() => {
+    const el = root.current
+    if (!el) return
+    const fit = (g) => {
+      const n = [...g.children].filter((c) => c.offsetParent !== null || c.getClientRects().length).length
+      if (!n) return
+      const gap = 14
+      const min = Number(g.dataset.min) || 170
+      const max = Math.max(1, Math.floor((g.clientWidth + gap) / (min + gap)))
+      const rows = Math.ceil(n / max)
+      const cols = Math.ceil(n / rows)
+      const want = `repeat(${cols}, minmax(0, 1fr))`
+      if (g.style.gridTemplateColumns !== want) g.style.gridTemplateColumns = want
+    }
+    const all = () => el.querySelectorAll('.ayn-grid').forEach(fit)
+    const ro = new ResizeObserver(() => all())
+    ro.observe(el)
+    const mo = new MutationObserver(() => { el.querySelectorAll('.ayn-grid').forEach((g) => { if (!g.dataset.watched) { g.dataset.watched = '1'; ro.observe(g) } }); all() })
+    mo.observe(el, { childList: true, subtree: true })
+    all()
+    return () => { ro.disconnect(); mo.disconnect() }
+  }, [root])
+}

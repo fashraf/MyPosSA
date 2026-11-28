@@ -16,6 +16,8 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 20, cache: npm }
+      # Version: major from the VERSION file (raise it by hand for a big release), minor = this build's number.
+      - run: echo "VITE_APP_VERSION=$(tr -d '[:space:]' < VERSION).${{ github.run_number }}" >> "$GITHUB_ENV"
       - run: npm ci && npm run build
       - name: Ship and switch
         env:

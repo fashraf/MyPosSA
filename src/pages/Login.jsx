@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { ArrowRight, AtSign, Eye, EyeOff, KeyRound, Lock, ShieldCheck, WifiOff } from 'lucide-react'
 import { useApp } from '../store/app'
 import { DEMO_ON } from '../lib/demo'
+import { APP_VERSION } from '../lib/env'
 import { PERSONAS, POSSA_OTP, POSSA_PASSWORD } from '../lib/personas'
 import { AynMark, AynWord } from '../superadmin/ayn'
 
@@ -85,7 +86,7 @@ export default function Login() {
             ))}
           </div>
         </div>
-        <p className="relative text-[11.5px] opacity-50">© {new Date().getFullYear()} Ayn · wateeq.com</p>
+        <p className="relative text-[11.5px] opacity-50">© {new Date().getFullYear()} Ayn · wateeq.com · v{APP_VERSION}</p>
       </aside>
 
       <main className="relative flex flex-col items-center justify-center p-5 sm:p-10">

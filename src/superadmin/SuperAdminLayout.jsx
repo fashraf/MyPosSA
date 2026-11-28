@@ -7,12 +7,12 @@ import { useApp } from '../store/app'
 import { DEMO_ON } from '../lib/demo'
 import { PERSONAS } from '../lib/personas'
 import { analyticsService, clientService, observability } from './services'
-import { USE_MOCKS } from '../lib/env'
+import { USE_MOCKS, APP_VERSION } from '../lib/env'
 import { TrailContext } from './components'
 import NotificationBell from './components/Notifications'
 import MissedActivity from './components/MissedActivity'
 import { PendingKey, ShortcutHelp, useShortcuts } from './components/Keyboard'
-import { AynMark, AynWord, BlockUI, Confirm, TooltipLayer, installErrorReporting, reportView } from './ayn'
+import { AynMark, AynWord, BlockUI, Confirm, TooltipLayer, installErrorReporting, reportView, useBalancedGrids } from './ayn'
 import { PulseOrb, SearchWindow, useStaySignedIn } from './quick'
 
 /*
@@ -150,6 +150,8 @@ export default function SuperAdminLayout() {
   /* Front-end audit: which screens were opened; and every script error goes to the Errors page. */
   useEffect(() => { installErrorReporting() }, [])
   useStaySignedIn()
+  const mainRef = useRef(null)
+  useBalancedGrids(mainRef)
   /* Ctrl+F (or Ctrl+K) opens the search window instead of the browser's find. */
   const [searching, setSearching] = useState(false)
   useEffect(() => {
@@ -193,7 +195,7 @@ export default function SuperAdminLayout() {
           theme={theme} toggleTheme={toggleTheme} signOut={signOut} admin={admin} onSearch={() => setSearching(true)}
         />
 
-        <main className="flex-1 overflow-y-auto">
+        <main ref={mainRef} className="flex-1 overflow-y-auto">
           {/* Pages carry their own breadcrumbs inside the header, so there is
               no separate band above them taking a line of its own. */}
           <div className="px-5 py-4 min-h-full animate-fade-in">
@@ -322,6 +324,7 @@ function SidebarColumn({ open, allowed, className = '', onClose, persona, admin 
             : <Item key={item.to} {...item} open={open} />)}
       </nav>
 
+      {open && <Versions />}
       <div className="px-3 pb-3">
         <div className="flex items-center gap-2.5 rounded-xl border p-2"
              style={{ background: 'var(--card)', borderColor: 'var(--border)', boxShadow: 'var(--shadow)' }}>
@@ -660,5 +663,17 @@ function TopBar({ onBurger, theme, toggleTheme, signOut, admin, searchRef, onSea
         </button>
       </div>
     </header>
+  )
+}
+
+
+/** Ayn and API release numbers (major.build), under the menu. */
+function Versions() {
+  const [api, setApi] = useState(null)
+  useEffect(() => { fetch('/health').then((r) => r.json()).then((d) => setApi(d.version)).catch(() => {}) }, [])
+  return (
+    <p className="px-5 pb-2 text-[11px] tabular-nums" style={{ color: 'var(--text3)' }} title="Major changes with big releases; the number after the dot goes up with every upload">
+      Ayn v{APP_VERSION}{api ? ` · API v${api}` : ''}
+    </p>
   )
 }

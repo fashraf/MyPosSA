@@ -18,3 +18,6 @@ function resolve() {
 
 export const DATA_SOURCE = resolve()
 export const USE_MOCKS = DATA_SOURCE === 'mock'
+
+/** Release number of this Ayn build, e.g. 1.12 (set by the deploy). */
+export const APP_VERSION = (env.VITE_APP_VERSION ?? '').trim() || 'dev'
