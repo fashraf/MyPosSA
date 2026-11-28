@@ -14,16 +14,12 @@ export const AYN_WORDS = ['Ayn']
 export function EagleGlyph({ size = 20, color = 'currentColor', eye = 'var(--primary)' }) {
   return (
     <svg width={size} height={size} viewBox="0 0 64 64" aria-hidden="true">
-      {/* perched eagle in profile, facing left: hooked beak, flat brow, folded wing, tail down */}
-      <path fill={color} d="M9 22.5c-.6-2.6.2-5.2 2.2-7.1 2.3-2.2 5.3-3.2 8.6-3.6 4.6-.6 9.4-1.6 13.9-.9 4.3.7 7.1 3.5 7.7 7.4 5.4 3.4 8.9 10.1 9 18.3.1 5.4-1.3 10-3.9 13.6l7.9 8.2-9.2-1.6-1.8-1.9c-4.3 1.6-9.7 1.6-13.9-.3-4.6-2.1-7.2-6.5-7-11.6.2-4.4 1.6-8.4 1.1-12.2-.3-2.3-1.6-3.9-3.4-4.6-1.5.9-3 1.6-4.6 1.8-1.4.2-2.3-.2-3.1-1.2-.7-.8-1.6-1.4-2.6-1.6-.4-.1-.8-.3-.9-.7z" />
-      {/* beak line, eye, brow */}
-      <path fill="none" stroke={eye} strokeWidth="1.4" strokeLinecap="round" d="M12.5 19.2c2-.4 4-.4 6 .2" />
-      <circle cx="23.2" cy="16.3" r="1.6" fill={eye} />
-      <path fill="none" stroke={eye} strokeWidth="1.2" strokeLinecap="round" d="M20.5 13.9c2.4-.5 4.8-.4 7 .4" />
-      {/* folded wing */}
-      <path fill="none" stroke={eye} strokeOpacity=".45" strokeWidth="1.5" strokeLinecap="round" d="M35 23c6 5 8.4 14 6.6 23.5M30 27.5c3.3 5 4.2 11.6 3 18" />
-      {/* talons and branch */}
-      <path stroke={color} strokeWidth="2.2" strokeLinecap="round" d="M30 56v3.4M36 56.5v2.9M8 60h46" />
+      {/* an upright eagle perched on a branch: flat brow, hooked beak, folded wing, tail past the branch */}
+      <path fill={color} d="M31.5 9.5H43c4 0 7.2 1.6 8.6 4.6 1 2.2.6 4.5-1.2 5.8.1-1.5-.7-2.6-2.4-2.8l-3 .6c1 4.6 2.4 9.5 1.9 14.3-.6 6.5-4 12-9 15l1.6 4H36l-1-3.2c-1.5.4-3 .5-4.3.4L27 60h-6.6l3.6-14c-2-6-2.5-14 0-20 1.6-4 4.5-7 6.8-8.5-1.2-2.7-.8-5.9.7-8z" />
+      <circle cx="42" cy="13.8" r="1.6" fill={eye} />
+      <path d="M36.5 11.6c2.4-.4 4.8-.3 7 .4" stroke={eye} strokeWidth="1.1" fill="none" strokeLinecap="round" />
+      <path d="M30 23c-3 7-3.4 15-1.6 22M35 25c-1.8 5.6-2 11.4-.6 17" stroke={eye} strokeOpacity=".35" strokeWidth="1.5" fill="none" strokeLinecap="round" />
+      <path d="M13 51.5h12M37 51.5h14" stroke={color} strokeWidth="2.2" strokeLinecap="round" />
     </svg>
   )
 }
@@ -39,7 +35,7 @@ export function AynMark({ size = 32, rounded = 'rounded-xl', inverse = false }) 
 }
 
 /** Types a phrase letter by letter, holds it, and types the next one every `every` ms. */
-export function Typewriter({ phrases = AYN_WORDS, every = 10000, className = '', style }) {
+export function Typewriter({ phrases = AYN_WORDS, every = 10000, speed = 85, className = '', style }) {
   const [index, setIndex] = useState(0)
   const [shown, setShown] = useState('')
   useEffect(() => {
@@ -50,10 +46,10 @@ export function Typewriter({ phrases = AYN_WORDS, every = 10000, className = '',
       i += 1
       setShown(word.slice(0, i))
       if (i >= word.length) clearInterval(typing)
-    }, 85)
+    }, speed)
     const next = setTimeout(() => setIndex((n) => n + 1), every)
     return () => { clearInterval(typing); clearTimeout(next) }
-  }, [index, phrases, every])
+  }, [index, phrases, every, speed])
   return (
     <span className={`inline-flex items-center whitespace-nowrap ${className}`} style={style} aria-label={phrases[index % phrases.length]}>
       <span dir="auto">{shown}</span>
@@ -607,3 +603,9 @@ export const dur = (sec) => {
   return `${Math.floor(s / 3600)} h ${Math.floor((s % 3600) / 60)} min`
 }
 export const time = (at) => (at ? new Date(at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : '—')
+
+
+/** "Ayn" typed A, then y, then n — again every 10 seconds, like a typewriter. */
+export function AynWord({ className = '', style }) {
+  return <Typewriter phrases={['Ayn']} every={10000} speed={380} className={className} style={style} />
+}

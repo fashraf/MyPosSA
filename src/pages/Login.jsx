@@ -3,7 +3,7 @@ import { ArrowRight, AtSign, Eye, EyeOff, KeyRound, Lock, ShieldCheck, WifiOff }
 import { useApp } from '../store/app'
 import { DEMO_ON } from '../lib/demo'
 import { PERSONAS, POSSA_OTP, POSSA_PASSWORD } from '../lib/personas'
-import { AynMark } from '../superadmin/ayn'
+import { AynMark, AynWord } from '../superadmin/ayn'
 
 /**
  * Sign in to the control plane, then verify.
@@ -69,7 +69,7 @@ export default function Login() {
         <div className="relative flex items-center gap-3">
           <AynMark size={40} inverse />
           <div>
-            <p className="text-lg font-semibold tracking-tight">Ayn</p>
+            <p className="text-lg font-semibold tracking-tight min-h-[28px]"><AynWord /></p>
             <p className="text-[12px] opacity-60">Control plane</p>
           </div>
         </div>
@@ -94,7 +94,7 @@ export default function Login() {
         <div className="ayn-card p-6 sm:p-8" style={{ boxShadow: 'var(--shadow-md)' }}>
           <div className="flex items-center gap-3 mb-6 lg:hidden">
             <AynMark size={36} />
-            <div><p className="font-semibold" style={{ color: 'var(--text)' }}>Ayn</p><p className="text-[12px]" style={{ color: 'var(--text3)' }}>Control plane</p></div>
+            <div><p className="font-semibold min-h-[21px]" style={{ color: 'var(--text)' }}><AynWord /></p><p className="text-[12px]" style={{ color: 'var(--text3)' }}>Control plane</p></div>
           </div>
 
           <div className="flex items-center gap-2 mb-5">

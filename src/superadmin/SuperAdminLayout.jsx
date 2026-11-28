@@ -12,7 +12,7 @@ import { TrailContext } from './components'
 import NotificationBell from './components/Notifications'
 import MissedActivity from './components/MissedActivity'
 import { PendingKey, ShortcutHelp, useShortcuts } from './components/Keyboard'
-import { AynMark, BlockUI, Confirm, TooltipLayer, Typewriter, installErrorReporting, reportView } from './ayn'
+import { AynMark, AynWord, BlockUI, Confirm, TooltipLayer, installErrorReporting, reportView } from './ayn'
 
 /*
   The navigation, and the permission each entry needs.
@@ -278,8 +278,8 @@ function SidebarColumn({ open, allowed, className = '', onClose, persona, admin 
         <AynMark size={32} rounded="rounded-lg" />
         {open && (
           <div className="min-w-0">
-            <p className="text-[13px] font-semibold truncate" style={{ color: 'var(--text)' }}>
-              Ayn
+            <p className="text-[13px] font-semibold min-h-[19px]" style={{ color: 'var(--text)' }}>
+              <AynWord />
             </p>
             <p className="text-[11.5px] truncate" style={{ color: 'var(--text3)' }}>Control plane</p>
           </div>
@@ -618,7 +618,6 @@ function TopBar({ onBurger, theme, toggleTheme, signOut, admin, searchRef }) {
       </div>
 
       <div className="flex items-center gap-1.5 ms-auto shrink-0">
-        <Typewriter className="hidden md:inline-flex text-[13px] font-semibold me-2 min-w-[150px] justify-end" style={{ color: 'var(--text2)' }} />
         <QuickLinks />
         <NotificationBell items={alerts} />
 
