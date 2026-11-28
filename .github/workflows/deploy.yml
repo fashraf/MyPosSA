@@ -23,7 +23,7 @@ jobs:
           H: ${{ secrets.DEPLOY_USER || 'Administrator' }}@${{ secrets[format('DEPLOY_HOST_{0}', inputs.environment || 'staging')] }}
           P: ${{ secrets.DEPLOY_PORT || '22' }}
         run: |
-          mkdir -p ~/.ssh && printf '%s\n' "$KEY" | tr -d '\r' > ~/.ssh/id && chmod 600 ~/.ssh/id
+          mkdir -p ~/.ssh && printf '%s\n' "$KEY" | tr -d '\r' | sed 's/[[:space:]]*$//' > ~/.ssh/id && chmod 600 ~/.ssh/id
           O="-i $HOME/.ssh/id -o StrictHostKeyChecking=accept-new"
           t="sha-${GITHUB_SHA::7}"; z="possa-$t.zip"
           (cd dist && zip -qr "../$z" .)
