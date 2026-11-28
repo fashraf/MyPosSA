@@ -5,7 +5,7 @@ import { DEMO_ON } from '../lib/demo'
 import { demoStore } from '../lib/demoStore'
 
 /* A demo session survives a reload (sessionStorage); a real one stays in memory. */
-const restored = DEMO_ON ? currentPersona() : (hasToken() ? { name: sessionStorage.getItem('possa.admin') || 'Admin', permissions: null } : null)
+const restored = DEMO_ON ? currentPersona() : (hasToken() ? { name: (localStorage.getItem('possa.admin') ?? sessionStorage.getItem('possa.admin')) || 'Admin', permissions: null } : null)
 
 /**
  * All state lives here, not in components.
@@ -38,7 +38,7 @@ export const useApp = create((set, get) => ({
   async signIn(identifier, password, { verifyOnly = false, otp } = {}) {
     const result = await api.login(identifier, password, verifyOnly ? undefined : otp)
     if (verifyOnly) return result
-    try { sessionStorage.setItem('possa.admin', result.name) } catch { /* private mode */ }
+    try { localStorage.setItem('possa.admin', result.name) } catch { /* private mode */ }
     setToken(result.accessToken)
     const persona = DEMO_ON ? findPersona(identifier) : null
     rememberPersona(persona)

@@ -521,11 +521,11 @@ function TopBar({ onBurger, theme, toggleTheme, signOut, admin, searchRef, onSea
       </button>
 
       <div className="relative flex-1 max-w-xl" ref={box}>
-        {/* Hovering or clicking the box opens the full search window (Ctrl+F does too). */}
-        <div className="flex items-center gap-2 px-3 rounded-lg border cursor-text" onMouseEnter={onSearch} onClick={onSearch}
+        {/* Clicking the box (or Ctrl+F) opens the search window. */}
+        <div className="flex items-center gap-2 px-3 rounded-lg border cursor-pointer" onClick={onSearch}
              title="Search (Ctrl+F)" style={{ background: 'var(--bg2)', borderColor: 'var(--border)' }}>
           <Search className="w-4 h-4 shrink-0" style={{ color: 'var(--text3)' }} />
-          <input value={q} onChange={(e) => setQ(e.target.value)} readOnly onFocus={onSearch}
+          <input value={q} onChange={(e) => setQ(e.target.value)} readOnly
                  placeholder="Search clients, invoice no., users, errors, versions, health…  (Ctrl+F)"
                  className="w-full py-2 bg-transparent outline-none text-[12.5px]"
                  style={{ color: 'var(--text)' }} />

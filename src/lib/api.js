@@ -8,11 +8,26 @@ import { demo, DEMO_ON, demoSignIn } from './demo'
 import { findPersona, POSSA_PASSWORD } from './personas'
 import { trackRequest, reportError, reportAction } from '../superadmin/ayn'
 
-/* Kept for the tab's lifetime so a reload does not sign out mid-work (cleared on sign-out or 401). */
-let token = (() => { try { return sessionStorage.getItem('possa.token') } catch { return null } })()
+/* Kept in this browser (every tab, survives reloads) until sign-out. The server token lasts 12 hours and is renewed
+   every 10 minutes while Ayn is open, so a working admin is never signed out. */
+let token = (() => { try { return localStorage.getItem('possa.token') ?? sessionStorage.getItem('possa.token') } catch { return null } })()
 export const setToken = (v) => {
   token = v
-  try { v ? sessionStorage.setItem('possa.token', v) : sessionStorage.removeItem('possa.token') } catch { /* private mode */ }
+  try {
+    if (v) localStorage.setItem('possa.token', v); else { localStorage.removeItem('possa.token'); localStorage.removeItem('possa.admin') }
+    sessionStorage.removeItem('possa.token')
+  } catch { /* private mode */ }
+}
+
+/* One renewal at a time, shared by every request that needs it. */
+let renewing = null
+async function renewOnce() {
+  if (!token || token === 'demo') return false
+  renewing ??= fetch('/api/sa/auth/renew', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, body: '{}' })
+    .then(async (r) => { if (!r.ok) return false; const d = await r.json(); if (d?.accessToken) { setToken(d.accessToken); return true } return false })
+    .catch(() => false)
+    .finally(() => { setTimeout(() => { renewing = null }, 0) })
+  return renewing
 }
 export const hasToken = () => !!token && token !== 'demo'
 
@@ -22,7 +37,7 @@ export class ApiError extends Error {
 
 const wait = (ms = 200) => new Promise((r) => setTimeout(r, ms))
 
-export async function request(method, path, body) {
+export async function request(method, path, body, retried = false) {
   /* Mock-mode firewall: nothing reaches the network while demo data is on. */
   if (DEMO_ON) throw new ApiError(503, `Offline demo: ${method} ${path} has no mock.`)
   const done = trackRequest(method)
@@ -43,6 +58,10 @@ export async function request(method, path, body) {
   const took = performance.now() - started
   if (took > 3000) reportAction(`Slow screen data: ${method} ${path} took ${Math.round(took)} ms`)
 
+  /* Refused: renew the sign-in once and try again before giving up. */
+  if (res.status === 401 && !retried && !path.includes('/auth/')) {
+    if (await renewOnce()) return request(method, path, body, true)
+  }
   if (res.status === 401 && !path.includes('/auth/login')) {
     setToken(null)
     window.dispatchEvent(new Event('possa:signed-out'))

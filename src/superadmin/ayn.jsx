@@ -77,31 +77,25 @@ export function BlockUI() {
   const [state, setState] = useState(busy)
   const [visible, setVisible] = useState(false)
   useEffect(() => { listeners.add(setState); return () => listeners.delete(setState) }, [])
-  /* Shown only when a change takes longer than a blink, so quick saves do not flash. */
+  /* Shown only when a change takes longer than a blink, so quick saves do not flash. No bar for reading. */
   useEffect(() => {
     if (!state.writes) { setVisible(false); return }
-    const t = setTimeout(() => setVisible(true), 350)
+    const t = setTimeout(() => setVisible(true), 300)
     return () => clearTimeout(t)
   }, [state.writes])
-  return (
-    <>
-      {state.reads > 0 && <div className="ayn-progress" aria-hidden="true" />}
-      {visible && createPortal(
-        <div className="fixed inset-0 z-[200] grid place-items-center" role="status" aria-live="polite"
-             style={{ background: 'color-mix(in srgb, var(--bg) 72%, transparent)', backdropFilter: 'blur(3px)' }}>
-          <div className="rounded-2xl border px-8 py-6 text-center" style={{ background: 'var(--card)', borderColor: 'var(--border)', boxShadow: 'var(--shadow-md)' }}>
-            <div className="flex items-center justify-center gap-3">
-              <AynMark size={40} />
-              <span className="text-2xl font-semibold tracking-tight" style={{ color: 'var(--text)' }}>Ayn</span>
-            </div>
-            <p className="mt-3 text-[13px] h-5" style={{ color: 'var(--text2)' }}>
-              Working on it…
-            </p>
-            <div className="ayn-dots mt-3" aria-hidden="true"><i /><i /><i /></div>
-          </div>
-        </div>, document.body)}
-    </>
-  )
+  if (!visible) return null
+  return createPortal(
+    <div className="fixed inset-0 z-[200] grid place-items-center" role="status" aria-live="polite"
+         style={{ background: 'color-mix(in srgb, var(--bg) 70%, transparent)', backdropFilter: 'blur(3px)' }}>
+      <div className="ayn-card px-10 py-7 text-center border-dashed" style={{ boxShadow: 'var(--shadow-md)', borderRadius: 20 }}>
+        <div className="ayn-eagle-wrap mx-auto">
+          <span className="ayn-eagle-ring" aria-hidden="true" />
+          <span className="ayn-eagle"><EagleGlyph size={46} color="var(--text)" eye="var(--card)" /></span>
+        </div>
+        <p className="mt-4 text-[15px] font-semibold tracking-tight" style={{ color: 'var(--text)' }}>Ayn</p>
+        <p className="mt-0.5 text-[12.5px]" style={{ color: 'var(--text3)' }}>Working on it…</p>
+      </div>
+    </div>, document.body)
 }
 
 /*──────────────────────────────── big, clear tooltips for every title="" in the app ──*/

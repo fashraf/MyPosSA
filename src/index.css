@@ -295,3 +295,11 @@ html[dir="rtl"] .ayn-slide { animation-name: ayn-in-rtl; }
 .ayn-orb:hover { transform: scale(1.04); }
 .ayn-orb .ayn-orb-dot { position: absolute; top: 3px; right: 3px; width: 12px; height: 12px; border-radius: 99px; border: 2px solid var(--card); }
 .ayn-orb-card { position: fixed; right: 84px; z-index: 141; width: 340px; }
+/* Block screen: the eagle with a slow dotted ring turning around it. */
+.ayn-eagle-wrap { position: relative; width: 84px; height: 84px; display: grid; place-items: center; }
+.ayn-eagle-ring { position: absolute; inset: 0; border-radius: 999px; border: 2px dashed var(--border2); animation: ayn-spin 6s linear infinite; }
+.ayn-eagle-ring::after { content: ''; position: absolute; top: -4px; left: 50%; width: 8px; height: 8px; margin-left: -4px; border-radius: 99px; background: var(--primary); }
+.ayn-eagle { animation: ayn-breathe 1.8s ease-in-out infinite; }
+@keyframes ayn-spin { to { transform: rotate(360deg); } }
+@keyframes ayn-breathe { 50% { transform: translateY(-2px) scale(1.04); } }
+.ayn-progress { display: none !important; }
