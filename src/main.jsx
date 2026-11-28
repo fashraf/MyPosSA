@@ -34,6 +34,8 @@ const Platform = {
   Health:  lazy(() => import('./superadmin/pages/Platform').then((m) => ({ default: m.Health }))),
 }
 
+const OP = (name) => lazy(() => import('./superadmin/pages/Ops').then((m) => ({ default: m[name] })))
+const O = (name) => lazy(() => import('./superadmin/pages/Observe').then((m) => ({ default: m[name] })))
 const B = (name) => lazy(() => import('./superadmin/pages/Business').then((m) => ({ default: m[name] })))
 const A = (name) => lazy(() => import('./superadmin/pages/Analytics').then((m) => ({ default: m[name] })))
 const S = (name) => lazy(() => import('./superadmin/pages/Settings').then((m) => ({ default: m[name] })))
@@ -88,26 +90,31 @@ const router = createHashRouter([
       { path: 'clients/new', element: P(SaClientNew) },
       { path: 'clients/:id', element: P(SaClientDetail) },
 
-      { path: 'platform/devices', element: P(Platform.Devices) },
+      { path: 'platform/devices', element: P(OP('Devices')) },
       { path: 'platform/users', element: P(Platform.Users) },
-      { path: 'platform/usage', element: P(Platform.Usage) },
-      { path: 'platform/health', element: P(Platform.Health) },
+      { path: 'platform/usage', element: P(OP('ServerLoad')) },
+      { path: 'platform/health', element: P(O('SystemHealth')) },
 
       { path: 'subscriptions', element: P(Business.Subscriptions) },
       { path: 'subscriptions/plans', element: P(Business.Plans) },
       { path: 'subscriptions/expiry', element: P(SaExpiry) },
 
-      { path: 'revenue', element: P(Business.Revenue) },
+      { path: 'revenue', element: P(OP('Revenue')) },
+      { path: 'sessions', element: P(OP('Sessions')) },
+      { path: 'orders/speed', element: P(OP('OrderSpeed')) },
+      { path: 'trends', element: P(OP('TrendsPage')) },
       { path: 'revenue/clients', element: P(Business.ClientRevenue) },
       { path: 'revenue/payments', element: P(Business.Payments) },
 
       { path: 'analytics', element: P(Analytics.Platform) },
       { path: 'analytics/clients', element: P(Analytics.Clients) },
+      { path: 'analytics/activity', element: P(O('ClientActivityAnalytics')) },
+      { path: 'errors', element: P(O('Errors')) },
 
       /* ZATCA Phase 2. Its own section rather than a tab under Platform: the
          24-hour reporting deadline is a legal obligation, not a device
          statistic, and it needs to be one click from the overview. */
-      { path: 'zatca', element: P(Zatca.Overview) },
+      { path: 'zatca', element: P(OP('Zatca')) },
       { path: 'zatca/sync', element: P(Zatca.Sync) },
       { path: 'zatca/attention', element: P(Zatca.Attention) },
       { path: 'zatca/merchants', element: P(Zatca.Merchants) },
@@ -122,9 +129,13 @@ const router = createHashRouter([
       { path: 'zatca/audit', element: P(Zatca.Audit) },
       { path: 'zatca/logs', element: P(Zatca.Logs) },
 
-      { path: 'support', element: P(Business.Support) },
+      { path: 'support', element: <Navigate to="/superadmin/errors" replace /> },
       { path: 'audit', element: P(Business.Audit) },
       { path: 'audit/clients', element: P(SaClientAudit) },
+      { path: 'audit/activity', element: P(O('RecentActivity')) },
+      { path: 'audit/api', element: P(O('ApiPerformance')) },
+      { path: 'audit/sql', element: P(O('SqlPerformance')) },
+      { path: 'audit/frontend', element: P(O('FrontendAudit')) },
 
 
       /* Maintenance is the master data. Client create, edit, deactivate and
@@ -135,7 +146,7 @@ const router = createHashRouter([
       { path: 'maintenance/lookup', element: P(Features.Lookup) },
       { path: 'maintenance/devices', element: P(SaDevices) },
 
-      { path: 'settings', element: P(Settings.Administrators) },
+      { path: 'settings', element: P(OP('Administrators')) },
       { path: 'settings/notifications', element: P(Settings.Notifications) },
       { path: 'settings/platform', element: P(Settings.Platform) },
 

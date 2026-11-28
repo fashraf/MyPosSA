@@ -32,7 +32,7 @@ export function ToastProvider({ children }) {
   return (
     <ToastContext.Provider value={api}>
       {children}
-      <div className="fixed bottom-4 end-4 z-[100] flex flex-col gap-2 w-[360px] max-w-[calc(100vw-2rem)]">
+      <div className="fixed bottom-5 left-1/2 -translate-x-1/2 z-[260] flex flex-col items-center gap-2 w-[400px] max-w-[calc(100vw-2rem)]">
         {toasts.map((t) => <Toast key={t.id} {...t} onDismiss={() => dismiss(t.id)} />)}
       </div>
     </ToastContext.Provider>

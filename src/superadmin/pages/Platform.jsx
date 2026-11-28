@@ -1,3 +1,4 @@
+import { Note, Pill } from '../ayn'
 import { useMemo, useState } from 'react'
 import { AlertTriangle, CheckCircle2, Gauge, HeartPulse, Layers, Smartphone, Timer, Users2, XCircle } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
@@ -96,27 +97,32 @@ export function Users() {
     <div className="space-y-5">
       <PageHeader icon={Users2} title="Platform users" description="Client users across every organisation." />
 
-      <div className="rounded-xl border p-3 text-[12.5px]"
-           style={{ background: 'var(--bg2)', borderColor: 'var(--border)', color: 'var(--text2)' }}>
-        Read-only. Users are edited inside their own client, where the change is
-        recorded against that tenant — and Super Admin accounts are not listed
-        here at all.
-      </div>
+      <Note tone="info" title="Ayn creates only each client's admin">
+        The admin (highlighted) was created by Ayn when the client was added; everyone else was created by that client's admin
+        in their own POS. Read-only here — users are managed inside their own client.
+      </Note>
 
       <Async loading={users.loading} error={users.error} onRetry={users.retry}
         skeleton={<div className="rounded-xl border" style={{ background: 'var(--card)', borderColor: 'var(--border)' }}><Skeleton rows={8} columns={6} /></div>}>
         <div className="rounded-xl border" style={{ background: 'var(--card)', borderColor: 'var(--border)' }}>
           <DataTable rows={users.data ?? []} pageSize={25}
             onRowClick={(u) => navigate(`/superadmin/clients/${u.clientId}`)}
-            searchKeys={['name', 'clientName', 'role', 'branchName']}
+            searchKeys={['name', 'clientName', 'role', 'username', 'email']}
+            initialSort={{ key: 'clientName', dir: 'asc' }}
             filters={[{ key: 'clientName', label: 'Client' }, { key: 'role', label: 'Role' },
                       { key: 'status', label: 'Status' }]}
             columns={[
-              { key: 'name', label: 'User' },
-              { key: 'clientName', label: 'Client', dim: true },
+              { key: 'clientName', label: 'Client' },
+              { key: 'name', label: 'User',
+                render: (u) => (
+                  <span className="inline-flex items-center gap-2">
+                    <span className={u.isAdmin ? 'font-semibold' : ''} style={{ color: 'var(--text)' }}>{u.name}</span>
+                    {u.isAdmin && <Pill tone="info" title="Created by Ayn. Owns the client's account and creates the other users.">Admin</Pill>}
+                  </span>) },
+              { key: 'username', label: 'Username', dim: true },
               { key: 'role', label: 'Role', dim: true },
-              { key: 'branchName', label: 'Branch', dim: true },
-              { key: 'lastLoginAt', label: 'Last login', dim: true, render: (u) => ago(u.lastLoginAt) + ' ago' },
+              { key: 'createdBy', label: 'Created by', dim: true },
+              { key: 'lastLoginAt', label: 'Last login', dim: true, render: (u) => (u.lastLoginAt ? ago(u.lastLoginAt) + ' ago' : 'Never') },
               { key: 'status', label: 'Status',
                 render: (u) => <StatusBadge status={u.status === 'active' ? 'active' : 'suspended'} /> },
             ]} />

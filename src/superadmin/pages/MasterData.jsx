@@ -24,7 +24,6 @@ const SETS = {
     load: () => masterService.cities(),
     fields: [
       { key: 'label', label: 'Name', required: true, placeholder: 'Riyadh' },
-      { key: 'labelAr', label: 'Arabic name', dir: 'rtl', placeholder: 'الرياض' },
       { key: 'region', label: 'Region', required: true, placeholder: 'Riyadh' },
     ],
   },
@@ -33,7 +32,6 @@ const SETS = {
     load: () => masterService.services(),
     fields: [
       { key: 'label', label: 'Name', required: true, placeholder: 'Laundry' },
-      { key: 'labelAr', label: 'Arabic name', dir: 'rtl', placeholder: 'مغسلة' },
     ],
   },
   payments: {
@@ -41,7 +39,6 @@ const SETS = {
     load: () => masterService.paymentMethods(),
     fields: [
       { key: 'label', label: 'Name', required: true, placeholder: 'Mada' },
-      { key: 'labelAr', label: 'Arabic name', dir: 'rtl', placeholder: 'مدى' },
       { key: 'kind', label: 'Kind', required: true,
         options: ['cash', 'card', 'wallet', 'bank', 'credit'] },
     ],
@@ -51,7 +48,6 @@ const SETS = {
     load: () => masterService.reasons(),
     fields: [
       { key: 'label', label: 'Reason', required: true, placeholder: 'Non-payment' },
-      { key: 'labelAr', label: 'Arabic reason', dir: 'rtl', placeholder: 'عدم السداد' },
     ],
   },
 }

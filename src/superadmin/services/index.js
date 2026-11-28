@@ -14,6 +14,10 @@ import { FEATURES, PLAN_MATRIX, TYPE_FEATURES, orphansFor } from './features'
 import { deviceData } from './devices'
 
 import { USE_MOCKS } from '../../lib/env'
+import { request } from '../../lib/api'
+
+/* The console's paths, on the server: /api/superadmin/x -> /api/sa/x. */
+const server = (path) => path.replace(/^\/api\/superadmin\//, '/api/sa/')
 const wait = (ms = 260) => new Promise((r) => setTimeout(r, ms))
 
 /* Sensitive actions go through here, so every one is recorded the same way. */
@@ -33,16 +37,7 @@ async function write(path, body, mockFn) {
     return result
   }
 
-  const res = await fetch(path, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
-  })
-  if (!res.ok) {
-    const payload = await res.json().catch(() => ({}))
-    throw new Error(payload.message ?? `${path} failed (${res.status})`)
-  }
-  return res.json()
+  return request('POST', server(path), body ?? {})
 }
 
 /**
@@ -65,9 +60,7 @@ function audited(action, clientId, label, before, after, reason) {
 async function call(path, mockFn) {
   if (USE_MOCKS) { await wait(); return mockFn() }
 
-  const res = await fetch(path, { headers: { 'Content-Type': 'application/json' } })
-  if (!res.ok) throw new Error(`${path} failed (${res.status})`)
-  return res.json()
+  return request('GET', server(path))
 }
 
 /** Cities, services, payment methods, reasons and plans. */
@@ -230,7 +223,7 @@ export const fleetService = {
     call(`/api/superadmin/platform/devices?${new URLSearchParams(query)}`,
       () => platformData.devices),
 
-  users: () => call('/api/superadmin/platform/users', () => platformData.users),
+  users: () => call('/api/superadmin/platform/users', () => ({ items: platformData.users, unreachable: [] })).then((d) => (Array.isArray(d) ? d : d.items)),
 
   usage: () => call('/api/superadmin/platform/usage', () => platformData.usage()),
 
@@ -387,3 +380,59 @@ export const analyticsService = {
     ]
   }),
 }
+
+/* Ayn: health, performance, errors and activity (server only; the offline demo shows empty states). */
+const emptyHours = () => Array.from({ length: 24 }, (_, i) => ({ hour: `${String(i).padStart(2, '0')}:00`, value: 0 }))
+export const observability = {
+  system: () => call('/api/superadmin/system', () => ({
+    readAtUtc: new Date().toISOString(),
+    app: { status: 'operational', environment: 'Demo', uptimeMinutes: 0, memoryMb: 0, clients: 0, clientsReachable: 0 },
+    api: { status: 'operational', requests24h: 0, errors24h: 0, errorRatePct: 0, avgMs: 0, p95Ms: 0, maxMs: 0, slow24h: 0, slowThresholdMs: 1000, requestsByHour: emptyHours(), latencyByHour: emptyHours(), errorsByHour: emptyHours() },
+    database: { status: 'operational', controlBytes: 0, totalBytes: 0, clients: [], unreachable: [], queries24h: 0, avgQueryMs: 0, slowQueries24h: 0, slowThresholdMs: 200, queriesByHour: emptyHours() },
+    lastRead: null, lastWrite: null, lastLogin: null,
+    logins: { succeeded24h: 0, failed24h: 0, byHour: emptyHours(), recent: [] },
+  })),
+  apiPerf: (hours = 24) => call(`/api/superadmin/perf/api?hours=${hours}`, () => ({ thresholdMs: 1000, routes: [], slow: [], unreachable: [] })),
+  sqlPerf: (hours = 24) => call(`/api/superadmin/perf/sql?hours=${hours}`, () => ({ thresholdMs: 200, statements: [], slow: [], unreachable: [] })),
+  errors: (params = {}) => call(`/api/superadmin/errors?${new URLSearchParams(Object.entries(params).filter(([, v]) => v != null && v !== ''))}`, () => ({ open: {}, items: [] })),
+  resolveError: (id) => write(`/api/superadmin/errors/${id}/resolve`, {}, () => audited('error.resolve', null, 'Marked error as resolved', null, id)),
+  uiEvents: (params = {}) => call(`/api/superadmin/ui-events?${new URLSearchParams(Object.entries(params).filter(([, v]) => v))}`, () => []),
+  clientActivity: (clientId) => call(`/api/superadmin/client-activity?take=150${clientId ? `&clientId=${clientId}` : ''}`, () => ({ items: [], unreachable: [] })),
+  logins: (days = 7, clientId) => call(`/api/superadmin/logins?days=${days}${clientId ? `&clientId=${clientId}` : ''}`, () => ({ items: [], unreachable: [] })),
+  activityAnalytics: (days = 30, clientId) => call(`/api/superadmin/analytics/activity?days=${days}${clientId ? `&clientId=${clientId}` : ''}`, () => ({
+    totals: { logins: 0, failedLogins: 0, sales: 0, salesH: 0, activeUsers: 0, activeClients: 0, clients: 0 },
+    daily: [], hoursOfDay: [], perClient: [], topUsers: [], modules: [], unreachable: [],
+  })),
+  createDatabase: (name) => write('/api/superadmin/databases', { name }, () => ({ ok: true, database: name || 'ayn_demo', host: 'localhost', port: 5432, user: 'demo' })),
+}
+
+/* Ayn round 3: load, trends, failures, order speed, sessions, user status, ZATCA, revenue, devices, search. */
+const noData = (extra = {}) => () => ({ items: [], unreachable: [], ...extra })
+const qs = (o) => new URLSearchParams(Object.entries(o).filter(([, v]) => v != null && v !== '')).toString()
+Object.assign(observability, {
+  find: (q) => call(`/api/superadmin/find?q=${encodeURIComponent(q)}`, () => ({ groups: [] })),
+  server: () => call('/api/superadmin/server', () => ({ now: {}, hourly: { today: [], yesterday: [], lastWeek: [] }, summary: { today: {}, yesterday: {}, lastWeek: {} } })),
+  trends: (clientId, days = 30) => call(`/api/superadmin/trends?${qs({ clientId, days })}`, () => ({ metrics: {}, perClient: [], unreachable: [] })),
+  failures: (clientId, days = 7) => call(`/api/superadmin/clients/${clientId}/failures?days=${days}`, () => ({ groups: [], voids: [], voidReasons: [], voidsBy: [], totals: {}, unreachable: [] })),
+  orderSpeed: (clientId, days = 1) => call(clientId ? `/api/superadmin/clients/${clientId}/orders/speed?days=${days}` : `/api/superadmin/orders/speed?days=${days}`,
+    () => ({ orders: 0, perHour: 0, stages: {}, perHourSeries: [], list: [], unreachable: [] })),
+  sessions: (clientId, days = 14) => call(`/api/superadmin/sessions?${qs({ clientId, days })}`, noData({ openNow: 0, withDiscrepancy: 0, avgMinutesOpen: 0 })),
+  setUserStatus: (clientId, userId, active, reason) => write(`/api/superadmin/clients/${clientId}/users/${userId}/status`, { active, reason },
+    () => audited(active ? 'user.activate' : 'user.deactivate', clientId, active ? 'Activated user' : 'Deactivated user', null, null, reason)),
+  zatcaFleet: () => call('/api/superadmin/zatca/clients', noData({ totals: {} })),
+  zatcaSetup: (clientId) => call(`/api/superadmin/clients/${clientId}/zatca`, () => null),
+  zatcaSave: (clientId, body) => request('PUT', `/api/sa/clients/${clientId}/zatca`, body),
+  zatcaCsr: (clientId) => write(`/api/superadmin/clients/${clientId}/zatca/csr`, {}, () => null),
+  zatcaOnboard: (clientId, otp) => write(`/api/superadmin/clients/${clientId}/zatca/onboard`, { otp }, () => null),
+  zatcaProduction: (clientId) => write(`/api/superadmin/clients/${clientId}/zatca/production`, {}, () => null),
+  zatcaInvoices: (clientId, q) => call(`/api/superadmin/clients/${clientId}/zatca/invoices?${qs({ q, take: 100 })}`, noData()),
+  revenue: () => call('/api/superadmin/revenue', () => null),
+  payments: (clientId) => call(`/api/superadmin/revenue/payments?${qs({ clientId })}`, () => []),
+  recordPayment: (body) => write('/api/superadmin/revenue/payments', body, () => ({ ok: true })),
+  devices: () => call('/api/superadmin/platform/devices', noData()),
+})
+Object.assign(observability, {
+  admins: () => call('/api/superadmin/admins', () => []),
+  createAdmin: (body) => write('/api/superadmin/admins', body, () => ({ ok: true, temporaryPassword: 'demo' })),
+  setAdminStatus: (id, active, reason) => write(`/api/superadmin/admins/${id}/status`, { active, reason }, () => ({ ok: true })),
+})

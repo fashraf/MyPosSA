@@ -19,9 +19,9 @@ export const useTrail = () => useContext(TrailContext)
 
 export function ChartCard({ title, subtitle, right, children, className = '' }) {
   return (
-    <section className={`rounded-xl border ${className}`} style={CARD}>
+    <section className={`rounded-2xl border overflow-hidden ${className}`} style={{ ...CARD, boxShadow: "var(--shadow)" }}>
       <header className="px-5 py-3.5 flex items-start justify-between gap-4"
-              style={{ borderBottom: '1px solid var(--border)' }}>
+              style={{ borderBottom: '1px dotted var(--border2)' }}>
         <div>
           <h3 className="text-[12.5px] font-bold uppercase tracking-widest"
               style={{ color: 'var(--text)' }}>{title}</h3>
@@ -219,8 +219,8 @@ export function KpiCard({
   const style = { ...CARD }
 
   return to
-    ? <Link to={to} className="rounded-xl border block overflow-hidden transition-shadow hover:shadow-md" style={style}>{body}</Link>
-    : <div className="rounded-xl border overflow-hidden" style={style}>{body}</div>
+    ? <Link to={to} className="rounded-2xl border block overflow-hidden transition-shadow hover:shadow-md" style={style}>{body}</Link>
+    : <div className="rounded-2xl border overflow-hidden" style={style}>{body}</div>
 }
 
 const STATUS = {
@@ -254,7 +254,7 @@ export function StatusBadge({ status, label }) {
 
 export function FilterBar({ children }) {
   return (
-    <div className="flex flex-wrap items-center gap-2">{children}</div>
+    <div className="flex items-center gap-2 overflow-x-auto">{children}</div>
   )
 }
 

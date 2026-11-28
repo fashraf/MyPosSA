@@ -1,15 +1,19 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
   AlertCircle, Building2, Check, CheckCircle2, ChevronLeft, ChevronRight, ClipboardCheck,
-  CreditCard, HelpCircle, MapPin, ShieldCheck, SlidersHorizontal, UserPlus,
+  CreditCard, Database, HelpCircle, MapPin, ShieldCheck, SlidersHorizontal, UserPlus,
 } from 'lucide-react'
-import { tenantService } from '../services'
+import { tenantService, masterService } from '../services'
+import { USE_MOCKS } from '../../lib/env'
+import { request } from '../../lib/api'
 import { PageHeader } from '../components'
 import SearchSelect from '../components/SearchSelect'
-import { sar } from '../lib'
+import { sar, ConfirmDialog } from '../lib'
+import { Note } from '../ayn'
 
-const STEPS = ['Company', 'Subscription', 'Admin user', 'Location', 'Configuration', 'Verify', 'Review']
+/* On the server the 'Verify' step becomes 'Database': where this client's data lives (its own database). */
+const STEPS = ['Company', 'Subscription', 'Admin user', 'Location', 'Configuration', USE_MOCKS ? 'Verify' : 'Database', 'Review']
 
 const BUSINESS_TYPES = ['Laundry', 'Retail Shop', 'Restaurant', 'Barber Shop', 'Grocery',
                         'Pharmacy', 'Cafe', 'Car Wash', 'Bakery']
@@ -24,7 +28,7 @@ const METHODS = ['Cash', 'Mada', 'Bank transfer', 'Apple Pay', 'STC Pay', 'Visa'
 const DEMO_OTP = '0000'
 
 /* One icon per step, so a step is recognisable before its label is read. */
-const STEP_ICONS = [Building2, CreditCard, UserPlus, MapPin, SlidersHorizontal, ShieldCheck, ClipboardCheck]
+const STEP_ICONS = [Building2, CreditCard, UserPlus, MapPin, SlidersHorizontal, USE_MOCKS ? ShieldCheck : Database, ClipboardCheck]
 
 const PLAN_PRICE = { Basic: 29900, Pro: 79900, Enterprise: null }
 
@@ -41,6 +45,20 @@ export default function ClientNew() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [touched, setTouched] = useState({})
+  const [lists, setLists] = useState({ types: BUSINESS_TYPES, cities: CITY_LIST, methods: METHODS, plans: null })
+  const [dbTest, setDbTest] = useState(null)
+
+  /* Business types, cities, payment methods and plans come from the database, not this file. */
+  useEffect(() => {
+    if (USE_MOCKS) return
+    Promise.all([masterService.services(), masterService.cities(), masterService.paymentMethods(), masterService.plans()])
+      .then(([types, cities, methods, plans]) => setLists({
+        types: types.map((x) => x.label), cities: cities.map((x) => x.label), methods: methods.map((x) => x.label),
+        plans: plans.filter((x) => !x.isTrial),
+      }))
+      .catch((e) => setError(`Could not load the lists: ${e.message}`))
+  }, [])
+  const planPrice = (key) => lists.plans ? (lists.plans.find((x) => x.key === key)?.monthlyH ?? null) : PLAN_PRICE[key]
 
   const [form, setForm] = useState({
     companyName: '', cr: '', vat: '', industry: 'Laundry', country: 'Saudi Arabia',
@@ -54,7 +72,17 @@ export default function ClientNew() {
     defaultVat: 15, pricesIncludeVat: true,
     certificate: '', certificateExpiry: '',
     otp: '',
+    slug: '', dbMode: 'new', db: { host: 'localhost', port: '5432', database: '', user: 'mypos_app', password: '' },
+    notes: '',
   })
+  const setDb = (k) => (e) => { setDbTest(null); setForm((f) => ({ ...f, db: { ...f.db, [k]: e.target.value } })) }
+  const testDb = async () => {
+    setDbTest({ busy: true })
+    try {
+      const r = await request('POST', '/api/sa/test-connection', { ...form.db, port: Number(form.db.port) })
+      setDbTest(r.ok === false || r.error ? { error: r.error ?? 'Could not connect.' } : { ok: true, info: r })
+    } catch (e) { setDbTest({ error: e.message }) }
+  }
 
   const toggleMethod = (m) => setForm((f) => ({
     ...f,
@@ -95,8 +123,16 @@ export default function ClientNew() {
 
     /* The OTP gate. It proves the contact number reaches somebody before an
        account is created against it. */
-    if (form.otp && form.otp !== DEMO_OTP) e.otp = 'That code is not correct.'
-    if (!form.otp) e.otp = 'Enter the code sent to the contact mobile.'
+    if (USE_MOCKS) {
+      if (form.otp && form.otp !== DEMO_OTP) e.otp = 'That code is not correct.'
+      if (!form.otp) e.otp = 'Enter the code sent to the contact mobile.'
+    } else {
+      if (!/^[a-z0-9-]{3,40}$/.test(form.slug)) e.slug = 'Address name: 3-40 lowercase letters, digits or dashes (e.g. pos1).'
+      if (form.dbMode === 'existing') {
+        if (!form.db.host.trim() || !form.db.database.trim() || !form.db.user.trim()) e.db = 'Database host, name and user are required.'
+        else if (!form.db.password) e.db = 'Enter the database password.'
+      }
+    }
     return e
   }, [form])
 
@@ -107,7 +143,7 @@ export default function ClientNew() {
     ['adminName', 'adminEmail', 'adminPhone', 'adminUsername', 'adminPassword'],
     ['branchName'],
     ['paymentMethods', 'defaultVat'],
-    ['otp'],
+    USE_MOCKS ? ['otp'] : ['slug', 'db'],
     [],
   ]
 
@@ -119,10 +155,14 @@ export default function ClientNew() {
     if (canAdvance) setStep((s) => Math.min(STEPS.length - 1, s + 1))
   }
 
+  const [confirmCreate, setConfirmCreate] = useState(false)
   const submit = async () => {
+    /* A new database is created on the server: ask once, plainly, before doing it. */
+    if (!USE_MOCKS && form.dbMode === 'new' && !confirmCreate) { setConfirmCreate(true); return }
+    setConfirmCreate(false)
     setBusy(true); setError('')
     try {
-      await tenantService.create(form)
+      await tenantService.create({ ...form, createDatabase: !USE_MOCKS && form.dbMode === 'new', db: form.dbMode === 'new' ? undefined : form.db })
       navigate('/superadmin/clients')
     } catch (e) { setError(e.message) } finally { setBusy(false) }
   }
@@ -215,7 +255,7 @@ export default function ClientNew() {
             <F label="Business type" required tip="Drives reporting and the default till layout.">
               <SearchSelect value={form.industry} clearable={false}
                             onChange={(v) => setForm({ ...form, industry: v ?? form.industry })}
-                            options={BUSINESS_TYPES.map((b) => ({ value: b, label: b }))} />
+                            options={lists.types.map((b) => ({ value: b, label: b }))} />
             </F>
 
             <F label="Country"><I value={form.country} onChange={set('country')} /></F>
@@ -223,7 +263,7 @@ export default function ClientNew() {
             <F label="City" tip="From the master list. Add new cities under Maintenance.">
               <SearchSelect value={form.city} onChange={(v) => setForm({ ...form, city: v })}
                             placeholder="Choose a city"
-                            options={CITY_LIST.map((c2) => ({ value: c2, label: c2 }))} />
+                            options={lists.cities.map((c2) => ({ value: c2, label: c2 }))} />
             </F>
 
             <F label="Email" error={show('email')} hint="Where invoices are sent.">
@@ -241,7 +281,7 @@ export default function ClientNew() {
         {step === 1 && (
           <Grid>
             <F label="Plan">
-              <S value={form.plan} onChange={set('plan')} options={['Basic', 'Pro', 'Enterprise']} />
+              <S value={form.plan} onChange={set('plan')} options={lists.plans ? lists.plans.map((x) => x.key) : ['Basic', 'Pro', 'Enterprise']} />
             </F>
             <F label="Billing cycle">
               <S value={form.cycle} onChange={set('cycle')} options={['monthly', 'annual']} />
@@ -257,9 +297,9 @@ export default function ClientNew() {
             </F>
             <div className="sm:col-span-2 rounded-lg border p-3 text-[12.5px]"
                  style={{ background: 'var(--bg2)', borderColor: 'var(--border)', color: 'var(--text2)' }}>
-              {PLAN_PRICE[form.plan] == null
-                ? 'Enterprise is priced per agreement, so no amount is set here.'
-                : `${sar(PLAN_PRICE[form.plan])} per month on this plan.`}
+              {planPrice(form.plan) == null
+                ? `${form.plan} is priced per agreement, so no amount is set here.`
+                : `${sar(planPrice(form.plan))} per month on this plan.`}
               {form.trial && ' Billing starts when the trial ends.'}
             </div>
           </Grid>
@@ -319,7 +359,7 @@ export default function ClientNew() {
           <div className="space-y-5">
             <Grid>
               <F label="Business type" hint="Used for filtering and reporting across the platform.">
-                <S value={form.businessType} onChange={set('businessType')} options={BUSINESS_TYPES} />
+                <S value={form.businessType} onChange={set('businessType')} options={lists.types} />
               </F>
               <F label="Default VAT rate (%)" required error={show('defaultVat')}
                  hint="Saudi standard is 15%.">
@@ -353,7 +393,7 @@ export default function ClientNew() {
                 screen.
               </p>
               <div className="flex flex-wrap gap-2">
-                {METHODS.map((m) => {
+                {lists.methods.map((m) => {
                   const on = form.paymentMethods.includes(m)
                   return (
                     <button key={m} type="button" onClick={() => toggleMethod(m)}
@@ -377,7 +417,56 @@ export default function ClientNew() {
           </div>
         )}
 
-        {step === 5 && (
+        {step === 5 && !USE_MOCKS && (
+          <div className="space-y-4">
+            <div className="grid gap-3 sm:grid-cols-2">
+              {[['new', 'Create a new database for this client', 'Recommended. Ayn creates an empty database named after this client\'s ID (ayn_<guid>) and prepares every table.'],
+                ['existing', 'Use a database I already created', 'For a database made in pgAdmin or on another server.']].map(([v, title, body]) => (
+                <button key={v} type="button" onClick={() => { setDbTest(null); setForm({ ...form, dbMode: v }) }}
+                        className="text-start rounded-xl border p-3.5 transition"
+                        style={{ background: form.dbMode === v ? 'var(--primary-light)' : 'var(--card)', borderColor: form.dbMode === v ? 'var(--primary)' : 'var(--border)', borderWidth: form.dbMode === v ? 2 : 1 }}>
+                  <p className="text-[13px] font-semibold" style={{ color: 'var(--text)' }}>{title}</p>
+                  <p className="text-[12px] mt-1" style={{ color: 'var(--text3)' }}>{body}</p>
+                </button>
+              ))}
+            </div>
+            <Grid>
+              <F label="Address name" required error={show('slug')} hint={form.slug ? `Sign-in address: ${form.slug}.wateeq.com` : 'e.g. pos1'}>
+                <I value={form.slug} maxLength={40} placeholder="pos1"
+                   onChange={(e) => setForm({ ...form, slug: e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, '') })}
+                   onBlur={() => setTouched({ ...touched, slug: true })} />
+              </F>
+              {form.dbMode === 'existing' && <>
+              <F label="Database name" required><I value={form.db.database} onChange={setDb('database')} placeholder="CLIENT_POS1" /></F>
+              <F label="Host" required><I value={form.db.host} onChange={setDb('host')} /></F>
+              <F label="Port" required><I value={form.db.port} onChange={setDb('port')} maxLength={5} /></F>
+              <F label="User" required><I value={form.db.user} onChange={setDb('user')} /></F>
+              <F label="Password" required error={show('db')} hint="Stored encrypted.">
+                <I type="password" value={form.db.password} onChange={setDb('password')}
+                   onBlur={() => setTouched({ ...touched, db: true })} />
+              </F>
+              </>}
+              <F label="Notes" hint="Optional, for your team (contract, contact preferences…)."><I value={form.notes} onChange={set('notes')} /></F>
+            </Grid>
+            {form.dbMode === 'new' && (
+              <Note tone="info" title="What happens when you create this client">
+                A new database is created on the same server as Ayn's own, every table is prepared, and only the admin account is
+                made (with the username and starting password from step 3). The admin then creates the client's other users.
+              </Note>
+            )}
+            {form.dbMode === 'existing' && <div className="flex items-center gap-3">
+              <button type="button" onClick={testDb} disabled={dbTest?.busy || !!errors.db}
+                      className="h-9 px-4 rounded-lg border text-[12.5px] font-medium disabled:opacity-50"
+                      style={{ borderColor: 'var(--border)', color: 'var(--text)' }}>
+                {dbTest?.busy ? 'Testing…' : 'Test connection'}
+              </button>
+              {dbTest?.ok && <span className="text-[12.5px]" style={{ color: 'var(--success)' }}>Connected.</span>}
+              {dbTest?.error && <span className="text-[12.5px]" style={{ color: 'var(--danger)' }}>{dbTest.error}</span>}
+            </div>}
+          </div>
+        )}
+
+        {step === 5 && USE_MOCKS && (
           <div className="max-w-md space-y-4">
             <p className="text-[12.5px]" style={{ color: 'var(--text2)' }}>
               A code has been sent to <span style={{ color: 'var(--text)' }}>
@@ -408,6 +497,9 @@ export default function ClientNew() {
               ['Company', [['Name', form.companyName], ['CR', form.cr || '—'], ['VAT', form.vat || '—'],
                            ['Industry', form.industry], ['City', form.city || '—'],
                            ['Email', form.email || '—'], ['Phone', form.phone || '—']]],
+              ...(USE_MOCKS ? [] : [['Database', form.dbMode === 'new'
+                ? [['Address', `${form.slug}.wateeq.com`], ['Database', 'New — ayn_<client id>, created now'], ['Server', 'Same as Ayn']]
+                : [['Address', `${form.slug}.wateeq.com`], ['Database', form.db.database], ['Server', `${form.db.host}:${form.db.port}`], ['User', form.db.user]]]]),
               ['Subscription', [['Plan', form.plan], ['Cycle', form.cycle],
                                 ['Starts', form.startsOn], ['Trial', form.trial ? 'Yes' : 'No']]],
               ['Admin user', [['Name', form.adminName], ['Username', form.adminUsername],
@@ -453,6 +545,22 @@ export default function ClientNew() {
         )}
       </div>
       </div>
+
+      {confirmCreate && (
+        <ConfirmDialog
+          title="Create a new database for this client?"
+          body={`Ayn will create an empty database for ${form.companyName || 'this client'}, prepare every table, and create the admin ${form.adminUsername || ''}.`}
+          consequences={[
+            'A new database ayn_<client id> is created on the database server',
+            `The client signs in at ${form.slug || 'its address'}.wateeq.com`,
+            'Only the admin account is created; the client creates its other users',
+            'Deleting the client later does not drop the database',
+          ]}
+          confirmLabel="Yes, create database and client"
+          onCancel={() => setConfirmCreate(false)}
+          onConfirm={submit}
+        />
+      )}
 
       <div className="flex items-center justify-between gap-3">
         {/* Named, not counted. "2 fields need attention" makes you hunt for

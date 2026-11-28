@@ -1,13 +1,19 @@
 import { Fragment, useState } from 'react'
 import Copyable from '../components/Copyable'
 import {
-  AtSign, BadgeCheck, Ban, CheckCircle2, Database, FolderOpen, HardDrive, LifeBuoy,
+  AtSign, BadgeCheck, Ban, RefreshCw, CheckCircle2, Database, FolderOpen, HardDrive, LifeBuoy,
   Mail, Pencil, Phone, Rows3, Smartphone, Store, TrendingUp, User, Users,
 } from 'lucide-react'
 import { Link, useParams } from 'react-router-dom'
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 
-import { deviceService, tenantService } from '../services'
+import { deviceService, tenantService, expiryService } from '../services'
+import { Consequences, Note, Pill } from '../ayn'
+import { LoginsTable, RecentActivity } from './Observe'
+import { ClientFailures, OrderSpeed, Sessions } from './Ops'
+import { observability } from '../services'
+import { useToast } from '../toast'
+import { Drawer as Window } from '../ayn'
 import { Async, KpiSkeleton, PageHeader, Skeleton, StatusBadge } from '../components'
 import HorizontalTimeline from '../components/Timeline'
 import BigConfirm from '../components/BigConfirm'
@@ -16,8 +22,8 @@ import { LIFECYCLE } from '../services/devices'
 import { ago, ConfirmDialog, Meter, num, onDate, sar, usePanel, when } from '../lib'
 import DataTable from '../../lib/DataTable'
 
-const TABS = ['Overview', 'Branches', 'POS', 'Hardware', 'Users', 'Usage',
-              'Transactions', 'Subscription', 'Audit', 'Activity', 'Issues']
+const TABS = ['Overview', 'Branches', 'Users', 'Sessions', 'Orders & printing', 'Failures', 'Sign-ins', 'ZATCA', 'Transactions', 'Usage',
+              'Subscription', 'Activity']
 
 /* The reasons a client is deactivated, from master data rather than typed. */
 const REASONS = [
@@ -43,12 +49,13 @@ export default function ClientDetail() {
   const branches = usePanel(() => tenantService.branches(id), [id])
   const devices = usePanel(() => tenantService.devices(id), [id])
   const users = usePanel(() => tenantService.users(id), [id])
+  const [userDialog, setUserDialog] = useState(null)
   const usage = usePanel(() => tenantService.usage(id), [id])
   const sub = usePanel(() => tenantService.subscription(id), [id])
   const issues = usePanel(() => tenantService.issues(id), [id])
   const activity = usePanel(() => tenantService.activity(id), [id])
   const sales = usePanel(() => tenantService.transactions(id), [id])
-  const hardware = usePanel(() => deviceService.forClient(id), [id])
+  const hardware = usePanel(() => Promise.resolve([]), [id])
 
   const c = client.data
 
@@ -82,7 +89,7 @@ export default function ClientDetail() {
             }
             actions={
               <div className="flex flex-wrap gap-2">
-                <Btn icon={Pencil} label="Edit" />
+                <Btn icon={RefreshCw} label="Refresh" onClick={() => [client, branches, users, usage, sub, activity, sales].forEach((p) => p.retry?.())} />
                 {c.status === 'suspended' ? (
                   <Btn icon={CheckCircle2} label="Activate" tone="success"
                        onClick={() => setDialog('activate')} />
@@ -91,6 +98,7 @@ export default function ClientDetail() {
                        onClick={() => setDialog('suspend')} />
                 )}
                 <Btn icon={LifeBuoy} label="Support access" onClick={() => setDialog('support')} />
+                <Btn icon={Ban} label="Close account" tone="danger" onClick={() => setDialog('close')} />
               </div>
             }
           />
@@ -349,22 +357,35 @@ export default function ClientDetail() {
               <Async loading={users.loading} error={users.error} onRetry={users.retry}
         skeleton={<div className="rounded-xl border" style={{ background: 'var(--card)', borderColor: 'var(--border)' }}><Skeleton rows={8} columns={6} /></div>}>
                 <>
-                  <p className="px-4 pt-4 text-[12.5px]" style={{ color: 'var(--text3)' }}>
-                    Client users only. Super Admin accounts live in the control
-                    database and never appear here.
-                  </p>
+                  <div className="px-4 pt-4">
+                    <Note tone="info" title="Ayn creates only the admin">
+                      The admin (highlighted) was created by Ayn when the client was added. The client's admin creates
+                      every other account — cashiers, managers, kitchen — from their own POS.
+                    </Note>
+                  </div>
                   <DataTable rows={users.data ?? []} pageSize={25}
                     searchKeys={['name', 'role', 'branchName']}
                     filters={[{ key: 'role', label: 'Role' }, { key: 'branchName', label: 'Branch' }]}
                     columns={[
-                      { key: 'name', label: 'User' },
+                      { key: 'name', label: 'User', sortValue: (u) => (u.isAdmin ? ' ' : '') + (u.name ?? ''),
+                        render: (u) => (
+                          <span className="inline-flex items-center gap-2">
+                            <span className={u.isAdmin ? 'font-semibold' : ''} style={{ color: 'var(--text)' }}>{u.name}</span>
+                            {u.isAdmin && <Pill tone="info" title="Created by Ayn. Owns the client's account and creates the other users.">Admin</Pill>}
+                          </span>) },
+                      { key: 'username', label: 'Username', dim: true },
                       { key: 'role', label: 'Role', dim: true },
+                      { key: 'createdBy', label: 'Created by', dim: true, render: (u) => u.createdBy ?? 'Client' },
                       { key: 'branchName', label: 'Branch', dim: true },
                       { key: 'lastLoginAt', label: 'Last login', dim: true,
                         render: (u) => ago(u.lastLoginAt) + ' ago' },
                       { key: 'status', label: 'Status',
-                        render: (u) => <StatusBadge status={u.status === 'active' ? 'active' : 'suspended'} /> },
+                        render: (u) => <StatusBadge status={u.status === 'active' ? 'active' : 'suspended'} label={u.status === 'active' ? 'Active' : 'Deactivated'} /> },
+                      { key: 'action', label: '', align: 'right',
+                        render: (u) => <button onClick={(e) => { e.stopPropagation(); setUserDialog(u) }} className="text-[12px] hover:underline"
+                                               style={{ color: u.status === 'active' ? 'var(--danger)' : 'var(--success)' }}>{u.status === 'active' ? 'Deactivate' : 'Activate'}</button> },
                     ]} />
+                  {userDialog && <UserStatusDialog clientId={id} user={userDialog} onClose={(changed) => { setUserDialog(null); if (changed) users.retry() }} />}
                 </>
               </Async>
             )}
@@ -557,6 +578,18 @@ export default function ClientDetail() {
               </Async>
             )}
 
+            {tab === 'Sessions' && <div className="p-4"><Sessions clientId={id} embedded /></div>}
+            {tab === 'Orders & printing' && <div className="p-4"><OrderSpeed clientId={id} embedded /></div>}
+            {tab === 'Failures' && <div className="p-4"><ClientFailures clientId={id} /></div>}
+            {tab === 'ZATCA' && <div className="p-4"><ClientZatcaLink id={id} /></div>}
+
+            {tab === 'Sign-ins' && (
+              <div className="p-4 space-y-4">
+                <LoginsTable clientId={id} />
+                <RecentActivity clientId={id} embedded />
+              </div>
+            )}
+
             {tab === 'Issues' && (
               <Async loading={issues.loading} error={issues.error} onRetry={issues.retry}
                      empty={issues.data?.length === 0}
@@ -618,6 +651,35 @@ export default function ClientDetail() {
               ]}
               onCancel={() => setDialog(null)}
               onConfirm={(reason) => act((r) => tenantService.suspend(id, r), reason)}
+            />
+          )}
+
+          {dialog === 'close' && (
+            <BigConfirm
+              danger reasons={REASONS} title="Close this account" subtitle={`${c.name} · ${c.id}`}
+              confirmLabel="Close account"
+              warnings={c.balanceH > 0 ? [`This client owes ${sar(c.balanceH)}. Closing does not collect it.`] : []}
+              facts={[
+                { label: 'Users affected', value: num(c.users), note: 'all signed out', tone: 'var(--danger)' },
+                { label: 'Subscription', value: 'Ends today', note: `was ${onDate(c.subscriptionEnds)}`, tone: 'var(--warning)' },
+                { label: 'Database', value: 'Kept', note: 'not deleted', tone: 'var(--success)' },
+                { label: 'Reversible', value: 'Yes', note: 'restore any time' },
+              ]}
+              timeline={journey(c)}
+              disables={[
+                'Everyone at this client is refused at sign-in, immediately',
+                `${c.url ?? 'Their address'} stops answering`,
+                'The subscription ends today; no renewal is offered',
+                'POS devices stop taking sales',
+              ]}
+              remains={[
+                'The client database is kept, not dropped (ZATCA requires records for 6 years)',
+                'Users, sales, invoices and settings stay as they are',
+                'Restoring the account brings everything back exactly as it was',
+                'This closure is recorded with your reason',
+              ]}
+              onCancel={() => setDialog(null)}
+              onConfirm={(reason) => act(async (r) => { await expiryService.cancel(id, r); return tenantService.suspend(id, r) }, reason)}
             />
           )}
 
@@ -737,5 +799,54 @@ function Btn({ icon: Icon, label, tone, onClick }) {
             style={{ background: 'var(--card2)', ...styles }}>
       <Icon className="w-4 h-4" /> {label}
     </button>
+  )
+}
+
+
+/** Deactivate / activate one of the client's users (usually the admin), with what it means. */
+function UserStatusDialog({ clientId, user, onClose }) {
+  const toast = useToast()
+  const [reason, setReason] = useState('')
+  const deactivating = user.status === 'active'
+  const save = async () => {
+    try {
+      await observability.setUserStatus(clientId, user.id, !deactivating, reason || null)
+      toast.success(deactivating ? 'User deactivated' : 'User activated', `${user.name}`)
+      onClose(true)
+    } catch (e) { toast.error('Could not update', e.message) }
+  }
+  return (
+    <Window open onClose={() => onClose(false)} title={`${deactivating ? 'Deactivate' : 'Activate'} ${user.name}${user.isAdmin ? ' (admin)' : ''}`}
+            subtitle={user.username}
+            actions={<button onClick={save} disabled={deactivating && !reason.trim()} className="h-8 px-3 rounded-lg text-[12.5px] font-medium disabled:opacity-50"
+                             style={{ background: deactivating ? 'var(--danger)' : 'var(--success)', color: '#fff' }}>{deactivating ? 'Deactivate' : 'Activate'}</button>}>
+      <div className="max-w-2xl space-y-3">
+        <div className="rounded-xl border p-3.5 text-[12.5px]" style={{ background: deactivating ? 'var(--warning-light)' : 'var(--success-light)', borderColor: 'var(--border)' }}>
+          <p className="font-semibold mb-1" style={{ color: 'var(--text)' }}>What happens</p>
+          {deactivating ? (
+            <ul className="list-disc ps-4 space-y-0.5" style={{ color: 'var(--text2)' }}>
+              <li>{user.name} is refused at sign-in straight away and signed out of every device.</li>
+              {user.isAdmin && <li>This is the client's admin: nobody at the client can add or change users until an admin is active again.</li>}
+              <li>Their sales, sessions and history are kept; nothing is deleted.</li>
+              <li>The client keeps working for everyone else. You can activate {user.name} again at any time.</li>
+            </ul>
+          ) : <p style={{ color: 'var(--text2)' }}>{user.name} can sign in again with their existing password.</p>}
+        </div>
+        {deactivating && (
+          <label className="block">
+            <span className="text-[12px]" style={{ color: 'var(--text2)' }}>Reason (recorded in the audit log)</span>
+            <input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="e.g. Left the company" className="mt-1 w-full h-9 px-3 rounded-lg border bg-transparent text-[12.5px]" style={{ borderColor: 'var(--border)' }} />
+          </label>
+        )}
+      </div>
+    </Window>
+  )
+}
+
+function ClientZatcaLink({ id }) {
+  return (
+    <div className="ayn-card p-4 text-[12.5px]" style={{ color: 'var(--text2)' }}>
+      ZATCA setup and the signed invoices for this client are on the <Link to={`/superadmin/zatca?client=${id}`} className="underline" style={{ color: 'var(--text)' }}>ZATCA phase 2</Link> screen (click the client there).
+    </div>
   )
 }

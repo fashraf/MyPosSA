@@ -1,3 +1,4 @@
+import { RefreshCw } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import Copyable from '../components/Copyable'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
@@ -46,12 +47,12 @@ export default function Clients() {
         icon={Building2}
         title="Clients"
         description="Every organisation using the platform."
-        actions={
+        actions={<div className="flex gap-2"><button onClick={clients.retry} title="Read again" className="h-9 px-3 rounded-lg border text-[12.5px] inline-flex items-center gap-1.5" style={{ borderColor: 'var(--border)', background: 'var(--card)', color: 'var(--text2)' }}><RefreshCw className="w-3.5 h-3.5" /> Refresh</button>
           <Link to="/superadmin/clients/new" title="Create a client and provision its tenant"
                 className="px-3.5 py-2 rounded-xl border text-[12.5px] font-medium inline-flex items-center gap-1.5"
                 style={{ background: 'var(--primary)', borderColor: 'var(--primary)', color: 'var(--primary-fg)' }}>
             <Plus className="w-4 h-4" /> Add client
-          </Link>
+          </Link></div>
         }
         strip={
           /* The cards are the filter. Clicking one narrows the list below
@@ -92,8 +93,10 @@ export default function Clients() {
       <Async loading={clients.loading} error={clients.error} onRetry={clients.retry}
              skeleton={<div className="rounded-xl border" style={CARD}><Skeleton rows={8} columns={7} /></div>}>
         <div className="space-y-2">
-          {/* Below the cards, in one compact row. */}
-          <div className="rounded-xl border px-3 py-2 flex flex-wrap items-center gap-2" style={CARD}>
+          {/* Filters, search and detailed search share the table's single toolbar row. */}
+          <div className="rounded-xl border" style={CARD}>
+            <DataTable rows={rows} pageSize={25}
+              toolbar={<>
             <span className="text-[12.5px] shrink-0 flex items-center gap-1.5" style={{ color: 'var(--text3)' }}>
               <SlidersHorizontal className="w-3.5 h-3.5" /> Filter
             </span>
@@ -126,15 +129,12 @@ export default function Clients() {
               <button onClick={() => { setPlan('all'); setIndustry('all'); setRegion('all')
                                        setActivity('all'); setStatus('all') }}
                       title="Clear every filter"
-                      className="px-2.5 py-1.5 rounded-lg border text-[12.5px] ms-auto"
+                      className="px-2.5 py-1.5 rounded-lg border text-[12.5px]"
                       style={{ background: 'var(--card2)', borderColor: 'var(--border)', color: 'var(--text2)' }}>
                 Clear
               </button>
             )}
-          </div>
-
-          <div className="rounded-xl border" style={CARD}>
-            <DataTable rows={rows} pageSize={25}
+              </>}
               onRowClick={(r) => navigate(`/superadmin/clients/${r.id}`)}
               initialSort={{ key: 'daysToRenewal', dir: 'asc' }}
               searchKeys={['name', 'id', 'businessType', 'region', 'plan', 'pocName', 'pocMobile']}

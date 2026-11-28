@@ -12,7 +12,7 @@ import SearchSelect from '../superadmin/components/SearchSelect'
  */
 export default function DataTable({
   columns, rows, searchKeys, filters = [], initialSort, pageSize: initial = 10, empty = 'Nothing to show.',
-  onRowClick,
+  onRowClick, toolbar,
 }) {
   const [q, setQ] = useState('')
   const [adv, setAdv] = useState({})
@@ -62,27 +62,29 @@ export default function DataTable({
 
   return (
     <div>
-      <div className="p-4 flex flex-wrap items-center gap-2"
-           style={{ borderBottom: '1px solid var(--border)' }}>
-        <div className="flex items-center gap-2 px-3 rounded-xl border flex-1 min-w-[240px]"
-             style={{ background: 'var(--bg2)', borderColor: 'var(--border)' }}>
+      {/* Filters, search, detailed search and page size on ONE line (scrolls sideways on narrow screens). */}
+      <div className="px-3 py-2 flex items-center gap-2 overflow-x-auto"
+           style={{ borderBottom: '1px dotted var(--border2)' }}>
+        {toolbar}
+        <div className="flex items-center gap-2 px-3 h-8 rounded-lg border flex-1 min-w-[200px]"
+             style={{ background: 'var(--card)', borderColor: 'var(--border)' }}>
           <Search className="w-4 h-4 shrink-0" style={{ color: 'var(--text3)' }} />
           <input value={q} onChange={(e) => { setQ(e.target.value); setPage(1) }}
                  placeholder="Search"
-                 className="w-full py-2 bg-transparent outline-none text-[12.5px]"
+                 className="w-full py-1 bg-transparent outline-none text-[12.5px]"
                  style={{ color: 'var(--text)' }} />
         </div>
 
         {filters.length > 0 && (
-          <Button onClick={() => setShowAdv(!showAdv)}>
+          <span className="shrink-0"><Button className="whitespace-nowrap h-8" onClick={() => setShowAdv(!showAdv)}>
             <SlidersHorizontal className="w-4 h-4" /> Detailed search
-          </Button>
+          </Button></span>
         )}
 
         {/* Four options do not need type-ahead, but a control that looks and
             behaves like every other dropdown matters more than saving a few
             lines here. */}
-        <div style={{ width: 132 }}>
+        <div className="shrink-0" style={{ width: 132 }}>
           <SearchSelect value={size} clearable={false}
                         onChange={(v) => { setSize(Number(v ?? size)); setPage(1) }}
                         options={[10, 25, 50, 100].map((n) => ({ value: n, label: `${n} per page` }))} />
