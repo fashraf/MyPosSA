@@ -283,3 +283,15 @@ html[dir="rtl"] .ayn-slide { animation-name: ayn-in-rtl; }
 .ayn-dotgrid { background-image: radial-gradient(color-mix(in srgb, var(--text3) 28%, transparent) 1px, transparent 1px); background-size: 18px 18px; }
 .ayn-modal { width: 80vw; height: 80vh; max-width: 1500px; }
 @media (max-width: 768px) { .ayn-modal { width: 100vw; height: 100vh; border-radius: 0; } }
+.ayn-modal-65 { width: 65vw; height: 65vh; min-width: min(760px, 100vw); min-height: min(520px, 100vh); }
+@media (max-width: 768px) { .ayn-modal-65 { width: 100vw; height: 100vh; } }
+/* More breathing room inside and between cards in grids. */
+.ayn-grid { gap: 14px; }
+.ayn-grid > * { background: var(--card); }
+.ayn-card.p-3 { padding: 14px 16px; }
+/* The quick-look circle. */
+.ayn-orb { position: fixed; right: 22px; z-index: 140; width: 52px; height: 52px; border-radius: 999px; display: grid; place-items: center;
+  background: var(--primary); color: var(--primary-fg); box-shadow: 0 10px 28px -8px rgba(16,16,18,.45); cursor: pointer; touch-action: none; }
+.ayn-orb:hover { transform: scale(1.04); }
+.ayn-orb .ayn-orb-dot { position: absolute; top: 3px; right: 3px; width: 12px; height: 12px; border-radius: 99px; border: 2px solid var(--card); }
+.ayn-orb-card { position: fixed; right: 84px; z-index: 141; width: 340px; }

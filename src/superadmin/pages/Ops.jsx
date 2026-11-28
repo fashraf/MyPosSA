@@ -9,7 +9,7 @@ import { clientService, observability } from '../services'
 import { useToast } from '../toast'
 import { sar } from '../lib'
 import {
-  Bars, Change, Drawer, Gauge, LineChart, Meter, Note, Panel, Pill, Section, Segmented, StatCard, Table, Toolbar, ago, bytes, dur, ms, num, time, when,
+  Bars, Change, Drawer, Gauge, LineChart, Meter, Note, Panel, Pill, Section, Segmented, Stamp, StatCard, Table, Toolbar, ago, bytes, dur, ms, num, stamp, time, when,
 } from '../ayn'
 
 /*────────────────────────── shared ──*/
@@ -68,21 +68,32 @@ export function ServerLoad() {
       <Problems error={error} />
       {d && (
         <>
-          <Panel title="Right now" subtitle={`${n.machine ?? ''} · ${n.os ?? ''} · ${n.cores ?? '—'} cores · read ${ago(n.at)}`}>
-            <div className="grid gap-4 grid-cols-2 md:grid-cols-4">
-              <Gauge label="CPU (this API)" value={n.cpuPct} sub={`${n.threads ?? '—'} threads · ${n.threadPoolBusy ?? 0} busy workers`} />
-              <Gauge label="Memory (server)" value={n.memoryPct} sub={`${bytes(n.memoryUsedBytes)} of ${bytes(n.memoryTotalBytes)} · API ${n.processMb} MB`} warn={75} bad={90} />
-              <Gauge label="Disk used" value={n.diskFreePct == null ? null : 100 - n.diskFreePct} sub={`${bytes(n.diskFreeBytes)} free of ${bytes(n.diskTotalBytes)}`} warn={80} bad={92} />
-              <Gauge label="Database connections" value={n.dbConnections < 0 ? null : Math.min(100, n.dbConnections)} suffix="" sub="open on the database server (limit usually 100)" warn={60} bad={85} />
-            </div>
-          </Panel>
-
-          <div className="ayn-grid">
-            {[['Average CPU', 'cpuAvg', '%'], ['Peak CPU', 'cpuMax', '%'], ['Average memory', 'memoryAvg', '%'], ['Requests', 'requests', ''], ['Server errors', 'errors', '']].map(([label, key, unit]) => (
-              <StatCard key={key} label={`${label} · today`} value={s.today?.[key] == null ? '—' : `${num(s.today[key])}${unit}`}
-                        tone={key === 'errors' && s.today?.errors ? 'bad' : 'neutral'}
-                        sub={<span className="flex flex-col"><Change now={s.today?.[key] ?? 0} before={s.yesterday?.[key]} invert={key !== 'requests'} />
-                          <Change now={s.today?.[key] ?? 0} before={s.lastWeek?.[key]} label="vs last week" invert={key !== 'requests'} /></span>} />
+          <p className="text-[12px]" style={{ color: 'var(--text3)' }}>{n.machine ?? ''} · {n.os ?? ''} · {n.cores ?? '—'} cores · read {ago(n.at)}</p>
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            <LoadCard title="CPU" note="used by the API, share of all cores" gauge={<Gauge label="" value={n.cpuPct} size={150} />}
+              rows={[['Average today', pct(s.today?.cpuAvg)], ['Yesterday', pct(s.yesterday?.cpuAvg)], ['Same day last week', pct(s.lastWeek?.cpuAvg)], ['Peak today', pct(s.today?.cpuMax)], ['Threads / busy workers', `${n.threads ?? '—'} / ${n.threadPoolBusy ?? 0}`]]} />
+            <LoadCard title="Memory" note="whole server" gauge={<Gauge label="" value={n.memoryPct} size={150} warn={75} bad={90} />}
+              rows={[['In use', `${bytes(n.memoryUsedBytes)} of ${bytes(n.memoryTotalBytes)}`], ['The API itself', `${n.processMb ?? '—'} MB`], ['Average today', pct(s.today?.memoryAvg)], ['Yesterday', pct(s.yesterday?.memoryAvg)], ['Same day last week', pct(s.lastWeek?.memoryAvg)]]} />
+            <LoadCard title="Disk" note="the drive the API runs from" gauge={<Gauge label="" value={n.diskFreePct == null ? null : 100 - n.diskFreePct} size={150} warn={80} bad={92} />}
+              rows={[['Free', bytes(n.diskFreeBytes)], ['Size', bytes(n.diskTotalBytes)], ['Used', n.diskFreePct == null ? '—' : `${Math.round(100 - n.diskFreePct)}%`]]}
+              alert={n.diskFreePct != null && n.diskFreePct < 15 ? 'Less than 15% free — clear old backups or logs, or add space.' : null} />
+            <LoadCard title="Database connections" note="open on the database server (usual limit 100)" gauge={<Gauge label="" value={n.dbConnections < 0 ? null : Math.min(100, n.dbConnections)} suffix="" size={150} warn={60} bad={85} />}
+              rows={[['Open now', n.dbConnections < 0 ? 'unknown' : num(n.dbConnections)]]} />
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2">
+            {[['Requests', 'requests', false], ['Server errors', 'errors', true]].map(([label, key, invert]) => (
+              <div key={key} className="ayn-card p-4">
+                <Section title={`${label} · today`}>
+                  <div className="flex items-end gap-6">
+                    <p className="text-[26px] font-semibold tabular-nums" style={{ color: key === 'errors' && s.today?.errors ? 'var(--danger)' : 'var(--text)' }}>{num(s.today?.[key] ?? 0)}</p>
+                    <div className="text-[12px] space-y-0.5 pb-1.5">
+                      <p><Change now={s.today?.[key] ?? 0} before={s.yesterday?.[key]} invert={invert} /> <span style={{ color: 'var(--text3)' }}>({num(s.yesterday?.[key] ?? 0)})</span></p>
+                      <p><Change now={s.today?.[key] ?? 0} before={s.lastWeek?.[key]} invert={invert} label="vs last week" /> <span style={{ color: 'var(--text3)' }}>({num(s.lastWeek?.[key] ?? 0)})</span></p>
+                    </div>
+                    <div className="flex-1 min-w-[120px]"><Bars data={(d?.hourly?.today ?? []).map((h) => ({ label: h.hour, value: h[key] }))} color={key === 'errors' ? 'var(--danger)' : 'var(--cyan)'} height={40} /></div>
+                  </div>
+                </Section>
+              </div>
             ))}
           </div>
 
@@ -92,6 +103,23 @@ export function ServerLoad() {
           </Panel>
         </>
       )}
+    </div>
+  )
+}
+
+const pct = (v) => (v == null ? '—' : `${v}%`)
+
+function LoadCard({ title, note, gauge, rows, alert }) {
+  return (
+    <div className="ayn-card p-4 flex flex-col">
+      <Section title={title}><p className="text-[11.5px] -mt-1" style={{ color: 'var(--text3)' }}>{note}</p></Section>
+      <div className="flex justify-center py-2">{gauge}</div>
+      <dl className="text-[12px] space-y-1 mt-auto">
+        {rows.map(([k, v]) => (
+          <div key={k} className="flex items-baseline gap-2"><dt style={{ color: 'var(--text3)' }}>{k}</dt><span className="flex-1 border-b border-dotted" style={{ borderColor: 'var(--border2)' }} /><dd className="tabular-nums" style={{ color: 'var(--text)' }}>{v}</dd></div>
+        ))}
+      </dl>
+      {alert && <div className="mt-2"><Note tone="warn">{alert}</Note></div>}
     </div>
   )
 }
@@ -228,7 +256,7 @@ export function OrderSpeed({ clientId, embedded }) {
               columns={[
                 ...(clientId ? [] : [['Client', (o) => o.client]]),
                 ['Invoice', (o) => <span className="font-mono">{o.invoiceNo}</span>],
-                ['Placed', (o) => <span title={when(o.placedAt)}>{time(o.placedAt)}</span>],
+                ['Placed', (o) => <Stamp at={o.placedAt} />],
                 ['Gap', (o) => dur(o.secondsSincePrevious), { align: 'right' }],
                 ['Receipt', (o) => <span style={{ color: slow('toReceiptPrint', o.toReceiptPrint) }}>{o.receiptPrintedAt ? `+${dur(o.toReceiptPrint)}` : <Pill tone="warn">not printed</Pill>}</span>, { align: 'right' }],
                 ['Kitchen print', (o) => <span style={{ color: slow('toKitchenPrint', o.toKitchenPrint) }}>{o.kitchenPrintedAt ? `+${dur(o.toKitchenPrint)}` : '—'}</span>, { align: 'right' }],
@@ -256,7 +284,7 @@ function OrderTimeline({ o }) {
             <div className="text-center min-w-[110px]">
               <div className="mx-auto w-2.5 h-2.5 rounded-full" style={{ background: i === steps.length - 1 ? 'var(--success)' : 'var(--primary)' }} />
               <p className="text-[12px] font-medium mt-1" style={{ color: 'var(--text)' }}>{label}</p>
-              <p className="text-[11.5px] font-mono" style={{ color: 'var(--text3)' }}>{time(at)}</p>
+              <p className="text-[11.5px] font-mono" style={{ color: 'var(--text3)' }}>{stamp(at)}</p>
             </div>
             {i < steps.length - 1 && (
               <div className="pt-0.5 px-1 text-center">
@@ -738,6 +766,83 @@ export function TrendsPage() {
     <div className="space-y-4">
       <PageHeader icon={TrendingUp} title="Trends" description="Orders, takings, sign-ins, voids, failed requests and errors — today against yesterday and last week, then 30 days." />
       <TrendCards />
+    </div>
+  )
+}
+
+
+/** Client audit → Failures by client: choose a client, see everything that failed there in depth. */
+export function FailuresByClient() {
+  const trends = useData(() => observability.trends(null, 7), [])
+  const [pick, setPick] = useState(null)
+  const rows = trends.data?.perClient ?? []
+  useEffect(() => { if (!pick && rows.length) setPick([...rows].sort((a, b) => b.failuresToday - a.failuresToday)[0].id) }, [rows, pick])
+  return (
+    <div className="space-y-4">
+      <PageHeader icon={XCircle} title="Failures by client" description="Which API failed, which query ran, how long it took, why, how often, on which pages — per client." />
+      <div className="ayn-card p-2 flex flex-wrap gap-1.5">
+        {rows.map((c) => (
+          <button key={c.id} onClick={() => setPick(c.id)} className="h-8 px-3 rounded-lg text-[12.5px] inline-flex items-center gap-2 border"
+                  style={pick === c.id ? { background: 'var(--primary)', color: 'var(--primary-fg)', borderColor: 'var(--primary)' } : { borderColor: 'var(--border)', color: 'var(--text2)' }}>
+            {c.name}{c.failuresToday ? <Pill tone="bad">{c.failuresToday} today</Pill> : null}{c.voidsToday ? <Pill tone="warn">{c.voidsToday} voids</Pill> : null}
+          </button>
+        ))}
+        {rows.length === 0 && <p className="px-2 py-1.5 text-[12.5px]" style={{ color: 'var(--text3)' }}>{trends.busy ? 'Reading clients…' : 'No clients.'}</p>}
+      </div>
+      {pick && <ClientFailures clientId={pick} />}
+    </div>
+  )
+}
+
+/*══════════════════════════ Client → Transactions ══*/
+
+export function ClientTransactions({ rows = [], busy, onRefresh }) {
+  const [status, setStatus] = useState('')
+  const [q, setQ] = useState('')
+  const [shown, setShown] = useState(25)
+  const list = rows.filter((t) => (!status || t.status === status)
+    && (!q || `${t.invoiceNo} ${t.cashier} ${t.method} ${t.branchName} ${t.customer}`.toLowerCase().includes(q.toLowerCase())))
+  const net = rows.reduce((n, t) => n + (t.signedTotalH ?? 0), 0)
+  const vat = rows.filter((t) => t.status === 'completed').reduce((n, t) => n + t.vatH, 0)
+  const count = (s) => rows.filter((t) => t.status === s).length
+  return (
+    <div className="space-y-4">
+      <div className="ayn-grid">
+        <StatCard icon={Receipt} label="Transactions" value={num(rows.length)} sub="latest 240" onClick={() => setStatus('')} />
+        <StatCard icon={Wallet} label="Taken (net of refunds)" value={sar(net)} sub="the client's money, not Ayn revenue" />
+        <StatCard icon={FileCheck2} label="VAT" value={sar(vat)} sub="on completed sales" />
+        <StatCard icon={Ban} label="Voids" value={num(count('void'))} tone={count('void') ? 'warn' : 'ok'} onClick={() => setStatus('void')} />
+        <StatCard icon={RefreshCw} label="Refunds" value={num(count('refunded'))} tone={count('refunded') ? 'warn' : 'ok'} onClick={() => setStatus('refunded')} />
+      </div>
+      <Toolbar filters={<Segmented value={status} onChange={setStatus} options={[['', 'All'], ['completed', 'Completed'], ['void', 'Voided'], ['refunded', 'Refunded']]} />}
+               search={q} onSearch={setQ} placeholder="Find an invoice, cashier, method or branch" active={!!status} onClear={() => { setStatus(''); setQ('') }}
+               right={<Refresh busy={busy} onClick={onRefresh} />} />
+      <Panel pad={false} title="Transactions" subtitle="Newest first · click a row for its details">
+        <Table rows={list.slice(0, shown)} empty="No transactions match."
+          expand={(t) => (
+            <div className="grid gap-3 md:grid-cols-3">
+              <div className="ayn-card p-3"><Section title="Sale"><p className="text-[12.5px]">Invoice <b>{t.invoiceNo}</b> · {t.items} item(s) · {t.customer}<br /><Stamp at={t.at} /></p></Section></div>
+              <div className="ayn-card p-3"><Section title="Money"><p className="text-[12.5px]">Net {sar(t.netH)} · VAT {sar(t.vatH)}<br />Total <b>{sar(t.totalH)}</b> · paid by {t.method}</p></Section></div>
+              <div className="ayn-card p-3"><Section title="Where"><p className="text-[12.5px]">{t.branchName ?? '—'} · cashier {t.cashier ?? '—'}</p></Section></div>
+            </div>
+          )}
+          columns={[
+            ['Invoice', (t) => <span className="font-mono">{t.invoiceNo}</span>],
+            ['When', (t) => <Stamp at={t.at} />],
+            ['Cashier', (t) => t.cashier ?? '—'],
+            ['Branch', (t) => t.branchName ?? '—'],
+            ['Paid by', (t) => t.method],
+            ['Items', (t) => num(t.items), { align: 'right' }],
+            ['Total', (t) => <b>{sar(t.totalH)}</b>, { align: 'right' }],
+            ['Status', (t) => <Pill tone={t.status === 'completed' ? 'ok' : t.status === 'void' ? 'warn' : 'info'}>{t.status}</Pill>],
+          ]} />
+        {shown < list.length && (
+          <div className="px-4 py-2.5 border-t border-dotted flex justify-between text-[12px]" style={{ borderColor: 'var(--border2)', color: 'var(--text3)' }}>
+            <span>Showing {shown} of {list.length}</span>
+            <button onClick={() => setShown(shown + 25)} className="h-7 px-2.5 rounded-lg border" style={{ borderColor: 'var(--border)', color: 'var(--text)' }}>Show 25 more</button>
+          </div>
+        )}
+      </Panel>
     </div>
   )
 }

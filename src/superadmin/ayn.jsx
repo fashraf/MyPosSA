@@ -374,7 +374,7 @@ export function Segmented({ value, onChange, options }) {
 
 /*──────────────────────────────── detail drawer ──*/
 
-export function Drawer({ open, onClose, title, subtitle, children, actions }) {
+export function Drawer({ open, onClose, title, subtitle, children, actions, size = 80 }) {
   useEffect(() => {
     if (!open) return
     const k = (e) => e.key === 'Escape' && onClose()
@@ -386,7 +386,7 @@ export function Drawer({ open, onClose, title, subtitle, children, actions }) {
     <div className="fixed inset-0 z-[150] grid place-items-center p-3" onMouseDown={(e) => e.target === e.currentTarget && onClose()}
          style={{ background: 'rgba(16,16,18,.32)', backdropFilter: 'blur(2px)' }}>
       {/* 80% of the window on desktop, full screen on phones. */}
-      <section className="ayn-modal flex flex-col overflow-hidden rounded-2xl border" role="dialog" aria-modal="true"
+      <section className={`ayn-modal ${size === 65 ? 'ayn-modal-65' : ''} flex flex-col overflow-hidden rounded-2xl border`} role="dialog" aria-modal="true"
                style={{ background: 'var(--bg)', borderColor: 'var(--border)', boxShadow: 'var(--shadow-md)' }}>
         <header className="shrink-0 flex items-center gap-3 px-5 py-3 border-b border-dotted" style={{ background: 'var(--card)', borderColor: 'var(--border2)' }}>
           <div className="min-w-0">
@@ -421,7 +421,8 @@ export const ago = (at) => {
   if (s < 86400) return `${Math.floor(s / 3600)} h ago`
   return `${Math.floor(s / 86400)} d ago`
 }
-export const when = (at) => (at ? new Date(at).toLocaleString('en-GB', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : '—')
+/* Every date in Ayn: 28.11.2026 14:05:33 · 12 min ago. */
+export const when = (at) => (at ? `${stamp(at)} · ${ago(at)}` : '—')
 export const num = (v) => (v == null ? '—' : Number(v).toLocaleString('en-US'))
 
 /** A simple white table with a dotted header rule; columns: [label, render, {align, width}]. */
@@ -601,6 +602,17 @@ export const dur = (sec) => {
   if (s < 60) return `${s} s`
   if (s < 3600) return `${Math.floor(s / 60)} min${s % 60 ? ` ${s % 60} s` : ''}`
   return `${Math.floor(s / 3600)} h ${Math.floor((s % 3600) / 60)} min`
+}
+/** 28.11.2026 14:05:33 — the exact moment, day first. */
+export function stamp(at) {
+  if (!at) return '—'
+  const d = new Date(at); const p = (n) => String(n).padStart(2, '0')
+  return `${p(d.getDate())}.${p(d.getMonth() + 1)}.${d.getFullYear()} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`
+}
+/** The moment plus how long ago, e.g. "28.11.2026 14:05:33 · 12 min ago". */
+export function Stamp({ at }) {
+  if (!at) return <span>—</span>
+  return <span className="whitespace-nowrap"><span className="tabular-nums" style={{ color: 'var(--text)' }}>{stamp(at)}</span> <span style={{ color: 'var(--text3)' }}>· {ago(at)}</span></span>
 }
 export const time = (at) => (at ? new Date(at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : '—')
 

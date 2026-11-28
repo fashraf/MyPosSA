@@ -436,3 +436,7 @@ Object.assign(observability, {
   createAdmin: (body) => write('/api/superadmin/admins', body, () => ({ ok: true, temporaryPassword: 'demo' })),
   setAdminStatus: (id, active, reason) => write(`/api/superadmin/admins/${id}/status`, { active, reason }, () => ({ ok: true })),
 })
+
+Object.assign(observability, {
+  pulse: (clientId) => call(`/api/superadmin/pulse${clientId ? `?clientId=${clientId}` : ''}`, () => ({ at: new Date().toISOString(), load: { cpuPct: 0, memoryPct: 0, diskUsedPct: 0 }, ordersToday: 0, salesTodayH: 0, usersSignedInToday: 0, failedSignInsToday: 0, openSessions: 0, critical: [], clients: [] })),
+})
