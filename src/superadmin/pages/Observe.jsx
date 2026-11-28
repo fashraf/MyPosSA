@@ -9,7 +9,7 @@ import { observability } from '../services'
 import { useToast } from '../toast'
 import { sar } from '../lib'
 import {
-  Bars, Drawer, Meter, Note, Panel, Pill, Segmented, Spark, StatCard, Table, Toolbar, ago, bytes, ms, num, when,
+  Bars, Drawer, Meter, Note, Panel, Pill, Segmented, Spark, Stamp, StatCard, Table, Toolbar, ago, bytes, ms, num, when,
 } from '../ayn'
 
 /** Loads once, again on refresh, and every `every` ms when set. */
@@ -214,18 +214,63 @@ function HealthDrawer({ open, onClose, d }) {
 
 function LoginsTable({ clientId }) {
   const [days, setDays] = useState(7)
-  const { data, error } = useData(() => observability.logins(days, clientId), [days, clientId])
+  const [tab, setTab] = useState('all')
+  const [q, setQ] = useState('')
+  const { data, error, busy, reload } = useData(() => observability.logins(days, clientId), [days, clientId])
+  const all = (data?.items ?? []).filter((r) => !q || `${r.user} ${r.login} ${r.client} ${r.ip} ${r.device}`.toLowerCase().includes(q.toLowerCase()))
+  const group = (key) => Object.values(all.reduce((acc, r) => {
+    const k = key(r)
+    acc[k] = acc[k] ?? { id: k, key: k, user: r.user, login: r.login, client: r.client, device: r.device, ok: 0, failed: 0, last: null, ips: new Set() }
+    if (r.ok) acc[k].ok += 1; else acc[k].failed += 1
+    if (!acc[k].last || new Date(r.at) > new Date(acc[k].last)) acc[k].last = r.at
+    if (r.ip) acc[k].ips.add(r.ip)
+    return acc
+  }, {})).sort((x, y) => (y.ok + y.failed) - (x.ok + x.failed))
+  const who = (r) => (
+    <span className="inline-flex flex-col">
+      <span className="font-medium" style={{ color: r.known === false && r.user === 'Name not recorded' ? 'var(--text3)' : 'var(--text)' }}>{r.user}</span>
+      {r.login && r.login !== r.user && <span className="text-[11px]" style={{ color: 'var(--text3)' }}>{r.login}</span>}
+    </span>
+  )
+  const okCount = all.filter((r) => r.ok).length
+  const TABS = [['all', `All (${all.length})`], ['ok', `Signed in (${okCount})`], ['failed', `Failed (${all.length - okCount})`], ['people', 'By person'], ['devices', 'By device']]
   return (
-    <Panel title="Sign-ins" right={<Segmented value={days} onChange={setDays} options={[[1, '24 h'], [7, '7 d'], [30, '30 d']]} />} pad={false}>
+    <Panel title="Sign-ins" pad={false} right={<><Segmented value={days} onChange={setDays} options={[[1, '24 h'], [7, '7 d'], [30, '30 d']]} /><Refresh busy={busy} onClick={reload} /></>}>
+      <div className="px-4 pt-3 flex flex-wrap items-center gap-2">
+        <div className="flex gap-1 border-b border-dotted w-full" style={{ borderColor: 'var(--border2)' }}>
+          {TABS.map(([k, label]) => (
+            <button key={k} onClick={() => setTab(k)} className="px-3 py-2 text-[12.5px] -mb-px border-b-2"
+                    style={{ borderColor: tab === k ? 'var(--primary)' : 'transparent', color: tab === k ? 'var(--text)' : 'var(--text3)', fontWeight: tab === k ? 600 : 400 }}>{label}</button>
+          ))}
+        </div>
+        <label className="flex items-center gap-2 h-8 px-2.5 rounded-lg border w-full sm:w-72 my-1" style={{ borderColor: 'var(--border)' }}>
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Find a person, login, address or device" className="w-full bg-transparent outline-none text-[12.5px]" />
+        </label>
+      </div>
       <Failed error={error} unreachable={data?.unreachable} />
-      <Table rows={data?.items?.slice(0, 200)} empty="No sign-ins in this period." columns={[
-        ['When', (r) => <span title={when(r.at)}>{ago(r.at)}</span>],
-        ['User', (r) => <span style={{ color: 'var(--text)' }}>{r.user}</span>],
-        ...(clientId ? [] : [['Client', (r) => r.client]]),
-        ['Device', (r) => r.device ?? '—'],
-        ['From', (r) => r.ip ?? '—', { mono: true }],
-        ['Result', (r) => r.ok ? <Pill tone="ok">Signed in</Pill> : <Pill tone="bad" title={r.reason ?? undefined}>Failed</Pill>],
-      ]} />
+      {(tab === 'all' || tab === 'ok' || tab === 'failed') && (
+        <Table rows={all.filter((r) => tab === 'all' || (tab === 'ok' ? r.ok : !r.ok)).slice(0, 300).map((r, i) => ({ ...r, id: i }))} empty="No sign-ins in this period." columns={[
+          ['When', (r) => <Stamp at={r.at} />],
+          ['Who', who],
+          ...(clientId ? [] : [['Client', (r) => r.client]]),
+          ['Device', (r) => r.device ?? '—'],
+          ['From', (r) => r.ip ?? '—', { mono: true }],
+          ['Result', (r) => r.ok ? <Pill tone="ok">Signed in</Pill> : <Pill tone="bad" title={r.reason ?? 'Wrong code or password'}>Failed</Pill>],
+        ]} />
+      )}
+      {tab === 'people' && (
+        <Table rows={group((r) => `${r.client}|${r.login ?? r.user}`)} empty="Nobody signed in." columns={[
+          ['Who', who], ...(clientId ? [] : [['Client', (r) => r.client]]),
+          ['Signed in', (r) => num(r.ok), { align: 'right' }], ['Failed', (r) => (r.failed ? <Pill tone={r.failed > 5 ? 'bad' : 'warn'}>{r.failed}</Pill> : '0'), { align: 'right' }],
+          ['Addresses', (r) => r.ips.size, { align: 'right' }], ['Last time', (r) => <Stamp at={r.last} />],
+        ]} />
+      )}
+      {tab === 'devices' && (
+        <Table rows={group((r) => r.device ?? 'Unknown')} empty="No sign-ins." columns={[
+          ['Device', (r) => <span className="font-medium" style={{ color: 'var(--text)' }}>{r.device ?? 'Unknown'}</span>],
+          ['Signed in', (r) => num(r.ok), { align: 'right' }], ['Failed', (r) => num(r.failed), { align: 'right' }], ['Last time', (r) => <Stamp at={r.last} />],
+        ]} />
+      )}
     </Panel>
   )
 }
@@ -477,6 +522,7 @@ export function RecentActivity({ clientId, embedded = false }) {
 export function ClientActivityAnalytics() {
   const [days, setDays] = useState(30)
   const [open, setOpen] = useState(null)
+  const [win, setWin] = useState(null)
   const { data: d, error, busy, reload } = useData(() => observability.activityAnalytics(days), [days])
   const t = d?.totals
   return (
@@ -487,11 +533,11 @@ export function ClientActivityAnalytics() {
       {d && (
         <>
           <div className="ayn-grid">
-            <StatCard icon={LogIn} label="Sign-ins" value={num(t.logins)} chart={<Spark data={d.daily.map((x) => x.logins)} />} sub={`${t.failedLogins} failed`} />
-            <StatCard icon={Users2} label="People active" value={num(t.activeUsers)} chart={<Spark data={d.daily.map((x) => x.activeUsers)} color="var(--purple)" />} sub="signed in at least once" />
-            <StatCard icon={Globe} label="Clients active" value={`${t.activeClients} / ${t.clients}`} tone={t.activeClients < t.clients ? 'warn' : 'ok'} sub={t.clients - t.activeClients ? `${t.clients - t.activeClients} quiet` : 'all active'} />
-            <StatCard icon={Activity} label="Sales" value={num(t.sales)} chart={<Bars data={d.daily.map((x) => ({ label: x.label, value: x.sales }))} color="var(--success)" />} sub="completed" />
-            <StatCard icon={Zap} label="Takings" value={sar(t.salesH)} chart={<Spark data={d.daily.map((x) => x.salesH)} color="var(--cyan)" />} sub="all clients" />
+            <StatCard icon={LogIn} label="Sign-ins" value={num(t.logins)} chart={<Spark data={d.daily.map((x) => x.logins)} />} sub={`${t.failedLogins} failed`} onClick={() => setWin('signins')} />
+            <StatCard icon={Users2} label="People active" value={num(t.activeUsers)} chart={<Spark data={d.daily.map((x) => x.activeUsers)} color="var(--purple)" />} sub="signed in at least once" onClick={() => setWin('people')} />
+            <StatCard icon={Globe} label="Clients active" value={`${t.activeClients} / ${t.clients}`} tone={t.activeClients < t.clients ? 'warn' : 'ok'} sub={t.clients - t.activeClients ? `${t.clients - t.activeClients} quiet` : 'all active'} onClick={() => setWin('clients')} />
+            <StatCard icon={Activity} label="Sales" value={num(t.sales)} chart={<Bars data={d.daily.map((x) => ({ label: x.label, value: x.sales }))} color="var(--success)" />} sub="completed" onClick={() => setWin('clients')} />
+            <StatCard icon={Zap} label="Takings" value={sar(t.salesH)} chart={<Spark data={d.daily.map((x) => x.salesH)} color="var(--cyan)" />} sub="all clients" onClick={() => setWin('days')} />
           </div>
           <div className="grid gap-3 lg:grid-cols-2">
             <Panel title="Sign-ins per day" subtitle="Successful (dark) and failed (red)">
@@ -536,7 +582,8 @@ export function ClientActivityAnalytics() {
               </div>
             </Panel>
           </div>
-          <Drawer open={!!open} onClose={() => setOpen(null)} title={open?.name} subtitle="Sign-ins and activity">
+          {win && <ActivityWindow d={d} days={days} start={win} onClose={() => setWin(null)} onClient={(c) => { setWin(null); setOpen(c) }} />}
+          <Drawer open={!!open} onClose={() => setOpen(null)} size={65} title={open?.name} subtitle="Sign-ins and activity">
             {open && <><LoginsTable clientId={open.id} /><RecentActivity clientId={open.id} embedded /></>}
           </Drawer>
         </>
@@ -546,3 +593,64 @@ export function ClientActivityAnalytics() {
 }
 
 export { LoginsTable }
+
+
+/** The detail behind the activity cards: a 65% window with tabs and its own filters. */
+function ActivityWindow({ d, days, start, onClose, onClient }) {
+  const [tab, setTab] = useState(start)
+  const [q, setQ] = useState('')
+  const [only, setOnly] = useState('')
+  const match = (text) => !q || text.toLowerCase().includes(q.toLowerCase())
+  const TABS = [['signins', 'Sign-ins'], ['people', 'People'], ['clients', 'Clients'], ['days', 'Day by day'], ['hours', 'Busiest hours'], ['activity', 'What they did']]
+  return (
+    <Drawer open onClose={onClose} size={65} title="Client activity" subtitle={`Last ${days} days`}>
+      <div className="flex flex-wrap gap-1 border-b border-dotted" style={{ borderColor: 'var(--border2)' }}>
+        {TABS.map(([k, label]) => (
+          <button key={k} onClick={() => { setTab(k); setQ(''); setOnly('') }} className="px-3 py-2 text-[12.5px] -mb-px border-b-2"
+                  style={{ borderColor: tab === k ? 'var(--primary)' : 'transparent', color: tab === k ? 'var(--text)' : 'var(--text3)', fontWeight: tab === k ? 600 : 400 }}>{label}</button>
+        ))}
+      </div>
+      {tab === 'signins' && <LoginsTable />}
+      {tab === 'activity' && <RecentActivity embedded />}
+      {(tab === 'people' || tab === 'clients') && (
+        <Toolbar search={q} onSearch={setQ} placeholder={tab === 'people' ? 'Find a person or client' : 'Find a client'}
+                 filters={tab === 'clients' ? <Segmented value={only} onChange={setOnly} options={[['', 'All'], ['active', 'Active'], ['quiet', 'Quiet'], ['failing', 'Failed sign-ins']]} /> : null}
+                 active={!!only} onClear={() => { setQ(''); setOnly('') }} />
+      )}
+      {tab === 'people' && (
+        <Panel title="Most active people" pad={false}>
+          <Table rows={d.topUsers.filter((u) => match(`${u.user} ${u.client}`)).map((u, i) => ({ ...u, id: i }))} empty="No activity." columns={[
+            ['Person', (u) => <span className="font-medium" style={{ color: 'var(--text)' }}>{u.user}</span>], ['Client', (u) => u.client],
+            ['Mostly', (u) => u.topModule ?? '—'], ['Actions', (u) => num(u.actions), { align: 'right' }],
+          ]} />
+        </Panel>
+      )}
+      {tab === 'clients' && (
+        <Panel title="Clients" subtitle="Click a client for its sign-ins and activity" pad={false}>
+          <Table rows={d.perClient.filter((c) => match(c.name) && (!only || (only === 'active' ? c.logins || c.sales : only === 'quiet' ? !c.logins && !c.sales : c.failedLogins > 0)))}
+                 onRow={onClient} empty="No clients match." columns={[
+            ['Client', (r) => <span className="font-medium" style={{ color: 'var(--text)' }}>{r.name}</span>],
+            ['Sign-ins', (r) => num(r.logins), { align: 'right' }], ['Failed', (r) => (r.failedLogins ? <Pill tone="warn">{r.failedLogins}</Pill> : '0'), { align: 'right' }],
+            ['People', (r) => num(r.users), { align: 'right' }], ['Sales', (r) => num(r.sales), { align: 'right' }], ['Takings', (r) => sar(r.salesH), { align: 'right' }],
+            ['Voids', (r) => num(r.voids), { align: 'right' }], ['Last sale', (r) => <Stamp at={r.lastSaleAt} />],
+          ]} />
+        </Panel>
+      )}
+      {tab === 'days' && (
+        <Panel title="Day by day" pad={false}>
+          <Table rows={[...d.daily].reverse().map((x) => ({ ...x, id: x.date }))} columns={[
+            ['Day', (x) => x.date.split('-').reverse().join('.')], ['Sign-ins', (x) => num(x.logins), { align: 'right' }], ['Failed', (x) => num(x.failedLogins), { align: 'right' }],
+            ['People', (x) => num(x.activeUsers), { align: 'right' }], ['Sales', (x) => num(x.sales), { align: 'right' }], ['Takings', (x) => sar(x.salesH), { align: 'right' }],
+          ]} />
+        </Panel>
+      )}
+      {tab === 'hours' && (
+        <Panel title="Busiest hours (Saudi time)" subtitle="Sales (green) and sign-ins (dark) by hour of day">
+          <Bars data={d.hoursOfDay.map((x) => ({ label: x.hour, value: x.sales }))} color="var(--success)" height={110} label={(x) => `${x.label}: ${x.value} sales`} />
+          <div className="mt-2"><Bars data={d.hoursOfDay.map((x) => ({ label: x.hour, value: x.logins }))} height={60} label={(x) => `${x.label}: ${x.value} sign-ins`} /></div>
+          <div className="flex justify-between text-[11px] mt-1" style={{ color: 'var(--text3)' }}><span>00:00</span><span>06:00</span><span>12:00</span><span>18:00</span><span>23:00</span></div>
+        </Panel>
+      )}
+    </Drawer>
+  )
+}

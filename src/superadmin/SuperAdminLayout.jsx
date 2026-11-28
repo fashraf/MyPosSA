@@ -13,6 +13,7 @@ import NotificationBell from './components/Notifications'
 import MissedActivity from './components/MissedActivity'
 import { PendingKey, ShortcutHelp, useShortcuts } from './components/Keyboard'
 import { AynMark, AynWord, BlockUI, Confirm, TooltipLayer, installErrorReporting, reportView } from './ayn'
+import { PulseOrb, SearchWindow, useStaySignedIn } from './quick'
 
 /*
   The navigation, and the permission each entry needs.
@@ -59,17 +60,24 @@ const NAV = [
     ],
   },
   {
-    label: 'Audit', perm: 'audit', icon: ScrollText,
+    /* Watching the clients: their APIs, queries, failures and screens (not Ayn's own). */
+    label: 'Client audit', perm: 'audit', icon: ScrollText,
     children: [
-      { to: '/superadmin/audit/activity', icon: History, label: 'Recent activity' },
-      { to: '/superadmin/audit', end: true, icon: ScrollText, label: 'Admin actions' },
       { to: '/superadmin/audit/api', icon: Timer, label: 'API performance' },
       { to: '/superadmin/audit/sql', icon: Database, label: 'SQL performance' },
+      { to: '/superadmin/audit/failures', icon: Bug, label: 'Failures by client' },
+      { to: '/superadmin/audit/activity', icon: History, label: 'Recent activity' },
       { to: '/superadmin/audit/frontend', icon: MonitorSmartphone, label: 'Front-end audit' },
     ],
   },
   { to: '/superadmin/maintenance', icon: Wrench, label: 'Master data', perm: 'clients' },
-  { to: '/superadmin/settings', icon: Settings, label: 'Administrators', perm: 'settings' },
+  {
+    label: 'Administrators', perm: 'settings', icon: Settings,
+    children: [
+      { to: '/superadmin/settings', end: true, icon: Users2, label: 'Accounts' },
+      { to: '/superadmin/audit/admin', icon: ScrollText, label: 'Ayn actions' },
+    ],
+  },
 ]
 
 /* The order results appear in, coarsest first — a client is a bigger answer
@@ -95,7 +103,9 @@ const CRUMBS = {
   '/superadmin/subscriptions/expiry': ['Subscriptions', 'Expiry'],
   '/superadmin/audit/clients': ['Audit', 'Client activity'],
   '/superadmin/audit/activity': ['Audit', 'Recent activity'],
-  '/superadmin/audit/api': ['Audit', 'API performance'],
+  '/superadmin/audit/api': ['Client audit', 'API performance'],
+  '/superadmin/audit/failures': ['Client audit', 'Failures by client'],
+  '/superadmin/audit/admin': ['Administrators', 'Ayn actions'],
   '/superadmin/audit/sql': ['Audit', 'SQL performance'],
   '/superadmin/audit/frontend': ['Audit', 'Front-end audit'],
   '/superadmin/analytics/activity': ['Analytics', 'Client activity'],
@@ -139,6 +149,14 @@ export default function SuperAdminLayout() {
 
   /* Front-end audit: which screens were opened; and every script error goes to the Errors page. */
   useEffect(() => { installErrorReporting() }, [])
+  useStaySignedIn()
+  /* Ctrl+F (or Ctrl+K) opens the search window instead of the browser's find. */
+  const [searching, setSearching] = useState(false)
+  useEffect(() => {
+    const k = (e) => { if ((e.ctrlKey || e.metaKey) && (e.key === 'f' || e.key === 'k')) { e.preventDefault(); setSearching(true) } }
+    window.addEventListener('keydown', k)
+    return () => window.removeEventListener('keydown', k)
+  }, [])
   useEffect(() => { reportView(`#${loc.pathname}`, (CRUMBS[loc.pathname] ?? ['Client']).join(' › ')) }, [loc.pathname])
 
   const trail = useMemo(() => {
@@ -172,7 +190,7 @@ export default function SuperAdminLayout() {
         <TopBar
           searchRef={searchBox}
           onBurger={() => { setOpen((o) => !o); setDrawer((d) => !d) }}
-          theme={theme} toggleTheme={toggleTheme} signOut={signOut} admin={admin}
+          theme={theme} toggleTheme={toggleTheme} signOut={signOut} admin={admin} onSearch={() => setSearching(true)}
         />
 
         <main className="flex-1 overflow-y-auto">
@@ -194,6 +212,8 @@ export default function SuperAdminLayout() {
       <MissedActivity />
       <BlockUI />
       <TooltipLayer />
+      {!DEMO_ON && <PulseOrb />}
+      <SearchWindow open={searching} onClose={() => setSearching(false)} />
     </div>
   )
 }
@@ -432,7 +452,7 @@ function QuickLinks() {
   )
 }
 
-function TopBar({ onBurger, theme, toggleTheme, signOut, admin, searchRef }) {
+function TopBar({ onBurger, theme, toggleTheme, signOut, admin, searchRef, onSearch }) {
   const navigate = useNavigate()
   const [leaving, setLeaving] = useState(false)
   const [alerts, setAlerts] = useState([])
@@ -501,11 +521,12 @@ function TopBar({ onBurger, theme, toggleTheme, signOut, admin, searchRef }) {
       </button>
 
       <div className="relative flex-1 max-w-xl" ref={box}>
-        <div className="flex items-center gap-2 px-3 rounded-lg border"
-             style={{ background: 'var(--bg2)', borderColor: 'var(--border)' }}>
+        {/* Hovering or clicking the box opens the full search window (Ctrl+F does too). */}
+        <div className="flex items-center gap-2 px-3 rounded-lg border cursor-text" onMouseEnter={onSearch} onClick={onSearch}
+             title="Search (Ctrl+F)" style={{ background: 'var(--bg2)', borderColor: 'var(--border)' }}>
           <Search className="w-4 h-4 shrink-0" style={{ color: 'var(--text3)' }} />
-          <input value={q} onChange={(e) => setQ(e.target.value)}
-                 placeholder="Search clients, invoice no., users, errors, versions, health…"
+          <input value={q} onChange={(e) => setQ(e.target.value)} readOnly onFocus={onSearch}
+                 placeholder="Search clients, invoice no., users, errors, versions, health…  (Ctrl+F)"
                  className="w-full py-2 bg-transparent outline-none text-[12.5px]"
                  style={{ color: 'var(--text)' }} />
           {q ? (

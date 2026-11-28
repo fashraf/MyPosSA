@@ -68,6 +68,11 @@ export const api = {
     }
     return request('POST', '/api/sa/auth/login', { identifier: mobile, password, otp: otp || undefined })
   },
+  /* Ayn renews its sign-in every 10 minutes while open (tokens last 30). */
+  async renew() {
+    if (DEMO_ON) return null
+    return request('POST', '/api/sa/auth/renew', {})
+  },
   async dashboard() {
     if (DEMO_ON) { await wait(); return demo.dashboard() }
     return request('GET', '/api/sa/overview')

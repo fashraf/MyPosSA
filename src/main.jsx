@@ -130,7 +130,9 @@ const router = createHashRouter([
       { path: 'zatca/logs', element: P(Zatca.Logs) },
 
       { path: 'support', element: <Navigate to="/superadmin/errors" replace /> },
-      { path: 'audit', element: P(Business.Audit) },
+      { path: 'audit', element: <Navigate to="/superadmin/audit/api" replace /> },
+      { path: 'audit/admin', element: P(Business.Audit) },
+      { path: 'audit/failures', element: P(OP('FailuresByClient')) },
       { path: 'audit/clients', element: P(SaClientAudit) },
       { path: 'audit/activity', element: P(O('RecentActivity')) },
       { path: 'audit/api', element: P(O('ApiPerformance')) },

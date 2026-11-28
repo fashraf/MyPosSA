@@ -10,7 +10,7 @@ import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YA
 import { deviceService, tenantService, expiryService } from '../services'
 import { Consequences, Note, Pill } from '../ayn'
 import { LoginsTable, RecentActivity } from './Observe'
-import { ClientFailures, OrderSpeed, Sessions } from './Ops'
+import { ClientFailures, ClientTransactions, OrderSpeed, Sessions } from './Ops'
 import { observability } from '../services'
 import { useToast } from '../toast'
 import { Drawer as Window } from '../ayn'
@@ -448,67 +448,7 @@ export default function ClientDetail() {
               </Async>
             )}
 
-            {tab === 'Transactions' && (
-              <Async loading={sales.loading} error={sales.error} onRetry={sales.retry}
-                     empty={(sales.data ?? []).length === 0}
-                     emptyProps={{ title: 'No transactions', body: 'Nothing has gone through their tills yet.' }}>
-                <>
-                  <div className="px-4 py-3 flex flex-wrap items-center gap-x-6 gap-y-2"
-                       style={{ background: 'var(--bg2)', borderBottom: '1px solid var(--border)' }}>
-                    <p className="text-[12.5px]" style={{ color: 'var(--text3)' }}>
-                      Their POS takings — the client's money, not platform revenue.
-                    </p>
-
-                    {(() => {
-                      const rows = sales.data ?? []
-                      /* Refunds subtract and voids count as nothing, so the
-                         total is what was actually taken. */
-                      const net = rows.reduce((n, t) => n + t.signedTotalH, 0)
-                      const vat = rows.filter((t) => t.status === 'completed')
-                                      .reduce((n, t) => n + t.vatH, 0)
-                      const refunds = rows.filter((t) => t.status === 'refunded').length
-
-                      return (
-                        <>
-                          <Fact k="Transactions" v={num(rows.length)} />
-                          <Fact k="Net taken" v={sar(net)} />
-                          <Fact k="VAT" v={sar(vat)} />
-                          <Fact k="Refunds" v={num(refunds)}
-                                tone={refunds ? 'var(--warning)' : undefined} />
-                        </>
-                      )
-                    })()}
-                  </div>
-
-                  <DataTable rows={sales.data ?? []} pageSize={25}
-                    initialSort={{ key: 'at', dir: 'desc' }}
-                    searchKeys={['invoiceNo', 'branchName', 'deviceId', 'cashier', 'method', 'customer']}
-                    filters={[{ key: 'branchName', label: 'Branch' }, { key: 'method', label: 'Payment method' },
-                              { key: 'status', label: 'Status' }, { key: 'cashier', label: 'Cashier' }]}
-                    columns={[
-                      { key: 'invoiceNo', label: 'Invoice' },
-                      { key: 'at', label: 'When', render: (t) => when(t.at) },
-                      { key: 'branchName', label: 'Branch', dim: true },
-                      { key: 'deviceId', label: 'Till', dim: true,
-                        render: (t) => t.deviceId.split('-').slice(-2).join('-') },
-                      { key: 'cashier', label: 'Cashier', dim: true },
-                      { key: 'items', label: 'Items', align: 'right', dim: true },
-                      { key: 'method', label: 'Method', dim: true },
-                      { key: 'netH', label: 'Net', align: 'right', render: (t) => sar(t.netH) },
-                      { key: 'vatH', label: 'VAT', align: 'right', dim: true, render: (t) => sar(t.vatH) },
-                      { key: 'totalH', label: 'Total', align: 'right', render: (t) => (
-                        <span style={{ color: t.status === 'refunded' ? 'var(--danger)'
-                                            : t.status === 'void' ? 'var(--text3)' : 'var(--text)' }}>
-                          {t.status === 'refunded' ? `-${sar(t.totalH)}` : sar(t.totalH)}
-                        </span>) },
-                      { key: 'status', label: 'Status', render: (t) => (
-                        <StatusBadge label={t.status}
-                          status={t.status === 'completed' ? 'healthy'
-                                : t.status === 'refunded' ? 'attention' : 'inactive'} />) },
-                    ]} />
-                </>
-              </Async>
-            )}
+            {tab === 'Transactions' && <div className="p-4"><ClientTransactions rows={sales.data ?? []} busy={sales.loading} onRefresh={sales.retry} /></div>}
 
             {tab === 'Subscription' && (
               <Async loading={sub.loading} error={sub.error} onRetry={sub.retry}>
