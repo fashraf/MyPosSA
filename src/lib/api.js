@@ -63,6 +63,15 @@ export async function request(method, path, body, retried = false) {
     if (await renewOnce()) return request(method, path, body, true)
   }
   if (res.status === 401 && !path.includes('/auth/login')) {
+    /* Before signing out, ask the server whether this sign-in is really over: one endpoint refusing is not enough. */
+    if (!path.includes('/auth/') && token && token !== 'demo') {
+      const still = await fetch('/api/sa/me', { headers: { Authorization: `Bearer ${token}` } }).then((r) => r.ok).catch(() => false)
+      if (still) {
+        reportError(`Refused (401) but still signed in: ${method} ${path}`, { source: 'network', method, status: 401 })
+        throw new ApiError(401, 'This was refused. You are still signed in — try again, or tell support if it repeats.')
+      }
+    }
+    reportError(`Signed out after ${method} ${path} was refused (401)`, { source: 'network', method, status: 401 })
     setToken(null)
     window.dispatchEvent(new Event('possa:signed-out'))
   }

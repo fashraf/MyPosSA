@@ -149,103 +149,102 @@ export function PulseOrb() {
 /*────────────────────────── search window: Ctrl+F, or hover the search box ──*/
 
 const GROUP_ICON = { Clients: Building2, Orders: ShoppingBag, Users: Users2, Errors: Bug, Versions: Database, 'Health check': HeartPulse, Screens: FileText }
+const CATS = [['All', null], ['Clients', ['Clients']], ['Orders', ['Orders']], ['Users', ['Users']], ['Errors', ['Errors']], ['Database', ['Versions']], ['Health', ['Health check']], ['Screens', ['Screens']]]
+const EXAMPLES = [['a client name', 'najd'], ['an invoice number', '90003'], ['a person', 'khalid'], ['database versions', 'version'], ['health', 'health'], ['errors', 'error']]
 
+/** Search: opens on click or Ctrl+F. Suggestions appear as you type, grouped by category; arrows and Enter to open. */
 export function SearchWindow({ open, onClose }) {
   const navigate = useNavigate()
   const [q, setQ] = useState('')
   const [groups, setGroups] = useState([])
   const [busy, setBusy] = useState(false)
-  const [start, setStart] = useState(null)
+  const [cat, setCat] = useState('All')
+  const [sel, setSel] = useState(0)
   const box = useRef(null)
-  useEffect(() => { if (open) { setTimeout(() => box.current?.focus(), 30); if (!start) loadStart() } }, [open]) // eslint-disable-line react-hooks/exhaustive-deps
-  const loadStart = () => Promise.all([observability.pulse().catch(() => null), observability.find('version').catch(() => ({ groups: [] })), observability.errors({ resolved: false }).catch(() => ({ items: [] }))])
-    .then(([pulse, versions, errors]) => setStart({ pulse, versions: versions.groups[0]?.items ?? [], errors: errors.items.slice(0, 5) }))
+  useEffect(() => { if (open) { setTimeout(() => box.current?.focus(), 30) } else { setQ(''); setGroups([]); setCat('All') } }, [open])
   useEffect(() => {
     if (q.trim().length < 2) { setGroups([]); return }
     setBusy(true)
-    const t = setTimeout(() => observability.find(q.trim()).then((d) => setGroups(d.groups)).catch(() => setGroups([])).finally(() => setBusy(false)), 220)
+    const t = setTimeout(() => observability.find(q.trim()).then((d) => { setGroups(d.groups ?? []); setSel(0) }).catch(() => setGroups([])).finally(() => setBusy(false)), 200)
     return () => clearTimeout(t)
   }, [q])
-  const [cat, setCat] = useState('All')
+  const want = CATS.find(([c]) => c === cat)?.[1]
+  const items = groups.filter((g) => !want || want.includes(g.group)).flatMap((g) => g.items.map((r) => ({ ...r, group: g.group })))
+  const count = (c) => { const w = CATS.find(([x]) => x === c)?.[1]; return groups.filter((g) => !w || w.includes(g.group)).reduce((n, g) => n + g.items.length, 0) }
   const go = (to) => { onClose(); navigate(to) }
-  const CATS = ['All', 'Clients', 'Orders', 'Users', 'Errors', 'Database', 'Health', 'Screens']
-  const inCat = (g) => cat === 'All' || g.group === cat || (cat === 'Database' && g.group === 'Versions') || (cat === 'Health' && g.group === 'Health check')
-  const shown = groups.filter(inCat)
-  const count = (c) => groups.filter((g) => c === 'All' || g.group === c || (c === 'Database' && g.group === 'Versions') || (c === 'Health' && g.group === 'Health check')).reduce((n, g) => n + g.items.length, 0)
-  const first = shown[0]?.items?.[0]
+  const key = (e) => {
+    if (e.key === 'ArrowDown') { e.preventDefault(); setSel((i) => Math.min(items.length - 1, i + 1)) }
+    if (e.key === 'ArrowUp') { e.preventDefault(); setSel((i) => Math.max(0, i - 1)) }
+    if (e.key === 'Enter' && items[sel]) go(items[sel].to)
+  }
+  /* Highlight the typed letters inside a suggestion. */
+  const mark = (text) => {
+    const n = q.trim(); const i = n ? text.toLowerCase().indexOf(n.toLowerCase()) : -1
+    if (i < 0) return text
+    return <>{text.slice(0, i)}<b style={{ color: 'var(--text)' }}>{text.slice(i, i + n.length)}</b>{text.slice(i + n.length)}</>
+  }
+  let lastGroup = null
   return (
-    <Drawer open={open} onClose={onClose} size={65} title="Search Ayn" subtitle="Clients, orders, users, errors, databases, health and screens">
-      <label className="ayn-card flex items-center gap-2.5 px-4 h-12">
-        <Search className="w-4 h-4 shrink-0" style={{ color: 'var(--text3)' }} />
-        <input ref={box} value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && first) go(first.to) }}
-               placeholder="Try a client name, an invoice number (e.g. 90003), a person, “error”, “version”, “health”…"
-               className="w-full bg-transparent outline-none text-[14px]" style={{ color: 'var(--text)' }} />
-        {busy && <Loader2 className="w-4 h-4 animate-spin" style={{ color: 'var(--text3)' }} />}
-        {q && <button onClick={() => setQ('')} aria-label="Clear"><X className="w-4 h-4" style={{ color: 'var(--text3)' }} /></button>}
-      </label>
+    <Drawer open={open} onClose={onClose} size={65} title="Search" subtitle="Clients, orders, users, errors, databases, health and screens">
+      <div className="max-w-3xl mx-auto w-full space-y-3">
+        <label className="ayn-card flex items-center gap-2.5 px-4 h-12" style={{ borderRadius: 14 }}>
+          <Search className="w-4 h-4 shrink-0" style={{ color: 'var(--text3)' }} />
+          <input ref={box} value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={key} placeholder="Start typing…"
+                 className="w-full bg-transparent outline-none text-[14px]" style={{ color: 'var(--text)' }} />
+          {busy && <Loader2 className="w-4 h-4 animate-spin" style={{ color: 'var(--text3)' }} />}
+          {q && <button onClick={() => setQ('')} aria-label="Clear"><X className="w-4 h-4" style={{ color: 'var(--text3)' }} /></button>}
+        </label>
 
-      {/* Categories: narrow the results to one kind. */}
-      <div className="flex flex-wrap gap-1.5">
-        {CATS.map((c) => {
-          const n = q.trim().length >= 2 ? count(c) : null
-          return (
-            <button key={c} onClick={() => setCat(c)} className="h-8 px-3 rounded-full border text-[12px] inline-flex items-center gap-1.5"
-                    style={cat === c ? { background: 'var(--primary)', color: 'var(--primary-fg)', borderColor: 'var(--primary)' } : { borderColor: 'var(--border)', borderStyle: 'dashed', color: 'var(--text2)', background: 'var(--card)' }}>
-              {c}{n != null && <span className="tabular-nums opacity-70">{n}</span>}
-            </button>
-          )
-        })}
-      </div>
-      {q.trim().length >= 2 ? (
-        shown.length === 0 && !busy ? <p className="text-[12.5px] px-1" style={{ color: 'var(--text3)' }}>Nothing {cat === 'All' ? '' : `in ${cat} `}matches “{q}”. Try fewer letters, an invoice number, or a word like “version” or “health”.</p> : (
-          <div className="grid gap-3 lg:grid-cols-2">
-            {shown.map((g) => {
-              const Icon = GROUP_ICON[g.group] ?? Search
+        <div className="flex flex-wrap gap-1.5">
+          {CATS.map(([c]) => {
+            const n = q.trim().length >= 2 ? count(c) : null
+            return (
+              <button key={c} onClick={() => { setCat(c); setSel(0); box.current?.focus() }} className="h-7 px-3 rounded-full border text-[12px] inline-flex items-center gap-1.5"
+                      style={cat === c ? { background: 'var(--primary)', color: 'var(--primary-fg)', borderColor: 'var(--primary)' } : { borderColor: 'var(--border2)', borderStyle: 'dashed', color: 'var(--text2)', background: 'var(--card)' }}>
+                {c}{n ? <span className="tabular-nums opacity-70">{n}</span> : null}
+              </button>
+            )
+          })}
+        </div>
+
+        {q.trim().length < 2 ? (
+          <div className="ayn-card p-4 border-dashed" style={{ borderRadius: 14 }}>
+            <p className="text-[12px] mb-2" style={{ color: 'var(--text3)' }}>Try</p>
+            <div className="flex flex-wrap gap-2">
+              {EXAMPLES.map(([label, word]) => (
+                <button key={word} onClick={() => setQ(word)} className="h-8 px-3 rounded-lg border text-[12.5px]" style={{ borderColor: 'var(--border)', color: 'var(--text2)' }}>
+                  {label} <span className="font-mono ms-1" style={{ color: 'var(--text3)' }}>{word}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        ) : items.length === 0 ? (
+          !busy && <p className="text-[12.5px] px-1" style={{ color: 'var(--text3)' }}>No suggestions{cat === 'All' ? '' : ` in ${cat}`} for “{q}”.</p>
+        ) : (
+          <div className="ayn-card overflow-hidden" style={{ borderRadius: 14 }} role="listbox">
+            {items.map((r, i) => {
+              const Icon = GROUP_ICON[r.group] ?? Search
+              const header = r.group !== lastGroup
+              lastGroup = r.group
               return (
-                <Panel key={g.group} title={<span className="inline-flex items-center gap-1.5"><Icon className="w-3.5 h-3.5" />{g.group}</span>} subtitle={`${g.items.length} found`} pad={false}>
-                  {g.items.map((r, i) => (
-                    <button key={i} onClick={() => go(r.to)} className="w-full text-start px-4 py-2.5 border-b border-dotted last:border-0 hover:bg-black/[.02]" style={{ borderColor: 'var(--border)' }}>
-                      <span className="block text-[12.5px] font-medium" style={{ color: 'var(--text)' }}>{r.title}</span>
-                      <span className="block text-[12px]" style={{ color: 'var(--text3)' }}>{r.subtitle}</span>
-                    </button>
-                  ))}
-                </Panel>
+                <div key={`${r.group}-${i}`}>
+                  {header && <p className="px-4 pt-2.5 pb-1 text-[10.5px] font-semibold uppercase tracking-widest border-t border-dotted first:border-0" style={{ color: 'var(--text3)', borderColor: 'var(--border2)' }}>{r.group === 'Versions' ? 'Database' : r.group === 'Health check' ? 'Health' : r.group}</p>}
+                  <button onMouseEnter={() => setSel(i)} onClick={() => go(r.to)} role="option" aria-selected={sel === i}
+                          className="w-full text-start px-4 py-2 flex items-center gap-3" style={{ background: sel === i ? 'var(--bg2)' : 'transparent' }}>
+                    <span className="w-7 h-7 rounded-lg grid place-items-center shrink-0" style={{ background: 'var(--bg3)', color: 'var(--text2)' }}><Icon className="w-3.5 h-3.5" /></span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-[13px] truncate" style={{ color: 'var(--text2)' }}>{mark(r.title)}</span>
+                      <span className="block text-[11.5px] truncate" style={{ color: 'var(--text3)' }}>{r.subtitle}</span>
+                    </span>
+                    {sel === i && <span className="text-[11px] shrink-0" style={{ color: 'var(--text3)' }}>Enter ↵</span>}
+                  </button>
+                </div>
               )
             })}
           </div>
-        )
-      ) : (
-        <div className="grid gap-3 lg:grid-cols-3">
-          <Panel title="Health check" subtitle="Right now">
-            {start?.pulse ? (
-              <div className="space-y-2 text-[12.5px]">
-                <div className="grid grid-cols-3 gap-1"><Gauge size={92} label="CPU" value={start.pulse.load.cpuPct} /><Gauge size={92} label="Memory" value={start.pulse.load.memoryPct} /><Gauge size={92} label="Disk" value={start.pulse.load.diskUsedPct} warn={80} bad={92} /></div>
-                <p>{num(start.pulse.ordersToday)} orders and {num(start.pulse.usersSignedInToday)} people signed in today.</p>
-                {start.pulse.critical.length ? <p style={{ color: 'var(--danger)' }}>{start.pulse.critical.length} critical: {start.pulse.critical[0].text}</p> : <p style={{ color: 'var(--success)' }}>No critical failures.</p>}
-                <button onClick={() => go('/superadmin/platform/health')} className="text-[12px] underline">Open system health</button>
-              </div>
-            ) : <p className="text-[12.5px]" style={{ color: 'var(--text3)' }}>Reading…</p>}
-          </Panel>
-          <Panel title="Version on each client" pad={false}>
-            {(start?.versions ?? []).map((v, i) => (
-              <button key={i} onClick={() => go(v.to)} className="w-full text-start px-4 py-2 border-b border-dotted last:border-0" style={{ borderColor: 'var(--border)' }}>
-                <span className="block text-[12.5px]" style={{ color: 'var(--text)' }}>{v.title}</span>
-                <span className="block text-[11.5px]" style={{ color: v.subtitle.startsWith('Up') ? 'var(--success)' : 'var(--warning)' }}>{v.subtitle}</span>
-              </button>
-            ))}
-          </Panel>
-          <Panel title="Open errors" pad={false}>
-            {(start?.errors ?? []).length === 0 && <p className="px-4 py-3 text-[12.5px]" style={{ color: 'var(--success)' }}>No open errors.</p>}
-            {(start?.errors ?? []).map((e) => (
-              <button key={e.id} onClick={() => go('/superadmin/errors')} className="w-full text-start px-4 py-2 border-b border-dotted last:border-0" style={{ borderColor: 'var(--border)' }}>
-                <span className="block text-[12.5px] line-clamp-1" style={{ color: 'var(--text)' }}>{e.message}</span>
-                <span className="block text-[11.5px]" style={{ color: 'var(--text3)' }}>{e.client} · {e.occurrences}× · {ago(e.lastAt)}</span>
-              </button>
-            ))}
-          </Panel>
-          <div className="lg:col-span-3"><Section title="Tips"><p className="text-[12px]" style={{ color: 'var(--text3)' }}>Choose a category to narrow the results. Words that help: an invoice number, “version” (database version on each client), “health”, “error”. Enter opens the first result; Ctrl+F opens this window; Esc closes it.</p></Section></div>
-        </div>
-      )}
+        )}
+        <p className="text-[11px] text-center" style={{ color: 'var(--text3)' }}>↑ ↓ to move · Enter to open · Esc to close · Ctrl+F from anywhere</p>
+      </div>
     </Drawer>
   )
 }
