@@ -1,6 +1,5 @@
 import { RefreshCw } from 'lucide-react'
 import { useMemo, useState } from 'react'
-import Copyable from '../components/Copyable'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import {
   Ban, Building2, CalendarClock, CheckCircle2, Plus, SlidersHorizontal, Sparkles,
@@ -142,13 +141,10 @@ export default function Clients() {
               onRowClick={(r) => navigate(`/superadmin/clients/${r.id}`)}
               initialSort={{ key: 'daysToRenewal', dir: 'asc' }}
               searchKeys={['name', 'id', 'businessType', 'region', 'plan', 'pocName', 'pocMobile']}
-              filters={[{ key: 'name', label: 'Client name' }, { key: 'id', label: 'Client ID' },
-                        { key: 'branches', label: 'Min branches', type: 'min' },
-                        { key: 'devices', label: 'Min devices', type: 'min' }]}
               columns={[
                 { key: 'name', label: 'Client', render: (c) => (
-                  <ClientBadge id={c.id} name={c.name} nameAr={c.nameAr}
-                    sub={<span className="text-[length:calc(11.5px*var(--fz))]" style={{ color: 'var(--text3)' }}><Copyable value={c.id} /> · {c.businessType}</span>} />) },
+                  <ClientBadge id={c.id} name={c.name} nameAr={c.nameAr} />) },
+                { key: 'businessType', label: 'Type', dim: true, render: (c) => c.businessType ?? c.industry ?? '—' },
                 { key: 'today', label: 'Today', sortable: false, render: (c) => <TodayIcons t={c.today} /> },
                 { key: 'plan', label: 'Plan', render: (c) => (
                   <span className="inline-flex items-center gap-1.5">

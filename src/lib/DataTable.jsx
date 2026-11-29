@@ -63,7 +63,8 @@ export default function DataTable({
   return (
     <div>
       {/* Filters, search, detailed search and page size on ONE line (scrolls sideways on narrow screens). */}
-      <div className="px-3 py-2 flex items-center gap-2 overflow-x-auto"
+      {/* Wraps instead of scrolling sideways: a scrolling row clips the dropdown menus and hides them behind each other. */}
+      <div className="px-3 py-2 flex flex-wrap items-center gap-2 relative z-20"
            style={{ borderBottom: '1px dotted var(--border2)' }}>
         {toolbar}
         <div className="flex items-center gap-2 px-3 h-8 rounded-lg border flex-1 min-w-[200px]"
