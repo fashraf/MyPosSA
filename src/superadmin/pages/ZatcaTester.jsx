@@ -172,7 +172,7 @@ export function ZatcaTester() {
           <nav className="rounded-xl border overflow-hidden self-start" style={CARD}>
             {groups.map((g) => (
               <div key={g}>
-                <p className="px-3 py-2 text-[12.5px] font-bold uppercase tracking-widest"
+                <p className="px-3 py-2 text-[length:calc(12.5px*var(--fz))] font-bold uppercase tracking-widest"
                    style={{ color: 'var(--text3)', background: 'var(--bg2)',
                             borderBottom: '1px solid var(--border)' }}>{g}</p>
                 {Object.entries(TEMPLATES).filter(([, t]) => t.group === g).map(([k, t]) => (
@@ -181,11 +181,11 @@ export function ZatcaTester() {
                           style={{ borderBottom: '1px solid var(--border)',
                                    background: key === k ? 'var(--primary-light)' : undefined,
                                    color: key === k ? 'var(--primary)' : 'var(--text2)' }}>
-                    <span className="font-mono text-[11px] shrink-0 w-10"
+                    <span className="font-mono text-[length:calc(11px*var(--fz))] shrink-0 w-10"
                           style={{ color: key === k ? 'var(--primary)' : 'var(--text3)' }}>
                       {t.method}
                     </span>
-                    <span className="text-[12.5px] truncate">{t.label}</span>
+                    <span className="text-[length:calc(12.5px*var(--fz))] truncate">{t.label}</span>
                   </button>
                 ))}
               </div>
@@ -199,7 +199,7 @@ export function ZatcaTester() {
                      skeleton={<Skeleton rows={3} />}>
                 <div className="grid gap-2" style={{ gridTemplateColumns: '1fr 1fr' }}>
                   <label className="block">
-                    <span className="text-[12.5px]" style={{ color: 'var(--text3)' }}>Terminal</span>
+                    <span className="text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--text3)' }}>Terminal</span>
                     <div className="mt-1">
                       <SearchSelect value={device?.id} onChange={setDeviceId} clearable={false}
                                     options={all.map((d) => ({
@@ -209,7 +209,7 @@ export function ZatcaTester() {
                   </label>
                   {key === 'sample' && (
                     <label className="block">
-                      <span className="text-[12.5px]" style={{ color: 'var(--text3)' }}>Sample</span>
+                      <span className="text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--text3)' }}>Sample</span>
                       <div className="mt-1">
                         <SearchSelect value={sampleId} onChange={setSampleId} clearable={false}
                                       options={['simplified-invoice', 'simplified-credit-note',
@@ -221,27 +221,27 @@ export function ZatcaTester() {
                 </div>
               </Async>
 
-              <div className="rounded-lg border px-3 py-2 font-mono text-[12.5px] break-all"
+              <div className="rounded-lg border px-3 py-2 font-mono text-[length:calc(12.5px*var(--fz))] break-all"
                    style={{ background: 'var(--bg2)', borderColor: 'var(--border)' }}>
                 <span className="font-bold" style={{ color: 'var(--primary)' }}>{tpl.method}</span>{' '}
                 <span style={{ color: 'var(--text2)' }}>{path}</span>
               </div>
 
-              <p className="text-[12.5px]" style={{ color: 'var(--text3)' }}>{tpl.note}</p>
+              <p className="text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--text3)' }}>{tpl.note}</p>
 
               <div>
-                <p className="text-[12.5px] font-bold uppercase tracking-widest mb-1"
+                <p className="text-[length:calc(12.5px*var(--fz))] font-bold uppercase tracking-widest mb-1"
                    style={{ color: 'var(--text3)' }}>Headers</p>
                 <dl className="rounded-lg border px-3 py-2"
                     style={{ background: 'var(--bg2)', borderColor: 'var(--border)' }}>
                   {Object.entries(headers).map(([k, v]) => (
-                    <div key={k} className="flex gap-2 text-[11.5px] font-mono">
+                    <div key={k} className="flex gap-2 text-[length:calc(11.5px*var(--fz))] font-mono">
                       <dt style={{ color: 'var(--text3)' }}>{k}:</dt>
                       <dd className="min-w-0 break-all" style={{ color: 'var(--text2)' }}>{v}</dd>
                     </div>
                   ))}
                 </dl>
-                <p className="text-[12.5px] mt-1" style={{ color: 'var(--text3)' }}>
+                <p className="text-[length:calc(12.5px*var(--fz))] mt-1" style={{ color: 'var(--text3)' }}>
                   The device token is never sent to the browser. Central performs the call as the
                   terminal and returns what the terminal would have received.
                 </p>
@@ -249,11 +249,11 @@ export function ZatcaTester() {
 
               {tpl.body && (
                 <div>
-                  <p className="text-[12.5px] font-bold uppercase tracking-widest mb-1"
+                  <p className="text-[length:calc(12.5px*var(--fz))] font-bold uppercase tracking-widest mb-1"
                      style={{ color: 'var(--text3)' }}>Body</p>
                   <textarea value={body} onChange={(e) => setBody(e.target.value)} rows={10}
                             spellCheck={false}
-                            className="w-full px-3 py-2 rounded-lg border text-[11.5px] font-mono outline-none resize-y"
+                            className="w-full px-3 py-2 rounded-lg border text-[length:calc(11.5px*var(--fz))] font-mono outline-none resize-y"
                             style={{ background: 'var(--bg2)', borderColor: 'var(--border)',
                                      color: 'var(--text2)' }} />
                 </div>
@@ -267,7 +267,7 @@ export function ZatcaTester() {
                        style={{ background: 'var(--danger-light)', borderColor: 'var(--danger)' }}>
                   <input type="checkbox" checked={armed} onChange={(e) => setArmed(e.target.checked)}
                          className="mt-0.5" />
-                  <span className="text-[12.5px]" style={{ color: 'var(--text)' }}>
+                  <span className="text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--text)' }}>
                     <strong>This terminal is on the production gateway.</strong> Tick to arm the
                     request. A reported document cannot be withdrawn.
                   </span>
@@ -284,7 +284,7 @@ export function ZatcaTester() {
                   )}
                 </div>
                 <button onClick={send} disabled={sending || !device || (production && !armed)}
-                        className="px-4 py-2 rounded-lg text-[12.5px] font-medium inline-flex items-center gap-2 disabled:opacity-50"
+                        className="px-4 py-2 rounded-lg text-[length:calc(12.5px*var(--fz))] font-medium inline-flex items-center gap-2 disabled:opacity-50"
                         style={{ background: production ? 'var(--danger)' : 'var(--primary)',
                                  color: '#fff' }}>
                   <Send className="w-4 h-4" />
@@ -298,14 +298,14 @@ export function ZatcaTester() {
 
             {/* ── what the spec says can come back ── */}
             <div className="rounded-xl border p-4" style={CARD}>
-              <p className="text-[12.5px] font-bold uppercase tracking-widest mb-1.5"
+              <p className="text-[length:calc(12.5px*var(--fz))] font-bold uppercase tracking-widest mb-1.5"
                  style={{ color: 'var(--text3)' }}>Documented outcomes</p>
               <ul className="space-y-1">
                 {tpl.refusals.map((r) => {
                   const code = r.slice(0, 3)
                   const ok = code.startsWith('2')
                   return (
-                    <li key={r} className="flex gap-2 text-[12.5px]" style={{ color: 'var(--text2)' }}>
+                    <li key={r} className="flex gap-2 text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--text2)' }}>
                       <span className="font-mono font-bold shrink-0 w-8"
                             style={{ color: ok ? 'var(--success)' : 'var(--warning)' }}>{code}</span>
                       <span>{r.slice(4)}</span>
@@ -313,9 +313,9 @@ export function ZatcaTester() {
                   )
                 })}
               </ul>
-              <p className="text-[12.5px] mt-2" style={{ color: 'var(--text3)' }}>
+              <p className="text-[length:calc(12.5px*var(--fz))] mt-2" style={{ color: 'var(--text3)' }}>
                 Errors use the Problem shape:{' '}
-                <span className="font-mono text-[11.5px]">
+                <span className="font-mono text-[length:calc(11.5px*var(--fz))]">
                   {'{ ok: false, error, message, retryAfterSeconds? }'}
                 </span>. It is a closed schema — an unexpected field means a version mismatch.
               </p>
@@ -338,17 +338,17 @@ function Response({ result, onCopy }) {
     <div className="rounded-xl border overflow-hidden" style={CARD}>
       <header className="px-4 py-2.5 flex flex-wrap items-center gap-3"
               style={{ borderBottom: '1px solid var(--border)' }}>
-        <span className="font-mono font-bold text-[15px]" style={{ color: tone }}>
+        <span className="font-mono font-bold text-[length:calc(15px*var(--fz))]" style={{ color: tone }}>
           {result.status || 'ERR'}
         </span>
-        <span className="text-[12.5px]" style={{ color: 'var(--text2)' }}>
+        <span className="text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--text2)' }}>
           {result.statusText ?? result.error}
         </span>
-        <span className="text-[12.5px] font-mono ms-auto" style={{ color: 'var(--text3)' }}>
+        <span className="text-[length:calc(12.5px*var(--fz))] font-mono ms-auto" style={{ color: 'var(--text3)' }}>
           {result.ms} ms
         </span>
         {result.simulated && (
-          <span className="px-1.5 py-0.5 rounded text-[11.5px]"
+          <span className="px-1.5 py-0.5 rounded text-[length:calc(11.5px*var(--fz))]"
                 style={{ background: 'var(--warning-light)', color: 'var(--warning)' }}>
             simulated — not a ZATCA answer
           </span>
@@ -357,13 +357,13 @@ function Response({ result, onCopy }) {
       </header>
 
       {result.correlationId && (
-        <p className="px-4 py-1.5 text-[12.5px] font-mono"
+        <p className="px-4 py-1.5 text-[length:calc(12.5px*var(--fz))] font-mono"
            style={{ color: 'var(--text3)', borderBottom: '1px solid var(--border)' }}>
           correlation {result.correlationId}
         </p>
       )}
 
-      <pre className="p-4 overflow-auto text-[11.5px] font-mono"
+      <pre className="p-4 overflow-auto text-[length:calc(11.5px*var(--fz))] font-mono"
            style={{ maxHeight: '38vh', color: 'var(--text2)' }}>{text}</pre>
     </div>
   )
@@ -371,7 +371,7 @@ function Response({ result, onCopy }) {
 
 const Ghost = ({ onClick, icon: Icon, children }) => (
   <button onClick={onClick}
-          className="px-2.5 py-1.5 rounded-lg text-[12.5px] inline-flex items-center gap-1.5"
+          className="px-2.5 py-1.5 rounded-lg text-[length:calc(12.5px*var(--fz))] inline-flex items-center gap-1.5"
           style={{ color: 'var(--text2)' }}>
     <Icon className="w-3.5 h-3.5" />{children}
   </button>

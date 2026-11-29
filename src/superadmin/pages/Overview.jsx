@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { AlertTriangle, CheckCircle2, Clock, Gauge as GaugeIcon, LogIn, ShoppingBag, Users2 } from 'lucide-react'
 import { clientService, observability } from '../services'
 import { PageHeader } from '../components'
@@ -13,6 +13,7 @@ import { Refresh, TrendCards, useData } from './Ops'
  * who needs attention and what clients just did. The client filter narrows every panel to one client.
  */
 export default function Overview() {
+  const navigate = useNavigate()
   const [clientId, setClientId] = useState(null)
   const [clients, setClients] = useState([])
   useEffect(() => { clientService.list().then(setClients).catch(() => setClients([])) }, [])
@@ -38,21 +39,21 @@ export default function Overview() {
 
       <div className="grid gap-3 xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
         <Panel title="Server load" subtitle={d ? `Read ${ago(d.at)} · ${d.load.requestsLastMinute ?? 0} requests in the last minute` : 'Reading…'}
-               right={<Link to="/superadmin/platform/usage" className="text-[12px] hover:underline" style={{ color: 'var(--text2)' }}>Usage →</Link>}>
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
+               right={<Link to="/superadmin/platform/usage" className="text-[length:calc(12px*var(--fz))] hover:underline" style={{ color: 'var(--text2)' }}>Usage →</Link>}>
+          <Link to="/superadmin/platform/usage" title="Open usage and server load" className="grid grid-cols-2 md:grid-cols-4 gap-2 rounded-xl hover:bg-black/[.02]">
             <Gauge label="CPU" value={d?.load.cpuPct} />
             <Gauge label="Memory" value={d?.load.memoryPct} warn={75} bad={90} />
             <Gauge label="Disk used" value={d?.load.diskUsedPct} warn={80} bad={92} />
             <Gauge label="DB connections" value={d?.load.dbConnections == null || d.load.dbConnections < 0 ? null : Math.min(100, d.load.dbConnections)} suffix="" warn={60} bad={85} />
-          </div>
+          </Link>
         </Panel>
 
         <div className="grid gap-3 sm:grid-cols-2">
-          <StatCard icon={ShoppingBag} label="Last order" value={d?.lastOrder ? sar(d.lastOrder.totalH) : '—'}
+          <StatCard icon={ShoppingBag} label="Last order" to="/superadmin/orders/speed" value={d?.lastOrder ? sar(d.lastOrder.totalH) : '—'}
                     sub={d?.lastOrder ? <span className="flex flex-col"><span style={{ color: 'var(--text2)' }}>{d.lastOrder.client} · invoice {d.lastOrder.invoiceNo}</span><Stamp at={d.lastOrder.at} /></span> : 'No orders yet'} />
-          <StatCard icon={LogIn} label="Last sign-in" value={d?.lastLogin?.user ?? '—'}
+          <StatCard icon={LogIn} label="Last sign-in" to="/superadmin/platform/users" value={d?.lastLogin?.user ?? '—'}
                     sub={d?.lastLogin ? <span className="flex flex-col"><span style={{ color: 'var(--text2)' }}>{d.lastLogin.client}</span><Stamp at={d.lastLogin.at} /></span> : 'Nobody today'} />
-          <StatCard icon={Users2} label="Today" value={`${num(d?.ordersToday ?? 0)} orders`} sub={`${sar(d?.salesTodayH ?? 0)} · ${num(d?.usersSignedInToday ?? 0)} people signed in`} />
+          <StatCard icon={Users2} label="Today" to="/superadmin/calendar" value={`${num(d?.ordersToday ?? 0)} orders`} sub={`${sar(d?.salesTodayH ?? 0)} · ${num(d?.usersSignedInToday ?? 0)} people signed in`} />
           <StatCard icon={d?.critical?.length ? AlertTriangle : CheckCircle2} label="Critical" value={num(d?.critical?.length ?? 0)}
                     tone={d?.critical?.length ? 'bad' : 'ok'} alert={d?.critical?.length ? d.critical.map((c) => c.text).join('\n') : null}
                     sub={d?.critical?.length ? d.critical[0].text : 'No database or API failures'} />
@@ -63,8 +64,8 @@ export default function Overview() {
 
       <div className="grid gap-3 xl:grid-cols-2">
         <Panel title="Clients needing attention" subtitle="Each with the reason" pad={false}
-               right={<Link to="/superadmin/clients" className="text-[12px] hover:underline" style={{ color: 'var(--text2)' }}>All clients →</Link>}>
-          <Table rows={(attention.data ?? []).filter((c) => !clientId || c.id === clientId)} empty="No client needs attention."
+               right={<Link to="/superadmin/clients" className="text-[length:calc(12px*var(--fz))] hover:underline" style={{ color: 'var(--text2)' }}>All clients →</Link>}>
+          <Table rows={(attention.data ?? []).filter((c) => !clientId || c.id === clientId)} empty="No client needs attention." onRow={(c) => navigate(`/superadmin/clients/${c.id}`)}
             columns={[
               ['Client', (c) => <Link to={`/superadmin/clients/${c.id}`} className="font-medium hover:underline" style={{ color: 'var(--text)' }}>{c.name}</Link>],
               ['Why', (c) => <span title={c.otherIssues?.join('\n') || undefined}>{c.issue}{c.otherIssues?.length ? ` (+${c.otherIssues.length})` : ''}</span>],
@@ -72,7 +73,7 @@ export default function Overview() {
             ]} />
         </Panel>
         <Panel title="Recent activity" subtitle="The last 10 things clients did" pad={false}
-               right={<Link to="/superadmin/audit/activity" className="text-[12px] hover:underline" style={{ color: 'var(--text2)' }}>All →</Link>}>
+               right={<Link to="/superadmin/audit/activity" className="text-[length:calc(12px*var(--fz))] hover:underline" style={{ color: 'var(--text2)' }}>All →</Link>}>
           <Table rows={(activity.data?.items ?? []).slice(0, 10).map((a, i) => ({ ...a, id: i }))} empty="No activity yet."
             columns={[
               ['When', (a) => <span title={a.at}>{ago(a.at)}</span>],
@@ -83,7 +84,7 @@ export default function Overview() {
             ]} />
         </Panel>
       </div>
-      {d?.openSessions != null && <p className="text-[11.5px] flex items-center gap-1.5" style={{ color: 'var(--text3)' }}><Clock className="w-3.5 h-3.5" /> {d.openSessions} session(s) open right now · <Link to="/superadmin/sessions" className="underline">Sessions</Link></p>}
+      {d?.openSessions != null && <p className="text-[length:calc(11.5px*var(--fz))] flex items-center gap-1.5" style={{ color: 'var(--text3)' }}><Clock className="w-3.5 h-3.5" /> {d.openSessions} session(s) open right now · <Link to="/superadmin/sessions" className="underline">Sessions</Link></p>}
     </div>
   )
 }

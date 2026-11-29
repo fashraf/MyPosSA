@@ -47,12 +47,12 @@ export default function SearchSelect({
   return (
     <div className="relative" ref={box}>
       {label && (
-        <span className="text-[12.5px] font-bold uppercase tracking-widest block mb-1"
+        <span className="text-[length:calc(12.5px*var(--fz))] font-bold uppercase tracking-widest block mb-1"
               style={{ color: 'var(--text3)' }}>{label}</span>
       )}
 
       <button type="button" onClick={() => setOpen(!open)}
-              className="w-full flex items-center gap-2 px-3 py-2 rounded-lg border text-[12.5px]"
+              className="w-full flex items-center gap-2 px-3 py-2 rounded-lg border text-[length:calc(12.5px*var(--fz))]"
               style={{ background: 'var(--bg2)', borderColor: open ? 'var(--primary)' : 'var(--border)',
                        color: selected ? 'var(--text)' : 'var(--text3)' }}>
         {Icon && <Icon className="w-4 h-4 shrink-0" style={{ color: 'var(--text3)' }} />}
@@ -78,7 +78,7 @@ export default function SearchSelect({
             <Search className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--text3)' }} />
             <input ref={input} value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={key}
                    placeholder="Type to filter"
-                   className="w-full bg-transparent outline-none text-[12.5px]"
+                   className="w-full bg-transparent outline-none text-[length:calc(12.5px*var(--fz))]"
                    style={{ color: 'var(--text)' }} />
           </div>
 
@@ -92,21 +92,21 @@ export default function SearchSelect({
                   {o.value === value && <Check className="w-3.5 h-3.5" style={{ color: 'var(--primary)' }} />}
                 </span>
                 <span className="min-w-0">
-                  <span className="block text-[12.5px] truncate" style={{ color: 'var(--text)' }}>{o.label}</span>
+                  <span className="block text-[length:calc(12.5px*var(--fz))] truncate" style={{ color: 'var(--text)' }}>{o.label}</span>
                   {o.sub && (
-                    <span className="block text-[12.5px] truncate" style={{ color: 'var(--text3)' }}>{o.sub}</span>
+                    <span className="block text-[length:calc(12.5px*var(--fz))] truncate" style={{ color: 'var(--text3)' }}>{o.sub}</span>
                   )}
                 </span>
               </button>
             ))}
 
             {shown.length === 0 && (
-              <p className="px-3 py-3 text-[12.5px]" style={{ color: 'var(--text3)' }}>{emptyLabel}</p>
+              <p className="px-3 py-3 text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--text3)' }}>{emptyLabel}</p>
             )}
           </div>
 
           {options.length > 12 && (
-            <p className="px-3 py-1.5 text-[12.5px]"
+            <p className="px-3 py-1.5 text-[length:calc(12.5px*var(--fz))]"
                style={{ borderTop: '1px solid var(--border)', color: 'var(--text3)' }}>
               {shown.length} of {options.length}
             </p>

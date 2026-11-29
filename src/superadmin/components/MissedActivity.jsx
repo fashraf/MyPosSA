@@ -72,7 +72,7 @@ export default function MissedActivity() {
           </span>
 
           <div className="flex-1 min-w-0">
-            <p className="text-[12.5px] font-medium" style={{ color: 'var(--text)' }}>
+            <p className="text-[length:calc(12.5px*var(--fz))] font-medium" style={{ color: 'var(--text)' }}>
               You have {items.total} update{items.total === 1 ? '' : 's'} since your last login
             </p>
 
@@ -80,7 +80,7 @@ export default function MissedActivity() {
               {items.lines.map(([label, to]) => (
                 <li key={label}>
                   <button onClick={() => navigate(to)}
-                          className="text-[12.5px] hover:underline text-start"
+                          className="text-[length:calc(12.5px*var(--fz))] hover:underline text-start"
                           style={{ color: 'var(--text2)' }}>
                     — {label}
                   </button>
@@ -91,7 +91,7 @@ export default function MissedActivity() {
 
           <div className="flex items-center gap-1.5 shrink-0">
             <button onClick={() => navigate(items.lines[0][1])}
-                    className="px-3 py-1.5 rounded-xl border text-[12.5px] font-medium inline-flex items-center gap-1"
+                    className="px-3 py-1.5 rounded-xl border text-[length:calc(12.5px*var(--fz))] font-medium inline-flex items-center gap-1"
                     style={{ background: 'var(--primary)', borderColor: 'var(--primary)', color: 'var(--primary-fg)' }}>
               View <ArrowRight className="w-3.5 h-3.5" />
             </button>

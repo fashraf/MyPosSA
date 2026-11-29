@@ -72,14 +72,14 @@ export default function DateRange({ value, from, to, onChange, label = 'Period' 
     <div className="relative" ref={box}>
       <button onClick={() => setOpen(!open)}
               title={`${resolved.from} to ${resolved.to}`}
-              className="flex items-center gap-2 px-3 py-2 rounded-xl border text-[12.5px]"
+              className="flex items-center gap-2 px-3 py-2 rounded-xl border text-[length:calc(12.5px*var(--fz))]"
               style={{ background: 'var(--bg2)', color: 'var(--text)',
                        borderColor: open ? 'var(--primary)' : 'var(--border)' }}>
         <CalendarDays className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--text3)' }} />
         <span className="text-start">
           <span className="block">{label ? `${label}: ` : ''}{current.label}</span>
           {value !== 'today' && value !== 'yesterday' && (
-            <span className="block text-[12.5px]" style={{ color: 'var(--text3)' }}>
+            <span className="block text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--text3)' }}>
               {resolved.from} → {resolved.to}
             </span>
           )}
@@ -93,39 +93,39 @@ export default function DateRange({ value, from, to, onChange, label = 'Period' 
                       boxShadow: 'var(--shadow-md)', width: 250 }}>
           {PRESETS.filter((p) => p.key !== 'custom').map((p) => (
             <button key={p.key} onClick={() => pick(p.key)}
-                    className="w-full px-3.5 py-2 text-start flex items-center justify-between gap-2 text-[12.5px]"
+                    className="w-full px-3.5 py-2 text-start flex items-center justify-between gap-2 text-[length:calc(12.5px*var(--fz))]"
                     style={{ background: p.key === value ? 'var(--primary-light)' : 'transparent',
                              color: p.key === value ? 'var(--primary)' : 'var(--text)' }}>
               {p.label}
-              <span className="font-mono text-[12.5px]" style={{ color: 'var(--text3)' }}>
+              <span className="font-mono text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--text3)' }}>
                 {p.from() === p.to() ? p.from().slice(5) : `${p.from().slice(5)}→${p.to().slice(5)}`}
               </span>
             </button>
           ))}
 
           <div className="px-3.5 py-3 space-y-2" style={{ borderTop: '1px solid var(--border)' }}>
-            <p className="text-[12.5px] font-bold uppercase tracking-widest"
+            <p className="text-[length:calc(12.5px*var(--fz))] font-bold uppercase tracking-widest"
                style={{ color: 'var(--text3)' }}>Custom range</p>
 
             <div className="flex items-center gap-2">
               <input type="date" value={draftFrom} onChange={(e) => setDraftFrom(e.target.value)}
-                     className="flex-1 px-2 py-1.5 rounded-lg border text-[12.5px] outline-none"
+                     className="flex-1 px-2 py-1.5 rounded-lg border text-[length:calc(12.5px*var(--fz))] outline-none"
                      style={{ background: 'var(--bg2)', borderColor: 'var(--border)', color: 'var(--text)' }} />
-              <span className="text-[12.5px]" style={{ color: 'var(--text3)' }}>to</span>
+              <span className="text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--text3)' }}>to</span>
               <input type="date" value={draftTo} onChange={(e) => setDraftTo(e.target.value)}
-                     className="flex-1 px-2 py-1.5 rounded-lg border text-[12.5px] outline-none"
+                     className="flex-1 px-2 py-1.5 rounded-lg border text-[length:calc(12.5px*var(--fz))] outline-none"
                      style={{ background: 'var(--bg2)', borderColor: 'var(--border)', color: 'var(--text)' }} />
             </div>
 
             {backwards && (
-              <p className="text-[12.5px]" style={{ color: 'var(--danger)' }}>
+              <p className="text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--danger)' }}>
                 The first date is after the second.
               </p>
             )}
 
             <button onClick={() => { onChange('custom', draftFrom, draftTo); setOpen(false) }}
                     disabled={backwards}
-                    className="w-full py-1.5 rounded-lg border text-[12.5px] font-medium disabled:opacity-50"
+                    className="w-full py-1.5 rounded-lg border text-[length:calc(12.5px*var(--fz))] font-medium disabled:opacity-50"
                     style={{ background: 'var(--primary)', borderColor: 'var(--primary)', color: 'var(--primary-fg)' }}>
               Apply
             </button>

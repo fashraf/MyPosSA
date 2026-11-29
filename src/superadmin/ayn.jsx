@@ -1,5 +1,6 @@
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { AlertTriangle, ChevronRight, Info, Search, X } from 'lucide-react'
 import { USE_MOCKS } from '../lib/env'
 
@@ -92,8 +93,8 @@ export function BlockUI() {
           <span className="ayn-eagle-ring" aria-hidden="true" />
           <span className="ayn-eagle"><EagleGlyph size={46} color="var(--text)" eye="var(--card)" /></span>
         </div>
-        <p className="mt-4 text-[15px] font-semibold tracking-tight" style={{ color: 'var(--text)' }}>Ayn</p>
-        <p className="mt-0.5 text-[12.5px]" style={{ color: 'var(--text3)' }}>Working on it…</p>
+        <p className="mt-4 text-[length:calc(15px*var(--fz))] font-semibold tracking-tight" style={{ color: 'var(--text)' }}>Ayn</p>
+        <p className="mt-0.5 text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--text3)' }}>Working on it…</p>
       </div>
     </div>, document.body)
 }
@@ -236,20 +237,34 @@ const TONES = {
 }
 
 /** A small card: label, figure, one line under it, an optional small chart. Clickable when onClick is set. */
-export function StatCard({ icon: Icon, label, value, sub, tone = 'neutral', chart, onClick, alert, title }) {
+/* Where a card goes when it has no click of its own: matched on its label, so every card leads to the page behind it. */
+const CARD_ROUTES = [
+  [/sql|quer/i, '/superadmin/audit/sql'], [/api|request|calls|p95|slowest/i, '/superadmin/audit/api'],
+  [/fail|error|critical/i, '/superadmin/errors'], [/sign-?in|login/i, '/superadmin/platform/users'],
+  [/session/i, '/superadmin/sessions'], [/print|order|busiest|average day|void/i, '/superadmin/orders/speed'],
+  [/invoice|zatca|vat/i, '/superadmin/zatca'], [/mrr|arr|revenue|paid|outstanding|taken|takings|sales/i, '/superadmin/revenue'],
+  [/trial|suspend|paused|client/i, '/superadmin/clients'], [/device|online/i, '/superadmin/platform/devices'],
+  [/database|rows|size|control|cpu|memory|disk|load/i, '/superadmin/platform/usage'],
+  [/today|yesterday|last week|last 7|vs |month/i, '/superadmin/trends'],
+]
+export function StatCard({ icon: Icon, label, value, sub, tone = 'neutral', chart, onClick: own, alert, title, to }) {
   const [colour, soft] = TONES[tone] ?? TONES.neutral
+  const go = useNavigate()
+  const here = useLocation().pathname
+  const dest = to ?? (typeof label === 'string' ? CARD_ROUTES.find(([re]) => re.test(label))?.[1] : null)
+  const onClick = own ?? (dest && dest !== here ? () => go(dest) : undefined)
   const Tag = onClick ? 'button' : 'div'
   return (
-    <Tag onClick={onClick} title={title}
+    <Tag onClick={onClick} title={title ?? (onClick && !own ? 'Open the page behind this figure' : undefined)}
          className={`ayn-card text-start w-full p-3 flex flex-col gap-1.5 min-w-0 ${onClick ? 'ayn-card-click' : ''}`}>
       <div className="flex items-center gap-2 min-w-0">
         {Icon && <span className="w-6 h-6 rounded-lg grid place-items-center shrink-0" style={{ background: soft, color: colour }}><Icon className="w-3.5 h-3.5" /></span>}
-        <span className="text-[11.5px] font-medium truncate" style={{ color: 'var(--text3)' }}>{label}</span>
+        <span className="text-[length:calc(11.5px*var(--fz))] font-medium truncate" style={{ color: 'var(--text3)' }}>{label}</span>
         {alert && <span className="ms-auto w-2 h-2 rounded-full shrink-0 ayn-pulse" style={{ background: colour }} title={alert} />}
         {onClick && !alert && <ChevronRight className="ms-auto w-3.5 h-3.5 shrink-0 opacity-40" />}
       </div>
-      <div className="text-[18px] font-semibold tracking-tight tabular-nums truncate" style={{ color: 'var(--text)' }}>{value}</div>
-      {sub && <div className="text-[11.5px] truncate" style={{ color: tone === 'neutral' ? 'var(--text3)' : colour }}>{sub}</div>}
+      <div className="text-[length:calc(18px*var(--fz))] font-semibold tracking-tight tabular-nums truncate" style={{ color: 'var(--text)' }}>{value}</div>
+      {sub && <div className="text-[length:calc(11.5px*var(--fz))] truncate" style={{ color: tone === 'neutral' ? 'var(--text3)' : colour }}>{sub}</div>}
       {chart && <div className="pt-1 mt-auto border-t border-dotted" style={{ borderColor: 'var(--border)' }}>{chart}</div>}
     </Tag>
   )
@@ -262,8 +277,8 @@ export function Panel({ title, subtitle, right, children, className = '', pad = 
       {(title || right) && (
         <div className="flex items-center gap-3 px-4 py-2.5 border-b border-dotted" style={{ borderColor: 'var(--border2)' }}>
           <div className="min-w-0">
-            {title && <h3 className="text-[13px] font-semibold truncate" style={{ color: 'var(--text)' }}>{title}</h3>}
-            {subtitle && <p className="text-[11.5px] truncate" style={{ color: 'var(--text3)' }}>{subtitle}</p>}
+            {title && <h3 className="text-[length:calc(13px*var(--fz))] font-semibold truncate" style={{ color: 'var(--text)' }}>{title}</h3>}
+            {subtitle && <p className="text-[length:calc(11.5px*var(--fz))] truncate" style={{ color: 'var(--text3)' }}>{subtitle}</p>}
           </div>
           {right && <div className="ms-auto flex items-center gap-2 shrink-0">{right}</div>}
         </div>
@@ -278,7 +293,7 @@ export function Note({ tone = 'info', title, children, icon }) {
   const [colour, soft] = TONES[tone] ?? TONES.info
   const Icon = icon ?? (tone === 'info' ? Info : AlertTriangle)
   return (
-    <div className="rounded-xl border px-3.5 py-2.5 flex gap-2.5 text-[12.5px]" style={{ background: soft, borderColor: `color-mix(in srgb, ${colour} 25%, transparent)` }}>
+    <div className="rounded-xl border px-3.5 py-2.5 flex gap-2.5 text-[length:calc(12.5px*var(--fz))]" style={{ background: soft, borderColor: `color-mix(in srgb, ${colour} 25%, transparent)` }}>
       <Icon className="w-4 h-4 shrink-0 mt-0.5" style={{ color: colour }} />
       <div style={{ color: 'var(--text2)' }}>
         {title && <p className="font-semibold mb-0.5" style={{ color: 'var(--text)' }}>{title}</p>}
@@ -341,12 +356,12 @@ export function Toolbar({ filters, search, onSearch, placeholder = 'Search', rig
         <label className="flex items-center gap-2 h-8 px-2.5 rounded-lg border min-w-[180px] flex-1" style={{ borderColor: 'var(--border)', background: 'var(--card)' }}>
           <Search className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--text3)' }} />
           <input value={search} onChange={(e) => onSearch(e.target.value)} placeholder={placeholder}
-                 className="w-full bg-transparent outline-none text-[12.5px]" style={{ color: 'var(--text)' }} />
+                 className="w-full bg-transparent outline-none text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--text)' }} />
         </label>
       )}
       {children}
       {(active || search) && onClear && (
-        <button onClick={onClear} title="Clear every filter and the search" className="h-8 px-2.5 rounded-lg border text-[12px] shrink-0 inline-flex items-center gap-1"
+        <button onClick={onClear} title="Clear every filter and the search" className="h-8 px-2.5 rounded-lg border text-[length:calc(12px*var(--fz))] shrink-0 inline-flex items-center gap-1"
                 style={{ borderColor: 'var(--border)', background: 'var(--bg2)', color: 'var(--text2)' }}><X className="w-3.5 h-3.5" /> Clear</button>
       )}
       {right && <div className="ms-auto flex items-center gap-2 shrink-0">{right}</div>}
@@ -359,7 +374,7 @@ export function Segmented({ value, onChange, options }) {
   return (
     <div className="inline-flex rounded-lg border p-0.5 shrink-0" style={{ borderColor: 'var(--border)', background: 'var(--bg2)' }}>
       {options.map(([v, label]) => (
-        <button key={v} onClick={() => onChange(v)} className="px-2.5 h-7 rounded-md text-[12px] font-medium"
+        <button key={v} onClick={() => onChange(v)} className="px-2.5 h-7 rounded-md text-[length:calc(12px*var(--fz))] font-medium"
                 style={value === v ? { background: 'var(--card)', color: 'var(--text)', boxShadow: 'var(--shadow)' } : { color: 'var(--text3)' }}>{label}</button>
       ))}
     </div>
@@ -384,8 +399,8 @@ export function Drawer({ open, onClose, title, subtitle, children, actions, size
                style={{ background: 'var(--bg)', borderColor: 'var(--border)', boxShadow: 'var(--shadow-md)' }}>
         <header className="shrink-0 flex items-center gap-3 px-5 py-3 border-b border-dotted" style={{ background: 'var(--card)', borderColor: 'var(--border2)' }}>
           <div className="min-w-0">
-            <h2 className="text-[15px] font-semibold truncate" style={{ color: 'var(--text)' }}>{title}</h2>
-            {subtitle && <p className="text-[12px] truncate" style={{ color: 'var(--text3)' }}>{subtitle}</p>}
+            <h2 className="text-[length:calc(15px*var(--fz))] font-semibold truncate" style={{ color: 'var(--text)' }}>{title}</h2>
+            {subtitle && <p className="text-[length:calc(12px*var(--fz))] truncate" style={{ color: 'var(--text3)' }}>{subtitle}</p>}
           </div>
           <div className="ms-auto flex items-center gap-2">
             {actions}
@@ -420,17 +435,50 @@ export const when = (at) => (at ? `${stamp(at)} · ${ago(at)}` : '—')
 export const num = (v) => (v == null ? '—' : Number(v).toLocaleString('en-US'))
 
 /** A simple white table with a dotted header rule; columns: [label, render, {align, width}]. */
-export function Table({ columns, rows, empty = 'Nothing yet.', onRow, rowTone, expand }) {
+/** Paging for any list: 25 rows a page by default. */
+export function usePaged(rows, size = 25) {
+  const [page, setPage] = useState(0)
+  const [per, setPer] = useState(size)
+  const total = rows?.length ?? 0
+  const pages = Math.max(1, Math.ceil(total / per))
+  useEffect(() => { if (page > pages - 1) setPage(0) }, [pages, page])
+  return { rows: (rows ?? []).slice(page * per, page * per + per), page, pages, per, total, setPage, setPer }
+}
+
+export function Pager({ p }) {
+  if (!p || p.total <= 10) return null
+  const from = p.page * p.per + 1, to = Math.min(p.total, from + p.per - 1)
+  const b = 'h-7 min-w-7 px-2 rounded-md border text-[length:calc(12px*var(--fz))] disabled:opacity-40'
+  const st = { borderColor: 'var(--border)', background: 'var(--card)', color: 'var(--text2)' }
+  return (
+    <div className="flex flex-wrap items-center gap-2 px-4 py-2 border-t border-dotted text-[length:calc(12px*var(--fz))]" style={{ borderColor: 'var(--border)', color: 'var(--text3)' }}>
+      <span className="tabular-nums">{from}–{to} of {p.total.toLocaleString('en')}</span>
+      <select value={p.per} onChange={(e) => { p.setPer(Number(e.target.value)); p.setPage(0) }} className="h-7 rounded-md border px-1 bg-transparent" style={{ borderColor: 'var(--border)', color: 'var(--text2)' }}>
+        {[10, 25, 50, 100].map((n) => <option key={n} value={n}>{n} a page</option>)}
+      </select>
+      <span className="flex-1" />
+      <button className={b} style={st} disabled={p.page === 0} onClick={() => p.setPage(0)}>«</button>
+      <button className={b} style={st} disabled={p.page === 0} onClick={() => p.setPage(p.page - 1)}>‹</button>
+      <span className="tabular-nums">Page {p.page + 1} of {p.pages}</span>
+      <button className={b} style={st} disabled={p.page >= p.pages - 1} onClick={() => p.setPage(p.page + 1)}>›</button>
+      <button className={b} style={st} disabled={p.page >= p.pages - 1} onClick={() => p.setPage(p.pages - 1)}>»</button>
+    </div>
+  )
+}
+
+export function Table({ columns, rows: allRows, empty = 'Nothing yet.', onRow, rowTone, expand, pageSize = 25 }) {
   const [openRow, setOpenRow] = useState(null)
-  if (!rows?.length) return <p className="px-4 py-8 text-center text-[12.5px]" style={{ color: 'var(--text3)' }}>{empty}</p>
+  const paged = usePaged(allRows, pageSize)
+  const rows = paged.rows
+  if (!allRows?.length) return <p className="px-4 py-8 text-center text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--text3)' }}>{empty}</p>
   return (
     <div className="overflow-x-auto">
-      <table className="w-full text-[12.5px]">
+      <table className="w-full text-[length:calc(12.5px*var(--fz))]">
         <thead>
           <tr className="border-b border-dotted" style={{ borderColor: 'var(--border2)' }}>
             {expand && <th className="w-8" />}
             {columns.map(([label, , o = {}]) => (
-              <th key={label} className={`px-4 py-2 font-medium text-[11px] uppercase tracking-wider whitespace-nowrap ${o.align === 'right' ? 'text-end' : 'text-start'}`}
+              <th key={label} className={`px-4 py-2 font-medium text-[length:calc(11px*var(--fz))] uppercase tracking-wider whitespace-nowrap ${o.align === 'right' ? 'text-end' : 'text-start'}`}
                   style={{ color: 'var(--text3)', width: o.width }}>{label}</th>
             ))}
           </tr>
@@ -448,7 +496,7 @@ export function Table({ columns, rows, empty = 'Nothing yet.', onRow, rowTone, e
                   style={{ borderColor: 'var(--border)', background: isOpen ? 'var(--bg2)' : tone ? `color-mix(in srgb, ${tone} 6%, transparent)` : undefined }}>
                 {expand && <td className="ps-3 align-top pt-2.5"><ChevronRight className="w-3.5 h-3.5 transition-transform" style={{ transform: isOpen ? 'rotate(90deg)' : 'none', color: 'var(--text3)' }} /></td>}
                 {columns.map(([label, render, o = {}]) => (
-                  <td key={label} className={`px-4 py-2 align-top ${o.align === 'right' ? 'text-end tabular-nums' : ''} ${o.mono ? 'font-mono text-[12px]' : ''}`}
+                  <td key={label} className={`px-4 py-2 align-top ${o.align === 'right' ? 'text-end tabular-nums' : ''} ${o.mono ? 'font-mono text-[length:calc(12px*var(--fz))]' : ''}`}
                       style={{ color: 'var(--text2)', maxWidth: o.max }}>{render(r)}</td>
                 ))}
               </tr>
@@ -465,6 +513,7 @@ export function Table({ columns, rows, empty = 'Nothing yet.', onRow, rowTone, e
           })}
         </tbody>
       </table>
+      <Pager p={paged} />
     </div>
   )
 }
@@ -472,7 +521,7 @@ export function Table({ columns, rows, empty = 'Nothing yet.', onRow, rowTone, e
 /** A pill: soft background, coloured text. */
 export function Pill({ tone = 'neutral', children, title }) {
   const [colour, soft] = TONES[tone] ?? TONES.neutral
-  return <span title={title} className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium whitespace-nowrap" style={{ background: soft, color: colour }}>{children}</span>
+  return <span title={title} className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[length:calc(11px*var(--fz))] font-medium whitespace-nowrap" style={{ background: soft, color: colour }}>{children}</span>
 }
 
 
@@ -491,8 +540,8 @@ export function Gauge({ value, label, sub, warn = 70, bad = 90, size = 132, suff
         {[warn, bad].map((t) => { const a = Math.PI * (1 - t / 100); return <line key={t} x1={66 + 44 * Math.cos(a)} y1={70 - 44 * Math.sin(a)} x2={66 + 60 * Math.cos(a)} y2={70 - 60 * Math.sin(a)} stroke="var(--border2)" strokeDasharray="2 2" /> })}
         <text x="66" y="64" textAnchor="middle" fontSize="20" fontWeight="600" fill="var(--text)">{v == null ? '—' : `${Math.round(v)}${suffix}`}</text>
       </svg>
-      <p className="text-[12px] font-medium -mt-1" style={{ color: 'var(--text)' }}>{label}</p>
-      {sub && <p className="text-[11px] text-center" style={{ color: 'var(--text3)' }}>{sub}</p>}
+      <p className="text-[length:calc(12px*var(--fz))] font-medium -mt-1" style={{ color: 'var(--text)' }}>{label}</p>
+      {sub && <p className="text-[length:calc(11px*var(--fz))] text-center" style={{ color: 'var(--text3)' }}>{sub}</p>}
     </div>
   )
 }
@@ -534,11 +583,11 @@ export function LineChart({ series, labels, height = 160, format = (v) => v }) {
           </div>
         )}
       </div>
-      <div className="flex justify-between text-[10.5px] mt-1" style={{ color: 'var(--text3)' }}>
+      <div className="flex justify-between text-[length:calc(10.5px*var(--fz))] mt-1" style={{ color: 'var(--text3)' }}>
         {labels.filter((_, i) => i % Math.ceil(labels.length / 8) === 0).map((l) => <span key={l}>{l}</span>)}
       </div>
       <div className="flex flex-wrap gap-3 mt-1.5">
-        {series.map((s) => <span key={s.name} className="inline-flex items-center gap-1.5 text-[11.5px]" style={{ color: 'var(--text2)' }}><span className="w-3 h-0.5 rounded" style={{ background: s.color, opacity: s.opacity ?? 1 }} />{s.name}</span>)}
+        {series.map((s) => <span key={s.name} className="inline-flex items-center gap-1.5 text-[length:calc(11.5px*var(--fz))]" style={{ color: 'var(--text2)' }}><span className="w-3 h-0.5 rounded" style={{ background: s.color, opacity: s.opacity ?? 1 }} />{s.name}</span>)}
       </div>
     </div>
   )
@@ -547,11 +596,11 @@ export function LineChart({ series, labels, height = 160, format = (v) => v }) {
 /** "+12% vs yesterday" in green / red (or flat). invert = lower is better. */
 export function Change({ now, before, label = 'vs yesterday', invert = false }) {
   if (before == null) return null
-  if (!before) return <span className="text-[11.5px]" style={{ color: 'var(--text3)' }}>{now ? `new ${label}` : `±0 ${label}`}</span>
+  if (!before) return <span className="text-[length:calc(11.5px*var(--fz))]" style={{ color: 'var(--text3)' }}>{now ? `new ${label}` : `±0 ${label}`}</span>
   const pct = ((now - before) / before) * 100
   const flat = Math.abs(pct) < 0.5
   const good = invert ? pct < 0 : pct > 0
-  return <span className="text-[11.5px] tabular-nums" style={{ color: flat ? 'var(--text3)' : good ? 'var(--success)' : 'var(--danger)' }}>{flat ? '±0%' : `${pct > 0 ? '▲ +' : '▼ '}${pct.toFixed(0)}%`} {label}</span>
+  return <span className="text-[length:calc(11.5px*var(--fz))] tabular-nums" style={{ color: flat ? 'var(--text3)' : good ? 'var(--success)' : 'var(--danger)' }}>{flat ? '±0%' : `${pct > 0 ? '▲ +' : '▼ '}${pct.toFixed(0)}%`} {label}</span>
 }
 
 /** A plain confirm window (used for sign-out and other single-step questions). */
@@ -566,11 +615,11 @@ export function Confirm({ open, title, body, confirmLabel = 'Confirm', danger = 
   return createPortal(
     <div className="fixed inset-0 z-[180] grid place-items-center p-4" style={{ background: 'rgba(16,16,18,.32)' }} onMouseDown={(e) => e.target === e.currentTarget && onCancel()}>
       <div className="ayn-card w-full max-w-sm p-5" role="alertdialog" aria-modal="true" style={{ boxShadow: 'var(--shadow-md)' }}>
-        <h2 className="text-[15px] font-semibold" style={{ color: 'var(--text)' }}>{title}</h2>
-        {body && <p className="text-[12.5px] mt-1.5" style={{ color: 'var(--text2)' }}>{body}</p>}
+        <h2 className="text-[length:calc(15px*var(--fz))] font-semibold" style={{ color: 'var(--text)' }}>{title}</h2>
+        {body && <p className="text-[length:calc(12.5px*var(--fz))] mt-1.5" style={{ color: 'var(--text2)' }}>{body}</p>}
         <div className="mt-5 flex justify-end gap-2">
-          <button onClick={onCancel} autoFocus className="h-9 px-3.5 rounded-lg border text-[12.5px]" style={{ borderColor: 'var(--border)', color: 'var(--text)', background: 'var(--card)' }}>Cancel</button>
-          <button onClick={onConfirm} className="h-9 px-3.5 rounded-lg text-[12.5px] font-medium" style={{ background: danger ? 'var(--danger)' : 'var(--primary)', color: '#fff' }}>{confirmLabel}</button>
+          <button onClick={onCancel} autoFocus className="h-9 px-3.5 rounded-lg border text-[length:calc(12.5px*var(--fz))]" style={{ borderColor: 'var(--border)', color: 'var(--text)', background: 'var(--card)' }}>Cancel</button>
+          <button onClick={onConfirm} className="h-9 px-3.5 rounded-lg text-[length:calc(12.5px*var(--fz))] font-medium" style={{ background: danger ? 'var(--danger)' : 'var(--primary)', color: '#fff' }}>{confirmLabel}</button>
         </div>
       </div>
     </div>, document.body)
@@ -581,7 +630,7 @@ export function Section({ title, right, children }) {
   return (
     <div className="space-y-2">
       <div className="flex items-center gap-2 pb-1 border-b border-dotted" style={{ borderColor: 'var(--border2)' }}>
-        <h4 className="text-[11px] font-semibold uppercase tracking-wider" style={{ color: 'var(--text3)' }}>{title}</h4>
+        <h4 className="text-[length:calc(11px*var(--fz))] font-semibold uppercase tracking-wider" style={{ color: 'var(--text3)' }}>{title}</h4>
         {right && <div className="ms-auto">{right}</div>}
       </div>
       {children}

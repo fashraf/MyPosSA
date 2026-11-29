@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { createPortal } from 'react-dom'
 import {
-  AlertTriangle, Bug, Building2, CheckCircle2, Clock, Database, FileText, HeartPulse, Info, Loader2, LogIn, Search, ShoppingBag, Users2, X,
+  AlertTriangle, Bug, Building2, CalendarDays, CheckCircle2, Clock, CornerDownLeft, CreditCard, Database, FileText, HeartPulse, Info, LayoutGrid, LifeBuoy, Loader2, LogIn, Plus, Search, ShoppingBag, Stethoscope, UserPlus, Users2, X, Zap,
 } from 'lucide-react'
 import { observability } from './services'
 import { api, hasToken, setToken } from '../lib/api'
@@ -68,61 +69,61 @@ export function PulseOrb() {
       {hover && !open && (
         <div className="ayn-orb-card ayn-card p-4 space-y-2.5" style={{ bottom: Math.max(16, y - 40), boxShadow: 'var(--shadow-md)' }}>
           <div className="flex items-center gap-2">
-            <p className="text-[13px] font-semibold" style={{ color: 'var(--text)' }}>Right now</p>
-            {busy ? <Loader2 className="w-3.5 h-3.5 animate-spin ms-auto" style={{ color: 'var(--text3)' }} /> : <span className="ms-auto text-[11px]" style={{ color: 'var(--text3)' }}>{d ? `read ${ago(d.at)}` : ''}</span>}
+            <p className="text-[length:calc(13px*var(--fz))] font-semibold" style={{ color: 'var(--text)' }}>Right now</p>
+            {busy ? <Loader2 className="w-3.5 h-3.5 animate-spin ms-auto" style={{ color: 'var(--text3)' }} /> : <span className="ms-auto text-[length:calc(11px*var(--fz))]" style={{ color: 'var(--text3)' }}>{d ? `read ${ago(d.at)}` : ''}</span>}
           </div>
-          {!d ? <p className="text-[12.5px]" style={{ color: 'var(--text3)' }}>Reading…</p> : (
+          {!d ? <p className="text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--text3)' }}>Reading…</p> : (
             <>
               <div className="grid grid-cols-2 gap-2">
                 {[['Orders today', num(d.ordersToday), sar(d.salesTodayH)], ['People signed in', num(d.usersSignedInToday), `${d.failedSignInsToday} failed`],
                   ['Open sessions', num(d.openSessions), 'days open now'], ['Server', `${Math.round(d.load.cpuPct)}% CPU`, `${Math.round(d.load.memoryPct)}% memory`]].map(([k, v, sub]) => (
                   <div key={k} className="rounded-xl border p-2.5" style={{ borderColor: 'var(--border)' }}>
-                    <p className="text-[11px]" style={{ color: 'var(--text3)' }}>{k}</p>
-                    <p className="text-[16px] font-semibold tabular-nums" style={{ color: 'var(--text)' }}>{v}</p>
-                    <p className="text-[11px]" style={{ color: 'var(--text3)' }}>{sub}</p>
+                    <p className="text-[length:calc(11px*var(--fz))]" style={{ color: 'var(--text3)' }}>{k}</p>
+                    <p className="text-[length:calc(16px*var(--fz))] font-semibold tabular-nums" style={{ color: 'var(--text)' }}>{v}</p>
+                    <p className="text-[length:calc(11px*var(--fz))]" style={{ color: 'var(--text3)' }}>{sub}</p>
                   </div>
                 ))}
               </div>
               {critical ? (
-                <div className="rounded-xl p-2.5 text-[12px] space-y-1" style={{ background: 'var(--danger-light)', color: 'var(--danger)' }}>
+                <div className="rounded-xl p-2.5 text-[length:calc(12px*var(--fz))] space-y-1" style={{ background: 'var(--danger-light)', color: 'var(--danger)' }}>
                   {d.critical.slice(0, 3).map((c) => <p key={c.text} className="flex gap-1.5"><AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5" />{c.text}</p>)}
                 </div>
-              ) : <p className="text-[12px] flex items-center gap-1.5" style={{ color: 'var(--success)' }}><CheckCircle2 className="w-3.5 h-3.5" /> No database or API failures</p>}
-              <p className="text-[11.5px]" style={{ color: 'var(--text3)' }}>Click for details · drag to move</p>
+              ) : <p className="text-[length:calc(12px*var(--fz))] flex items-center gap-1.5" style={{ color: 'var(--success)' }}><CheckCircle2 className="w-3.5 h-3.5" /> No database or API failures</p>}
+              <p className="text-[length:calc(11.5px*var(--fz))]" style={{ color: 'var(--text3)' }}>Click for details · drag to move</p>
             </>
           )}
         </div>
       )}
 
       <Drawer open={open} onClose={() => setOpen(false)} size={65} title="Quick look" subtitle={d ? `Read ${stamp(d.at)}` : 'Reading…'}
-              actions={<button onClick={load} className="h-8 px-2.5 rounded-lg border text-[12px]" style={{ borderColor: 'var(--border)' }}>{busy ? 'Reading…' : 'Refresh'}</button>}>
+              actions={<button onClick={load} className="h-8 px-2.5 rounded-lg border text-[length:calc(12px*var(--fz))]" style={{ borderColor: 'var(--border)' }}>{busy ? 'Reading…' : 'Refresh'}</button>}>
         {d && (
           <>
             <div className="ayn-grid">
-              <StatCard icon={ShoppingBag} label="Orders today" value={num(d.ordersToday)} sub={sar(d.salesTodayH)} />
-              <StatCard icon={Users2} label="People signed in today" value={num(d.usersSignedInToday)} sub={`${d.failedSignInsToday} failed sign-ins`} tone={d.failedSignInsToday > 5 ? 'warn' : 'neutral'} />
-              <StatCard icon={Clock} label="Open sessions" value={num(d.openSessions)} />
-              <StatCard icon={AlertTriangle} label="Critical" value={num(critical)} tone={critical ? 'bad' : 'ok'} sub={critical ? 'needs a look' : 'all clear'} />
+              <StatCard icon={ShoppingBag} label="Orders today" onClick={() => { setOpen(false); navigate('/superadmin/orders/speed') }} value={num(d.ordersToday)} sub={sar(d.salesTodayH)} />
+              <StatCard icon={Users2} label="People signed in today" onClick={() => { setOpen(false); navigate('/superadmin/platform/users') }} value={num(d.usersSignedInToday)} sub={`${d.failedSignInsToday} failed sign-ins`} tone={d.failedSignInsToday > 5 ? 'warn' : 'neutral'} />
+              <StatCard icon={Clock} label="Open sessions" onClick={() => { setOpen(false); navigate('/superadmin/sessions') }} value={num(d.openSessions)} />
+              <StatCard icon={AlertTriangle} label="Critical" onClick={() => { setOpen(false); navigate('/superadmin/checkup') }} value={num(critical)} tone={critical ? 'bad' : 'ok'} sub={critical ? 'needs a look' : 'all clear'} />
             </div>
             {critical > 0 && (
               <Panel title="Critical right now">
-                <div className="space-y-2">{d.critical.map((c) => <Note key={c.text} tone="bad" title={c.text}>{c.detail}</Note>)}</div>
+                <div className="space-y-2">{d.critical.map((c) => <button key={c.text} className="block w-full text-start" onClick={() => { setOpen(false); navigate('/superadmin/checkup') }}><Note tone="bad" title={c.text}>{c.detail}</Note></button>)}</div>
               </Panel>
             )}
             <div className="grid gap-3 md:grid-cols-2">
-              <Panel title="Last order">
+              <Panel title="Last order" right={<button onClick={() => { setOpen(false); navigate('/superadmin/orders/speed') }} className="text-[length:calc(12px*var(--fz))] hover:underline">Open →</button>}>
                 {d.lastOrder ? (
-                  <div className="text-[12.5px] space-y-1">
-                    <p className="text-[20px] font-semibold" style={{ color: 'var(--text)' }}>{sar(d.lastOrder.totalH)}</p>
+                  <div className="text-[length:calc(12.5px*var(--fz))] space-y-1">
+                    <p className="text-[length:calc(20px*var(--fz))] font-semibold" style={{ color: 'var(--text)' }}>{sar(d.lastOrder.totalH)}</p>
                     <p>Invoice {d.lastOrder.invoiceNo} at <b>{d.lastOrder.client}</b> by {d.lastOrder.cashier ?? '—'}</p>
                     <Stamp at={d.lastOrder.at} />
                   </div>
                 ) : <p style={{ color: 'var(--text3)' }}>No orders yet.</p>}
               </Panel>
-              <Panel title="Last sign-in">
+              <Panel title="Last sign-in" right={<button onClick={() => { setOpen(false); navigate('/superadmin/platform/users') }} className="text-[length:calc(12px*var(--fz))] hover:underline">Open →</button>}>
                 {d.lastLogin ? (
-                  <div className="text-[12.5px] space-y-1">
-                    <p className="text-[20px] font-semibold" style={{ color: 'var(--text)' }}>{d.lastLogin.user}</p>
+                  <div className="text-[length:calc(12.5px*var(--fz))] space-y-1">
+                    <p className="text-[length:calc(20px*var(--fz))] font-semibold" style={{ color: 'var(--text)' }}>{d.lastLogin.user}</p>
                     <p>at <b>{d.lastLogin.client}</b>{d.lastLogin.ip ? ` from ${d.lastLogin.ip}` : ''}</p>
                     <Stamp at={d.lastLogin.at} />
                   </div>
@@ -148,11 +149,31 @@ export function PulseOrb() {
 
 /*────────────────────────── search window: Ctrl+F, or hover the search box ──*/
 
-const GROUP_ICON = { Clients: Building2, Orders: ShoppingBag, Users: Users2, Errors: Bug, Versions: Database, 'Health check': HeartPulse, Screens: FileText }
-const CATS = [['All', null], ['Clients', ['Clients']], ['Orders', ['Orders']], ['Users', ['Users']], ['Errors', ['Errors']], ['Database', ['Versions']], ['Health', ['Health check']], ['Screens', ['Screens']]]
-const EXAMPLES = [['a client name', 'najd'], ['an invoice number', '90003'], ['a person', 'khalid'], ['database versions', 'version'], ['health', 'health'], ['errors', 'error']]
+const GROUP_ICON = { Clients: Building2, Orders: ShoppingBag, Users: Users2, Errors: Bug, Versions: Database, 'Health check': HeartPulse, Screens: FileText, Pages: LayoutGrid, Help: LifeBuoy, Actions: Zap }
+/* Tabs: label, icon, which result groups they show. */
+const CATS = [['All', Search, null], ['Clients', Building2, ['Clients']], ['Orders', ShoppingBag, ['Orders']], ['Users', Users2, ['Users']],
+  ['Errors', Bug, ['Errors']], ['Database', Database, ['Versions', 'Health check']], ['Pages', LayoutGrid, ['Pages', 'Screens']], ['Help', LifeBuoy, ['Help']]]
+const PAGES = [
+  ['Overview', '/superadmin', 'Server, today, critical'], ['Clients', '/superadmin/clients', 'Every client'], ['Check-up', '/superadmin/checkup', 'Is anything wrong?'],
+  ['Calendar', '/superadmin/calendar', 'Issues and sales per day'], ['Sessions', '/superadmin/sessions', 'Open and closed days'], ['Order & print speed', '/superadmin/orders/speed', 'How fast orders and prints are'],
+  ['POS devices', '/superadmin/platform/devices', 'Every till'], ['Users', '/superadmin/platform/users', 'Client users and sign-ins'], ['System health', '/superadmin/platform/health', 'API, database, disk'],
+  ['Usage & server load', '/superadmin/platform/usage', 'CPU, memory, disk'], ['Errors', '/superadmin/errors', 'Everything that failed'], ['Revenue', '/superadmin/revenue', 'MRR, payments'],
+  ['ZATCA phase 2', '/superadmin/zatca', 'E-invoicing per client'], ['Trends', '/superadmin/trends', 'Today vs yesterday vs last week'], ['API performance', '/superadmin/audit/api', 'Slow and failing calls'],
+  ['SQL performance', '/superadmin/audit/sql', 'Slow queries'], ['Failures by client', '/superadmin/audit/failures', 'What failed where'], ['Maintenance', '/superadmin/maintenance', 'Master data lists'],
+  ['Administrators', '/superadmin/settings', 'Who can sign in to Ayn'], ['Subscriptions', '/superadmin/subscriptions', 'Plans and renewals'],
+]
+const ACTIONS = [
+  ['Add a client', '/superadmin/clients/new', Plus], ['Run a check-up', '/superadmin/checkup', Stethoscope], ['Record a payment', '/superadmin/revenue/payments', CreditCard],
+  ['Add an administrator', '/superadmin/settings', UserPlus], ['Open today on the calendar', '/superadmin/calendar', CalendarDays], ['See open errors', '/superadmin/errors', Bug],
+]
+const HELP = [
+  ['Why is a client red on the list?', '/superadmin/checkup', 'The check-up names the reason and the fix'], ['A client says the POS is slow', '/superadmin/audit/api', 'Look at API and SQL speed for that client'],
+  ['Renew a subscription', '/superadmin/subscriptions/expiry', 'Clients ending soon, renew in one click'], ['ZATCA invoice rejected', '/superadmin/zatca', 'Per-client ZATCA status and errors'],
+  ['Someone cannot sign in', '/superadmin/platform/users', 'Failed sign-ins and who is locked'], ['Keyboard shortcuts', null, 'Ctrl+F search · / focus · ? list of shortcuts'],
+]
+const has = (q, ...t) => t.some((x) => x?.toLowerCase().includes(q))
 
-/** Search: opens on click or Ctrl+F. Suggestions appear as you type, grouped by category; arrows and Enter to open. */
+/** Search: a command palette. Big box, tabs with icons, quick actions and help; arrows, Enter, Tab between tabs. */
 export function SearchWindow({ open, onClose }) {
   const navigate = useNavigate()
   const [q, setQ] = useState('')
@@ -161,90 +182,101 @@ export function SearchWindow({ open, onClose }) {
   const [cat, setCat] = useState('All')
   const [sel, setSel] = useState(0)
   const box = useRef(null)
-  useEffect(() => { if (open) { setTimeout(() => box.current?.focus(), 30) } else { setQ(''); setGroups([]); setCat('All') } }, [open])
+  const listRef = useRef(null)
+  useEffect(() => { if (open) { setTimeout(() => box.current?.focus(), 30) } else { setQ(''); setGroups([]); setCat('All'); setSel(0) } }, [open])
   useEffect(() => {
     if (q.trim().length < 2) { setGroups([]); return }
     setBusy(true)
     const t = setTimeout(() => observability.find(q.trim()).then((d) => { setGroups(d.groups ?? []); setSel(0) }).catch(() => setGroups([])).finally(() => setBusy(false)), 200)
     return () => clearTimeout(t)
   }, [q])
-  const want = CATS.find(([c]) => c === cat)?.[1]
-  const items = groups.filter((g) => !want || want.includes(g.group)).flatMap((g) => g.items.map((r) => ({ ...r, group: g.group })))
-  const count = (c) => { const w = CATS.find(([x]) => x === c)?.[1]; return groups.filter((g) => !w || w.includes(g.group)).reduce((n, g) => n + g.items.length, 0) }
-  const go = (to) => { onClose(); navigate(to) }
+  const n = q.trim().toLowerCase()
+  /* Local groups: pages, quick actions and help match as you type. */
+  const local = n.length >= 1 ? [
+    { group: 'Pages', items: PAGES.filter(([t, , d]) => has(n, t, d)).map(([title, to, subtitle]) => ({ title, to, subtitle })) },
+    { group: 'Actions', items: ACTIONS.filter(([t]) => has(n, t)).map(([title, to]) => ({ title, to, subtitle: 'Quick action' })) },
+    { group: 'Help', items: HELP.filter(([t, , d]) => has(n, t, d)).map(([title, to, subtitle]) => ({ title, to, subtitle })) },
+  ].filter((g) => g.items.length) : []
+  const all = [...groups, ...local]
+  const want = CATS.find(([c]) => c === cat)?.[2]
+  const items = all.filter((g) => !want || want.includes(g.group) || (cat === 'Pages' && g.group === 'Actions')).flatMap((g) => g.items.map((r) => ({ ...r, group: g.group })))
+  const count = (c) => { const w = CATS.find(([x]) => x === c)?.[2]; return all.filter((g) => !w || w.includes(g.group)).reduce((k, g) => k + g.items.length, 0) }
+  const go = (to) => { if (!to) return; onClose(); navigate(to) }
+  /* With nothing typed, the list is quick actions then help. */
+  const idle = n.length === 0
+  const idleItems = [...ACTIONS.map(([title, to, icon]) => ({ title, to, icon, group: 'Quick actions' })), ...HELP.map(([title, to, subtitle]) => ({ title, to, subtitle, group: 'Help' }))]
+  const list = idle ? (cat === 'Help' ? idleItems.filter((i) => i.group === 'Help') : cat === 'All' || cat === 'Pages' ? idleItems : []) : items
+  useEffect(() => { listRef.current?.querySelector(`[data-i="${sel}"]`)?.scrollIntoView({ block: 'nearest' }) }, [sel])
   const key = (e) => {
-    if (e.key === 'ArrowDown') { e.preventDefault(); setSel((i) => Math.min(items.length - 1, i + 1)) }
-    if (e.key === 'ArrowUp') { e.preventDefault(); setSel((i) => Math.max(0, i - 1)) }
-    if (e.key === 'Enter' && items[sel]) go(items[sel].to)
+    if (e.key === 'ArrowDown') { e.preventDefault(); setSel((i) => Math.min(list.length - 1, i + 1)) }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); setSel((i) => Math.max(0, i - 1)) }
+    else if (e.key === 'Enter' && list[sel]) go(list[sel].to)
+    else if (e.key === 'Tab') { e.preventDefault(); const i = CATS.findIndex(([c]) => c === cat); setCat(CATS[(i + (e.shiftKey ? CATS.length - 1 : 1)) % CATS.length][0]); setSel(0) }
+    else if (e.key === 'Escape') onClose()
   }
-  /* Highlight the typed letters inside a suggestion. */
   const mark = (text) => {
-    const n = q.trim(); const i = n ? text.toLowerCase().indexOf(n.toLowerCase()) : -1
+    const i = n ? (text ?? '').toLowerCase().indexOf(n) : -1
     if (i < 0) return text
     return <>{text.slice(0, i)}<b style={{ color: 'var(--text)' }}>{text.slice(i, i + n.length)}</b>{text.slice(i + n.length)}</>
   }
+  if (!open) return null
   let lastGroup = null
-  return (
-    <Drawer open={open} onClose={onClose} size={65} title="Search" subtitle="Clients, orders, users, errors, databases, health and screens">
-      <div className="max-w-3xl mx-auto w-full space-y-3">
-        <label className="ayn-card flex items-center gap-2.5 px-4 h-12" style={{ borderRadius: 14 }}>
-          <Search className="w-4 h-4 shrink-0" style={{ color: 'var(--text3)' }} />
-          <input ref={box} value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={key} placeholder="Start typing…"
-                 className="w-full bg-transparent outline-none text-[14px]" style={{ color: 'var(--text)' }} />
-          {busy && <Loader2 className="w-4 h-4 animate-spin" style={{ color: 'var(--text3)' }} />}
-          {q && <button onClick={() => setQ('')} aria-label="Clear"><X className="w-4 h-4" style={{ color: 'var(--text3)' }} /></button>}
-        </label>
-
-        <div className="flex flex-wrap gap-1.5">
-          {CATS.map(([c]) => {
-            const n = q.trim().length >= 2 ? count(c) : null
+  const label = (g) => (g === 'Versions' ? 'Database' : g === 'Health check' ? 'Health' : g === 'Actions' ? 'Quick actions' : g)
+  return createPortal(
+    <div className="fixed inset-0 z-[150] flex items-start justify-center p-3 sm:pt-[10vh]" onMouseDown={onClose}
+         style={{ background: 'color-mix(in srgb, var(--bg) 55%, rgba(0,0,0,.35))', backdropFilter: 'blur(4px)', fontSize: 'calc(12.5px * var(--fz))' }}>
+      <div onMouseDown={(e) => e.stopPropagation()} className="w-full max-w-[720px] rounded-2xl border overflow-hidden flex flex-col max-h-[86dvh]"
+           style={{ background: 'var(--card)', borderColor: 'var(--border)', boxShadow: '0 30px 80px -20px rgba(0,0,0,.35)' }} role="dialog" aria-label="Search">
+        <div className="flex items-center gap-3 px-5 h-16 border-b" style={{ borderColor: 'var(--border)' }}>
+          <Search className="w-5 h-5 shrink-0" style={{ color: 'var(--text3)' }} />
+          <input ref={box} value={q} onChange={(e) => { setQ(e.target.value); setSel(0) }} onKeyDown={key}
+                 placeholder="Search clients, invoice no., people, errors, pages…"
+                 className="w-full bg-transparent outline-none" style={{ color: 'var(--text)', fontSize: 'calc(15px * var(--fz))' }} />
+          {busy && <Loader2 className="w-4 h-4 animate-spin shrink-0" style={{ color: 'var(--text3)' }} />}
+          {q ? <button onClick={() => { setQ(''); box.current?.focus() }} aria-label="Clear"><X className="w-4 h-4" style={{ color: 'var(--text3)' }} /></button>
+             : <kbd className="px-1.5 py-0.5 rounded-md border font-mono text-[length:calc(11px*var(--fz))]" style={{ borderColor: 'var(--border)', color: 'var(--text3)' }}>Esc</kbd>}
+        </div>
+        <div className="flex gap-1 px-3 py-2 border-b overflow-x-auto" style={{ borderColor: 'var(--border)' }}>
+          {CATS.map(([c, Icon]) => {
+            const k = idle ? null : count(c)
+            const on = cat === c
             return (
-              <button key={c} onClick={() => { setCat(c); setSel(0); box.current?.focus() }} className="h-7 px-3 rounded-full border text-[12px] inline-flex items-center gap-1.5"
-                      style={cat === c ? { background: 'var(--primary)', color: 'var(--primary-fg)', borderColor: 'var(--primary)' } : { borderColor: 'var(--border2)', borderStyle: 'dashed', color: 'var(--text2)', background: 'var(--card)' }}>
-                {c}{n ? <span className="tabular-nums opacity-70">{n}</span> : null}
+              <button key={c} onClick={() => { setCat(c); setSel(0); box.current?.focus() }}
+                      className="shrink-0 h-8 px-3 rounded-lg inline-flex items-center gap-1.5 font-medium"
+                      style={on ? { background: 'var(--bg3)', color: 'var(--text)' } : { color: 'var(--text3)' }}>
+                <Icon className="w-3.5 h-3.5" />{c}{k ? <span className="tabular-nums text-[length:calc(10.5px*var(--fz))] rounded-full px-1.5" style={{ background: 'var(--card)', color: 'var(--text2)' }}>{k}</span> : null}
               </button>
             )
           })}
         </div>
-
-        {q.trim().length < 2 ? (
-          <div className="ayn-card p-4 border-dashed" style={{ borderRadius: 14 }}>
-            <p className="text-[12px] mb-2" style={{ color: 'var(--text3)' }}>Try</p>
-            <div className="flex flex-wrap gap-2">
-              {EXAMPLES.map(([label, word]) => (
-                <button key={word} onClick={() => setQ(word)} className="h-8 px-3 rounded-lg border text-[12.5px]" style={{ borderColor: 'var(--border)', color: 'var(--text2)' }}>
-                  {label} <span className="font-mono ms-1" style={{ color: 'var(--text3)' }}>{word}</span>
+        <div ref={listRef} className="flex-1 overflow-y-auto py-1" role="listbox">
+          {list.length === 0 && !busy && (
+            <p className="px-5 py-10 text-center" style={{ color: 'var(--text3)' }}>{idle ? 'Type to search.' : `Nothing${cat === 'All' ? '' : ` in ${cat}`} for “${q}”.`}</p>
+          )}
+          {list.map((r, i) => {
+            const Icon = r.icon ?? GROUP_ICON[r.group] ?? (r.group === 'Quick actions' ? Zap : Search)
+            const header = r.group !== lastGroup
+            lastGroup = r.group
+            return (
+              <div key={`${r.group}-${i}`}>
+                {header && <p className="px-5 pt-3 pb-1 text-[length:calc(10.5px*var(--fz))] font-semibold uppercase tracking-widest" style={{ color: 'var(--text3)' }}>{label(r.group)}</p>}
+                <button data-i={i} onMouseEnter={() => setSel(i)} onClick={() => go(r.to)} role="option" aria-selected={sel === i}
+                        className="w-full text-start px-3 mx-0 py-2 flex items-center gap-3 rounded-lg" style={{ background: sel === i ? 'var(--bg3)' : 'transparent', width: 'calc(100% - 16px)', marginInline: 8 }}>
+                  <span className="w-8 h-8 rounded-lg grid place-items-center shrink-0 border" style={{ background: 'var(--card)', borderColor: 'var(--border)', color: 'var(--text2)' }}><Icon className="w-4 h-4" /></span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate" style={{ color: 'var(--text)' }}>{mark(r.title)}</span>
+                    {r.subtitle && <span className="block text-[length:calc(11.5px*var(--fz))] truncate" style={{ color: 'var(--text3)' }}>{r.subtitle}</span>}
+                  </span>
+                  {sel === i && r.to && <CornerDownLeft className="w-4 h-4 shrink-0" style={{ color: 'var(--text3)' }} />}
                 </button>
-              ))}
-            </div>
-          </div>
-        ) : items.length === 0 ? (
-          !busy && <p className="text-[12.5px] px-1" style={{ color: 'var(--text3)' }}>No suggestions{cat === 'All' ? '' : ` in ${cat}`} for “{q}”.</p>
-        ) : (
-          <div className="ayn-card overflow-hidden" style={{ borderRadius: 14 }} role="listbox">
-            {items.map((r, i) => {
-              const Icon = GROUP_ICON[r.group] ?? Search
-              const header = r.group !== lastGroup
-              lastGroup = r.group
-              return (
-                <div key={`${r.group}-${i}`}>
-                  {header && <p className="px-4 pt-2.5 pb-1 text-[10.5px] font-semibold uppercase tracking-widest border-t border-dotted first:border-0" style={{ color: 'var(--text3)', borderColor: 'var(--border2)' }}>{r.group === 'Versions' ? 'Database' : r.group === 'Health check' ? 'Health' : r.group}</p>}
-                  <button onMouseEnter={() => setSel(i)} onClick={() => go(r.to)} role="option" aria-selected={sel === i}
-                          className="w-full text-start px-4 py-2 flex items-center gap-3" style={{ background: sel === i ? 'var(--bg2)' : 'transparent' }}>
-                    <span className="w-7 h-7 rounded-lg grid place-items-center shrink-0" style={{ background: 'var(--bg3)', color: 'var(--text2)' }}><Icon className="w-3.5 h-3.5" /></span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block text-[13px] truncate" style={{ color: 'var(--text2)' }}>{mark(r.title)}</span>
-                      <span className="block text-[11.5px] truncate" style={{ color: 'var(--text3)' }}>{r.subtitle}</span>
-                    </span>
-                    {sel === i && <span className="text-[11px] shrink-0" style={{ color: 'var(--text3)' }}>Enter ↵</span>}
-                  </button>
-                </div>
-              )
-            })}
-          </div>
-        )}
-        <p className="text-[11px] text-center" style={{ color: 'var(--text3)' }}>↑ ↓ to move · Enter to open · Esc to close · Ctrl+F from anywhere</p>
+              </div>
+            )
+          })}
+        </div>
+        <div className="hidden sm:flex items-center gap-4 px-5 h-10 border-t text-[length:calc(11px*var(--fz))]" style={{ borderColor: 'var(--border)', color: 'var(--text3)', background: 'var(--bg2)' }}>
+          <span><kbd className="font-mono">↑↓</kbd> move</span><span><kbd className="font-mono">Enter</kbd> open</span><span><kbd className="font-mono">Tab</kbd> next category</span>
+          <span className="ms-auto"><kbd className="font-mono">Ctrl+F</kbd> from anywhere</span>
+        </div>
       </div>
-    </Drawer>
-  )
+    </div>, document.body)
 }

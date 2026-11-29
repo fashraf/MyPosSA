@@ -68,11 +68,11 @@ function Toast({ tone, title, body, action, onDismiss }) {
       </span>
 
       <div className="flex-1 min-w-0">
-        <p className="text-[12.5px] font-medium" style={{ color: 'var(--text)' }}>{title}</p>
-        {body && <p className="text-[12.5px] mt-0.5" style={{ color: 'var(--text2)' }}>{body}</p>}
+        <p className="text-[length:calc(12.5px*var(--fz))] font-medium" style={{ color: 'var(--text)' }}>{title}</p>
+        {body && <p className="text-[length:calc(12.5px*var(--fz))] mt-0.5" style={{ color: 'var(--text2)' }}>{body}</p>}
         {action && (
           <button onClick={() => { action.onClick(); onDismiss() }}
-                  className="text-[12.5px] font-medium mt-1.5 hover:underline"
+                  className="text-[length:calc(12.5px*var(--fz))] font-medium mt-1.5 hover:underline"
                   style={{ color: colour }}>
             {action.label}
           </button>

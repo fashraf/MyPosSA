@@ -2,7 +2,7 @@
 
 /* The reading size for the whole console. Set once here rather than repeated
    on every element, so it can be raised in one place. */
-:root { --base-size: 12.5px; }
+:root { --fz: 1.16; --base-size: calc(12.5px * var(--fz)); }  /* --fz is set by the A−/A+ control; 1.16 = 14.5px */
 html { font-size: 100%; }
 body { font-size: var(--base-size); line-height: 1.55; }
 input, select, textarea, button, table { font-size: var(--base-size); }
@@ -309,3 +309,11 @@ h1, h2, h3, h4, .font-semibold, .font-medium, th { font-weight: 600; }
 .font-mono, code, pre, kbd { font-family: 'JetBrains Mono', ui-monospace, monospace; }
 /* Cards in a row are the same height; text inside never pushes a card wider. */
 .ayn-grid > * { min-width: 0; height: 100%; }
+
+/* App-like on phones and tablets: the page itself never moves, bounces or pulls to refresh; only the inner panes scroll. */
+html, body, #root { height: 100%; overflow: hidden; overscroll-behavior: none; }
+body { position: fixed; inset: 0; touch-action: manipulation; -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; }
+main, nav, .overflow-y-auto, .overflow-auto { overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+.h-screen { height: 100dvh !important; }
+@media (max-width: 640px) { input, select, textarea { font-size: max(16px, var(--base-size)) !important; } }
+@supports (padding: env(safe-area-inset-bottom)) { #root { padding-bottom: env(safe-area-inset-bottom); padding-top: env(safe-area-inset-top); } }

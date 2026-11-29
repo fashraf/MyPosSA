@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { Pager, usePaged } from '../ayn'
 import {
   Building2, Check, CreditCard, MapPin, Pencil, Plus, Search, Trash2, Wrench, X, XCircle,
 } from 'lucide-react'
@@ -104,6 +105,7 @@ export default function MasterData() {
       draft._original ? `${row.label} updated` : `${row.label} added`)
   }
 
+  const pg = usePaged(shown)
   return (
     <div className="space-y-3">
       <PageHeader
@@ -112,88 +114,83 @@ export default function MasterData() {
         actions={
           <button onClick={() => setDraft({ _original: null })}
                   title={`Add a ${def.singular}`}
-                  className="px-3.5 py-2 rounded-xl border text-[12.5px] font-medium inline-flex items-center gap-1.5"
+                  className="px-3.5 py-2 rounded-xl border text-[length:calc(12.5px*var(--fz))] font-medium inline-flex items-center gap-1.5"
                   style={{ background: 'var(--primary)', borderColor: 'var(--primary)', color: 'var(--primary-fg)' }}>
             <Plus className="w-4 h-4" /> Add {def.singular}
           </button>
         }
-        strip={
-          <div className="space-y-2">
-          <div className="rounded-xl border" style={CARD}><SubNav items={MAINT_NAV} /></div>
-          <div className="flex flex-wrap items-center gap-1.5">
-            {Object.entries(SETS).map(([key, s]) => {
-              const on = key === set
-              const Icon = s.icon
-              const count = (local[key] ?? []).length || null
-
-              return (
-                <button key={key} onClick={() => { setSet(key); setQ(''); setDraft(null) }}
-                        title={`Manage ${s.label.toLowerCase()}`}
-                        className="px-3 py-2 rounded-xl border text-[12.5px] font-medium inline-flex items-center gap-1.5"
-                        style={on
-                          ? { background: 'var(--primary-light)', borderColor: 'var(--primary)',
-                              color: 'var(--primary)' }
-                          : { background: 'var(--card)', borderColor: 'var(--border)',
-                              color: 'var(--text2)' }}>
-                  <Icon className="w-3.5 h-3.5" /> {s.label}
-                  {on && <span className="font-mono">({rows.length})</span>}
-                </button>
-              )
-            })}
-          </div>
-          </div>
-        }
+        strip={<div className="rounded-xl border" style={CARD}><SubNav items={MAINT_NAV} /></div>}
       />
 
-      <div className="rounded-xl border overflow-hidden" style={CARD}>
-        <div className="px-3 py-2 flex items-center gap-2"
-             style={{ background: 'var(--bg2)', borderBottom: '1px solid var(--border)' }}>
-          <Search className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--text3)' }} />
-          <input value={q} onChange={(e) => setQ(e.target.value)}
-                 placeholder={`Filter ${def.label.toLowerCase()}`}
-                 className="flex-1 bg-transparent outline-none text-[12.5px] py-1"
-                 style={{ color: 'var(--text)' }} />
-          <span className="text-[12.5px] shrink-0" style={{ color: 'var(--text3)' }}>
-            {shown.length === rows.length ? `${rows.length}` : `${shown.length} of ${rows.length}`}
-          </span>
+      <div className="grid gap-3 lg:grid-cols-[240px_1fr] items-start">
+        {/* The lists, as a tidy menu with counts. */}
+        <div className="ayn-card p-1.5 flex lg:flex-col gap-1 overflow-x-auto">
+          {Object.entries(SETS).map(([key, s]) => {
+            const on = key === set
+            const Icon = s.icon
+            const n = (local[key] ?? (on ? rows : null))?.length
+            return (
+              <button key={key} onClick={() => { setSet(key); setQ(''); setDraft(null) }}
+                      className="shrink-0 flex items-center gap-2.5 px-2.5 h-10 rounded-lg text-start transition-colors"
+                      style={on ? { background: 'var(--bg3)', color: 'var(--text)', fontWeight: 600 } : { color: 'var(--text2)' }}>
+                <span className="w-7 h-7 rounded-md grid place-items-center shrink-0" style={{ background: on ? 'var(--card)' : 'var(--bg2)', border: '1px solid var(--border)' }}>
+                  <Icon className="w-3.5 h-3.5" />
+                </span>
+                <span className="flex-1 whitespace-nowrap">{s.label}</span>
+                {n != null && <span className="text-[length:calc(11px*var(--fz))] tabular-nums rounded-full px-1.5" style={{ background: 'var(--bg2)', color: 'var(--text3)' }}>{n}</span>}
+              </button>
+            )
+          })}
+        </div>
+
+      <div className="ayn-card overflow-hidden">
+        <div className="px-4 py-3 flex flex-wrap items-center gap-3 border-b border-dotted" style={{ borderColor: 'var(--border2)' }}>
+          <div className="min-w-0">
+            <p className="font-semibold" style={{ color: 'var(--text)' }}>{def.label}</p>
+            <p className="text-[length:calc(11.5px*var(--fz))]" style={{ color: 'var(--text3)' }}>
+              {shown.length === rows.length ? `${rows.length} entries` : `${shown.length} of ${rows.length} entries`}
+            </p>
+          </div>
+          <span className="flex-1" />
+          <div className="flex items-center gap-2 px-3 h-9 rounded-lg border w-full sm:w-64" style={{ background: 'var(--bg2)', borderColor: 'var(--border)' }}>
+            <Search className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--text3)' }} />
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={`Filter ${def.label.toLowerCase()}`}
+                   className="flex-1 bg-transparent outline-none" style={{ color: 'var(--text)' }} />
+          </div>
         </div>
 
         <Async loading={loaded.loading} error={loaded.error} onRetry={loaded.retry}
                skeleton={<Skeleton rows={8} columns={3} />}
                noResults={!loaded.loading && shown.length === 0 && rows.length > 0}
                onClear={() => setQ('')}>
+          <div className="overflow-x-auto">
           <table className="w-full">
             <thead>
-              <tr style={{ background: 'var(--bg2)' }}>
+              <tr className="border-b border-dotted" style={{ borderColor: 'var(--border2)' }}>
                 {[...def.fields.map((f) => f.label), ''].map((h, i) => (
                   <th key={h || i}
-                      className={`px-3 py-2 text-[12.5px] font-bold uppercase tracking-widest ${i === def.fields.length ? 'text-end' : 'text-start'}`}
+                      className={`px-4 py-2 text-[length:calc(11px*var(--fz))] font-medium uppercase tracking-wider whitespace-nowrap ${i === def.fields.length ? 'text-end' : 'text-start'}`}
                       style={{ color: 'var(--text3)' }}>{h}</th>
                 ))}
               </tr>
             </thead>
             <tbody>
-              {shown.map((r) => (
-                <tr key={r.value ?? r.key} style={{ borderTop: '1px solid var(--border)' }}>
-                  {def.fields.map((f) => (
-                    <td key={f.key} className="px-3 py-2 text-[12.5px]"
-                        dir={f.dir} style={{ color: r[f.key] ? 'var(--text)' : 'var(--text3)' }}>
-                      {r[f.key] || (f.dir === 'rtl' ? 'not set' : '—')}
+              {pg.rows.map((r) => (
+                <tr key={r.value ?? r.key} className="group border-b border-dotted hover:bg-black/[.02]" style={{ borderColor: 'var(--border)' }}>
+                  {def.fields.map((f, i) => (
+                    <td key={f.key} className="px-4 py-2.5" dir={f.dir}
+                        style={{ color: r[f.key] ? (i === 0 ? 'var(--text)' : 'var(--text2)') : 'var(--text3)', fontWeight: i === 0 ? 600 : 400 }}>
+                      {r[f.key] || '—'}
                     </td>
                   ))}
-                  <td className="px-3 py-2 text-end">
-                    <span className="inline-flex gap-1.5">
-                      <button onClick={() => setDraft({ ...r, _original: r.value ?? r.key })}
-                              title={`Edit ${r.label}`}
-                              className="w-8 h-8 rounded-lg border grid place-items-center"
-                              style={{ background: 'var(--card2)', borderColor: 'var(--border)',
-                                       color: 'var(--text2)' }}>
+                  <td className="px-4 py-2 text-end">
+                    <span className="inline-flex gap-1 opacity-70 group-hover:opacity-100">
+                      <button onClick={() => setDraft({ ...r, _original: r.value ?? r.key })} title={`Edit ${r.label}`}
+                              className="w-8 h-8 rounded-lg grid place-items-center hover:bg-black/[.05]" style={{ color: 'var(--text2)' }}>
                         <Pencil className="w-3.5 h-3.5" />
                       </button>
                       <button onClick={() => setConfirm(r)} title={`Remove ${r.label}`}
-                              className="w-8 h-8 rounded-lg border grid place-items-center"
-                              style={{ background: 'var(--card2)', borderColor: 'var(--border)',
-                                       color: 'var(--danger)' }}>
+                              className="w-8 h-8 rounded-lg grid place-items-center hover:bg-black/[.05]" style={{ color: 'var(--danger)' }}>
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
                     </span>
@@ -202,10 +199,13 @@ export default function MasterData() {
               ))}
             </tbody>
           </table>
+          </div>
+          <Pager p={pg} />
         </Async>
       </div>
+      </div>
 
-      <p className="text-[12.5px]" style={{ color: 'var(--text3)' }}>
+      <p className="text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--text3)' }}>
         Changes are held for this session. They will persist once the
         master-data endpoints are behind this screen.
       </p>
@@ -216,7 +216,7 @@ export default function MasterData() {
           <div className="grid gap-3" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))' }}>
             {def.fields.map((f) => (
               <label key={f.key} className="block">
-                <span className="text-[12.5px]" style={{ color: 'var(--text3)' }}>
+                <span className="text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--text3)' }}>
                   {f.label}
                   {f.required
                     ? <span style={{ color: 'var(--danger)' }}> *</span>
@@ -231,14 +231,14 @@ export default function MasterData() {
                   ) : (
                     <input value={draft[f.key] ?? ''} dir={f.dir} placeholder={f.placeholder}
                            onChange={(e) => setDraft({ ...draft, [f.key]: e.target.value })}
-                           className="w-full px-3 py-2 rounded-lg border text-[12.5px] outline-none"
+                           className="w-full px-3 py-2 rounded-lg border text-[length:calc(12.5px*var(--fz))] outline-none"
                            style={{ background: 'var(--bg2)', color: 'var(--text)',
                                     borderColor: errors[f.key] ? 'var(--danger)' : 'var(--border)' }} />
                   )}
                 </div>
 
                 {errors[f.key] && (
-                  <p className="text-[12.5px] mt-1" style={{ color: 'var(--danger)' }}>{errors[f.key]}</p>
+                  <p className="text-[length:calc(12.5px*var(--fz))] mt-1" style={{ color: 'var(--danger)' }}>{errors[f.key]}</p>
                 )}
               </label>
             ))}
@@ -246,11 +246,11 @@ export default function MasterData() {
 
           <div className="flex justify-end gap-2 mt-4">
             <button onClick={() => setDraft(null)}
-                    className="px-3.5 py-2 rounded-xl border text-[12.5px]"
+                    className="px-3.5 py-2 rounded-xl border text-[length:calc(12.5px*var(--fz))]"
                     style={{ background: 'var(--card2)', borderColor: 'var(--border)',
                              color: 'var(--text)' }}>Cancel</button>
             <button onClick={save} disabled={Object.keys(errors).length > 0}
-                    className="px-3.5 py-2 rounded-xl border text-[12.5px] font-medium inline-flex items-center gap-1.5 disabled:opacity-50"
+                    className="px-3.5 py-2 rounded-xl border text-[length:calc(12.5px*var(--fz))] font-medium inline-flex items-center gap-1.5 disabled:opacity-50"
                     style={{ background: 'var(--primary)', borderColor: 'var(--primary)', color: 'var(--primary-fg)' }}>
               <Check className="w-3.5 h-3.5" /> Save
             </button>
@@ -261,26 +261,26 @@ export default function MasterData() {
       {confirm && (
         <Sheet title={`Remove ${confirm.label}`} icon={Trash2} danger
                onClose={() => setConfirm(null)}>
-          <p className="text-[12.5px]" style={{ color: 'var(--text2)' }}>
+          <p className="text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--text2)' }}>
             {confirm.label} will no longer be offered when creating or editing a
             client.
           </p>
           {/* The thing people forget: removing an option does not unset it on
               the clients already using it. */}
-          <p className="text-[12.5px] mt-2" style={{ color: 'var(--text2)' }}>
+          <p className="text-[length:calc(12.5px*var(--fz))] mt-2" style={{ color: 'var(--text2)' }}>
             Clients already using it keep it — this only removes it from the
             list of choices.
           </p>
 
           <div className="flex justify-end gap-2 mt-4">
             <button onClick={() => setConfirm(null)}
-                    className="px-3.5 py-2 rounded-xl border text-[12.5px]"
+                    className="px-3.5 py-2 rounded-xl border text-[length:calc(12.5px*var(--fz))]"
                     style={{ background: 'var(--card2)', borderColor: 'var(--border)',
                              color: 'var(--text)' }}>Cancel</button>
             <button onClick={() => commit(
                       rows.filter((r) => (r.value ?? r.key) !== (confirm.value ?? confirm.key)),
                       `${confirm.label} removed`)}
-                    className="px-3.5 py-2 rounded-xl border text-[12.5px] font-medium"
+                    className="px-3.5 py-2 rounded-xl border text-[length:calc(12.5px*var(--fz))] font-medium"
                     style={{ background: 'var(--danger)', borderColor: 'var(--danger)', color: '#fff' }}>
               Remove
             </button>
@@ -303,7 +303,7 @@ function Sheet({ title, icon: Icon, danger, onClose, children }) {
            style={{ ...CARD, boxShadow: 'var(--shadow-md)' }}>
         <div className="px-4 py-3 flex items-center justify-between"
              style={{ background: 'var(--bg2)', borderBottom: `2px solid ${accent}` }}>
-          <p className="text-[12.5px] font-bold uppercase tracking-widest flex items-center gap-1.5"
+          <p className="text-[length:calc(12.5px*var(--fz))] font-bold uppercase tracking-widest flex items-center gap-1.5"
              style={{ color: accent }}>
             {Icon && <Icon className="w-3.5 h-3.5" />} {title}
           </p>

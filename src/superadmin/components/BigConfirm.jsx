@@ -46,10 +46,10 @@ export default function BigConfirm({
                       : <Check className="w-4 h-4" style={{ color: accent }} />}
             </span>
             <div>
-              <h2 className="text-[12.5px] font-bold uppercase tracking-widest"
+              <h2 className="text-[length:calc(12.5px*var(--fz))] font-bold uppercase tracking-widest"
                   style={{ color: accent }}>{title}</h2>
               {subtitle && (
-                <p className="text-[12.5px] mt-0.5" style={{ color: 'var(--text2)' }}>{subtitle}</p>
+                <p className="text-[length:calc(12.5px*var(--fz))] mt-0.5" style={{ color: 'var(--text2)' }}>{subtitle}</p>
               )}
             </div>
           </div>
@@ -65,7 +65,7 @@ export default function BigConfirm({
             <div className="rounded-xl border px-3.5 py-2.5"
                  style={{ background: 'var(--warning-light)', borderColor: 'var(--warning)' }}>
               {warnings.map((w) => (
-                <p key={w} className="text-[12.5px] flex items-start gap-2"
+                <p key={w} className="text-[length:calc(12.5px*var(--fz))] flex items-start gap-2"
                    style={{ color: 'var(--warning)' }}>
                   <AlertTriangle className="w-4 h-4 mt-0.5 shrink-0" /> {w}
                 </p>
@@ -75,7 +75,7 @@ export default function BigConfirm({
 
           {facts.length > 0 && (
             <section>
-              <h3 className="text-[12.5px] font-bold uppercase tracking-widest mb-3"
+              <h3 className="text-[length:calc(12.5px*var(--fz))] font-bold uppercase tracking-widest mb-3"
                   style={{ color: 'var(--text3)' }}>Where this client stands</h3>
               {/* Four across, one row. Six cards wrapped onto two rows read as
                   a pile; four read as a summary. */}
@@ -85,10 +85,10 @@ export default function BigConfirm({
                   <div key={f.label} className="rounded-xl border px-3 py-2"
                        style={{ background: 'var(--bg2)', borderColor: 'var(--border)',
                                 borderInlineStart: `2px solid ${f.tone ?? 'var(--border)'}` }}>
-                    <p className="text-[12.5px]" style={{ color: 'var(--text3)' }}>{f.label}</p>
-                    <p className="font-mono text-[12.5px] font-bold mt-1"
+                    <p className="text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--text3)' }}>{f.label}</p>
+                    <p className="font-mono text-[length:calc(12.5px*var(--fz))] font-bold mt-1"
                        style={{ color: f.tone ?? 'var(--text)' }}>{f.value}</p>
-                    {f.note && <p className="text-[12.5px] mt-0.5" style={{ color: 'var(--text3)' }}>{f.note}</p>}
+                    {f.note && <p className="text-[length:calc(12.5px*var(--fz))] mt-0.5" style={{ color: 'var(--text3)' }}>{f.note}</p>}
                   </div>
                 ))}
               </div>
@@ -97,7 +97,7 @@ export default function BigConfirm({
 
           {timeline && (
             <section>
-              <h3 className="text-[12.5px] font-bold uppercase tracking-widest mb-2"
+              <h3 className="text-[length:calc(12.5px*var(--fz))] font-bold uppercase tracking-widest mb-2"
                   style={{ color: 'var(--text3)' }}>Their journey so far</h3>
               <div className="rounded-xl border px-3 py-2.5"
                    style={{ background: 'var(--bg2)', borderColor: 'var(--border)' }}>
@@ -114,13 +114,13 @@ export default function BigConfirm({
               {disables.length > 0 && (
                 <div className="rounded-xl border px-3.5 py-3"
                      style={{ background: 'var(--danger-light)', borderColor: 'var(--danger)' }}>
-                  <h3 className="text-[12.5px] font-bold uppercase tracking-widest mb-2 flex items-center gap-1.5"
+                  <h3 className="text-[length:calc(12.5px*var(--fz))] font-bold uppercase tracking-widest mb-2 flex items-center gap-1.5"
                       style={{ color: 'var(--danger)' }}>
                     <Ban className="w-4 h-4" /> What stops working
                   </h3>
                   <ul className="space-y-1">
                     {disables.map((d) => (
-                      <li key={d} className="text-[12.5px] flex items-start gap-2"
+                      <li key={d} className="text-[length:calc(12.5px*var(--fz))] flex items-start gap-2"
                           style={{ color: 'var(--danger)' }}>
                         <ArrowRight className="w-3.5 h-3.5 mt-0.5 shrink-0" /> {d}
                       </li>
@@ -132,13 +132,13 @@ export default function BigConfirm({
               {remains.length > 0 && (
                 <div className="rounded-xl border px-3.5 py-3"
                      style={{ background: 'var(--success-light)', borderColor: 'var(--success)' }}>
-                  <h3 className="text-[12.5px] font-bold uppercase tracking-widest mb-2 flex items-center gap-1.5"
+                  <h3 className="text-[length:calc(12.5px*var(--fz))] font-bold uppercase tracking-widest mb-2 flex items-center gap-1.5"
                       style={{ color: 'var(--success)' }}>
                     <Database className="w-4 h-4" /> What is kept
                   </h3>
                   <ul className="space-y-1">
                     {remains.map((r) => (
-                      <li key={r} className="text-[12.5px] flex items-start gap-2"
+                      <li key={r} className="text-[length:calc(12.5px*var(--fz))] flex items-start gap-2"
                           style={{ color: 'var(--success)' }}>
                         <Check className="w-3.5 h-3.5 mt-0.5 shrink-0" /> {r}
                       </li>
@@ -154,7 +154,7 @@ export default function BigConfirm({
                      style={{ gridTemplateColumns: reasons ? 'minmax(0,1fr) minmax(0,1fr)' : '1fr' }}>
               {reasons && (
                 <div>
-                  <span className="text-[12.5px] font-bold uppercase tracking-widest"
+                  <span className="text-[length:calc(12.5px*var(--fz))] font-bold uppercase tracking-widest"
                         style={{ color: 'var(--text3)' }}>
                     Reason <span style={{ color: 'var(--danger)' }}>*</span>
                   </span>
@@ -170,16 +170,16 @@ export default function BigConfirm({
               )}
 
               <label className="block">
-                <span className="text-[12.5px] font-bold uppercase tracking-widest"
+                <span className="text-[length:calc(12.5px*var(--fz))] font-bold uppercase tracking-widest"
                       style={{ color: 'var(--text3)' }}>
                   Comment {!reasons && <span style={{ color: 'var(--danger)' }}>*</span>}
                 </span>
                 <textarea value={reason} onChange={(e) => setReason(e.target.value)} rows={2}
                           placeholder={reasons ? 'Anything worth adding' : 'Why is this being done?'}
-                          className="w-full mt-1 px-3 py-2 rounded-xl border text-[12.5px] outline-none"
+                          className="w-full mt-1 px-3 py-2 rounded-xl border text-[length:calc(12.5px*var(--fz))] outline-none"
                           style={{ background: 'var(--bg2)', borderColor: 'var(--border)',
                                    color: 'var(--text)' }} />
-                <span className="text-[12.5px]" style={{ color: 'var(--text3)' }}>
+                <span className="text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--text3)' }}>
                   Recorded in the audit log against your account, with a timestamp.
                 </span>
               </label>
@@ -187,7 +187,7 @@ export default function BigConfirm({
           )}
 
           {error && (
-            <p className="text-[12.5px] flex items-center gap-1.5" style={{ color: 'var(--danger)' }}>
+            <p className="text-[length:calc(12.5px*var(--fz))] flex items-center gap-1.5" style={{ color: 'var(--danger)' }}>
               <AlertTriangle className="w-4 h-4" /> {error}
             </p>
           )}
@@ -195,7 +195,7 @@ export default function BigConfirm({
 
         <footer className="px-5 py-3 flex items-center justify-between gap-3 shrink-0"
                 style={{ borderTop: '1px solid var(--border)', background: 'var(--bg2)' }}>
-          <p className="text-[12.5px]" style={{ color: 'var(--text3)' }}>
+          <p className="text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--text3)' }}>
             {requireReason && (reasons ? !reasonCode : !reason.trim())
               ? 'A reason is required before this can be confirmed.'
               : 'This takes effect immediately.'}
@@ -203,12 +203,12 @@ export default function BigConfirm({
 
           <div className="flex gap-2">
             <button onClick={onCancel} disabled={busy}
-                    className="px-4 py-2 rounded-xl border text-[12.5px]"
+                    className="px-4 py-2 rounded-xl border text-[length:calc(12.5px*var(--fz))]"
                     style={{ background: 'var(--card)', borderColor: 'var(--border)', color: 'var(--text)' }}>
               Cancel
             </button>
             <button onClick={go} disabled={busy || (requireReason && (reasons ? !reasonCode : !reason.trim()))}
-                    className="px-4 py-2 rounded-xl border text-[12.5px] font-medium disabled:opacity-50"
+                    className="px-4 py-2 rounded-xl border text-[length:calc(12.5px*var(--fz))] font-medium disabled:opacity-50"
                     style={{ background: accent, borderColor: accent, color: '#fff' }}>
               {busy ? 'Working…' : confirmLabel}
             </button>

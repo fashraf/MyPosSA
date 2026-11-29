@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { FreshBar, FontSize, MadeIn } from './shell'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import {
-  Activity, Ban, Blocks, Bug, Database, MonitorSmartphone, Timer, Building2, CalendarClock, ChevronDown, ClipboardList, Cpu, CreditCard, Eye, FileCheck2, FlaskConical, Gauge, Gavel, HeartPulse, History, Layers, LayoutDashboard, LifeBuoy, LogOut, Menu, Moon, Pencil, Plus, Receipt, RefreshCw, RotateCcw, Route, ScrollText, Search, Settings, Settings2, Smartphone, Sun, Terminal, TrendingUp, Users2, Wrench, X, Zap,
+  Activity, Ban, CalendarDays, Stethoscope, Blocks, Bug, Database, MonitorSmartphone, Timer, Building2, CalendarClock, ChevronDown, ClipboardList, Cpu, CreditCard, Eye, FileCheck2, FlaskConical, Gauge, Gavel, HeartPulse, History, Layers, LayoutDashboard, LifeBuoy, LogOut, Menu, Moon, Pencil, Plus, Receipt, RefreshCw, RotateCcw, Route, ScrollText, Search, Settings, Settings2, Smartphone, Sun, Terminal, TrendingUp, Users2, Wrench, X, Zap,
 } from 'lucide-react'
 import { useApp } from '../store/app'
 import { DEMO_ON } from '../lib/demo'
@@ -25,6 +26,8 @@ import { PulseOrb, SearchWindow, useStaySignedIn } from './quick'
 const NAV = [
   { to: '/superadmin', end: true, icon: LayoutDashboard, label: 'Overview', perm: 'overview' },
   { to: '/superadmin/clients', icon: Building2, label: 'Clients', perm: 'clients' },
+  { to: '/superadmin/checkup', icon: Stethoscope, label: 'Check-up', perm: 'platform' },
+  { to: '/superadmin/calendar', icon: CalendarDays, label: 'Calendar', perm: 'platform' },
   {
     label: 'Operations', perm: 'platform', icon: Activity,
     children: [
@@ -91,6 +94,8 @@ const KIND_LABEL = {
 }
 
 const CRUMBS = {
+  '/superadmin/checkup': ['Check-up'],
+  '/superadmin/calendar': ['Calendar'],
   '/superadmin': ['Overview'],
   '/superadmin/clients': ['Clients'],
   '/superadmin/clients/new': ['Clients', 'New client'],
@@ -198,9 +203,10 @@ export default function SuperAdminLayout() {
         <main ref={mainRef} className="flex-1 overflow-y-auto">
           {/* Pages carry their own breadcrumbs inside the header, so there is
               no separate band above them taking a line of its own. */}
-          <div className="px-5 py-4 min-h-full animate-fade-in">
+          <div key={loc.pathname} className="px-3 sm:px-5 py-4 min-h-[calc(100%-2rem)] animate-fade-in">
             {routeAllowed(loc.pathname, allowed) ? <Outlet /> : <Forbidden />}
           </div>
+          <MadeIn />
         </main>
       </div>
 
@@ -239,7 +245,7 @@ function Forbidden() {
   return (
     <div className="min-h-[60vh] grid place-items-center text-center">
       <div className="max-w-md space-y-2">
-        <p className="text-[11px] font-semibold uppercase tracking-widest" style={{ color: 'var(--text3)' }}>403</p>
+        <p className="text-[length:calc(11px*var(--fz))] font-semibold uppercase tracking-widest" style={{ color: 'var(--text3)' }}>403</p>
         <h1 className="text-2xl font-semibold" style={{ color: 'var(--text)' }}>Not part of your role</h1>
         <p style={{ color: 'var(--text2)' }}>This area is outside your persona's scope. Switch persona from the demo bar to see it.</p>
         <Link to="/superadmin" className="inline-block mt-2 rounded-lg border px-3 py-2 font-medium"
@@ -255,7 +261,7 @@ function DemoBar() {
   const navigate = useNavigate()
   const [confirm, setConfirm] = useState(false)
   return (
-    <div className="h-9 shrink-0 flex items-center gap-2 px-3 sm:px-4 text-[12px]"
+    <div className="h-9 shrink-0 flex items-center gap-2 px-3 sm:px-4 text-[length:calc(12px*var(--fz))]"
          style={{ background: 'var(--demo-bar)', color: '#d4d4d8' }}>
       <span className="inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 font-medium text-white" style={{ background: 'rgba(255,255,255,.1)' }}>
         <FlaskConical className="w-3 h-3" /> <span className="hidden sm:inline">Offline demo</span>
@@ -300,10 +306,10 @@ function SidebarColumn({ open, allowed, className = '', onClose, persona, admin 
         <AynMark size={32} rounded="rounded-lg" />
         {open && (
           <div className="min-w-0">
-            <p className="text-[13px] font-semibold min-h-[19px]" style={{ color: 'var(--text)' }}>
+            <p className="text-[length:calc(13px*var(--fz))] font-semibold min-h-[19px]" style={{ color: 'var(--text)' }}>
               <AynWord />
             </p>
-            <p className="text-[11.5px] truncate" style={{ color: 'var(--text3)' }}>Control plane</p>
+            <p className="text-[length:calc(11.5px*var(--fz))] truncate" style={{ color: 'var(--text3)' }}>Control plane</p>
           </div>
         )}
         {onClose && (
@@ -317,7 +323,7 @@ function SidebarColumn({ open, allowed, className = '', onClose, persona, admin 
       </div>
 
       <nav className="flex-1 overflow-y-auto py-3 px-3 space-y-0.5">
-        {open && <p className="px-2.5 pb-1.5 text-[12px] font-medium" style={{ color: 'var(--text3)' }}>Main menu</p>}
+        {open && <p className="px-2.5 pb-1.5 text-[length:calc(12px*var(--fz))] font-medium" style={{ color: 'var(--text3)' }}>Main menu</p>}
         {NAV.filter((n) => allowed(n.perm)).map((item) =>
           item.children
             ? <Group key={item.label} item={item} open={open} />
@@ -328,12 +334,12 @@ function SidebarColumn({ open, allowed, className = '', onClose, persona, admin 
       <div className="px-3 pb-3">
         <div className="flex items-center gap-2.5 rounded-xl border p-2"
              style={{ background: 'var(--card)', borderColor: 'var(--border)', boxShadow: 'var(--shadow)' }}>
-          <span className="w-8 h-8 rounded-full grid place-items-center text-[11px] font-semibold shrink-0"
+          <span className="w-8 h-8 rounded-full grid place-items-center text-[length:calc(11px*var(--fz))] font-semibold shrink-0"
                 style={{ background: 'var(--bg3)', color: 'var(--text)' }}>{persona?.initials ?? 'DA'}</span>
           {open && (
             <span className="min-w-0">
-              <span className="block text-[13px] font-semibold truncate" style={{ color: 'var(--text)' }}>{admin}</span>
-              <span className="block text-[11.5px] truncate" style={{ color: 'var(--text3)' }}>{persona?.title ?? 'Platform admin'}</span>
+              <span className="block text-[length:calc(13px*var(--fz))] font-semibold truncate" style={{ color: 'var(--text)' }}>{admin}</span>
+              <span className="block text-[length:calc(11.5px*var(--fz))] truncate" style={{ color: 'var(--text3)' }}>{persona?.title ?? 'Platform admin'}</span>
             </span>
           )}
         </div>
@@ -356,7 +362,7 @@ function Item({ to, end, icon: Icon, label, open, nested }) {
         : { color: 'var(--text2)', borderColor: 'transparent' }}
     >
       {Icon && <Icon className="w-4 h-4 shrink-0" />}
-      {open && <span className="text-[12.5px] font-medium truncate">{label}</span>}
+      {open && <span className="text-[length:calc(12.5px*var(--fz))] font-medium truncate">{label}</span>}
     </NavLink>
   )
 }
@@ -378,7 +384,7 @@ function Group({ item, open }) {
               className="w-full flex items-center gap-2.5 h-9 px-2.5 rounded-lg"
               style={{ color: inside ? 'var(--text)' : 'var(--text2)', fontWeight: inside ? 600 : 500 }}>
         {item.icon ? <item.icon className="w-4 h-4 shrink-0" /> : <Gauge className="w-4 h-4 shrink-0" />}
-        <span className="text-[12.5px] font-medium flex-1 text-start">{item.label}</span>
+        <span className="text-[length:calc(12.5px*var(--fz))] font-medium flex-1 text-start">{item.label}</span>
         <ChevronDown className={`w-3.5 h-3.5 transition-transform ${expanded ? '' : '-rotate-90'}`} />
       </button>
       {expanded && item.children.map((c) => <Item key={c.to} {...c} open nested />)}
@@ -428,7 +434,7 @@ function QuickLinks() {
         <div className="absolute end-0 top-11 w-[270px] rounded-xl border overflow-hidden z-50"
              style={{ background: 'var(--card)', borderColor: 'var(--border)',
                       boxShadow: 'var(--shadow-md)' }}>
-          <p className="px-4 py-2.5 text-[12.5px] font-bold uppercase tracking-widest"
+          <p className="px-4 py-2.5 text-[length:calc(12.5px*var(--fz))] font-bold uppercase tracking-widest"
              style={{ background: 'var(--bg2)', borderBottom: '1px solid var(--border)',
                       color: 'var(--text)' }}>Quick actions</p>
 
@@ -437,15 +443,15 @@ function QuickLinks() {
                     className="w-full px-4 py-2 text-start flex items-center gap-2.5">
               <Icon className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--primary)' }} />
               <span className="min-w-0">
-                <span className="block text-[12.5px] truncate" style={{ color: 'var(--text)' }}>{label}</span>
+                <span className="block text-[length:calc(12.5px*var(--fz))] truncate" style={{ color: 'var(--text)' }}>{label}</span>
                 {hint && (
-                  <span className="block text-[12.5px] truncate" style={{ color: 'var(--text3)' }}>{hint}</span>
+                  <span className="block text-[length:calc(12.5px*var(--fz))] truncate" style={{ color: 'var(--text3)' }}>{hint}</span>
                 )}
               </span>
             </button>
           ))}
 
-          <p className="px-4 py-2 text-[12.5px]"
+          <p className="px-4 py-2 text-[length:calc(12.5px*var(--fz))]"
              style={{ borderTop: '1px solid var(--border)', color: 'var(--text3)' }}>
             Press <kbd className="font-mono">?</kbd> for keyboard shortcuts
           </p>
@@ -516,7 +522,7 @@ function TopBar({ onBurger, theme, toggleTheme, signOut, admin, searchRef, onSea
   const initials = (admin ?? 'SA').split(' ').map((p) => p[0]).slice(0, 2).join('').toUpperCase()
 
   return (
-    <header className="h-14 shrink-0 flex items-center gap-3 px-4"
+    <header className="h-14 shrink-0 flex items-center gap-1.5 sm:gap-3 px-2 sm:px-4"
             style={{ background: 'var(--card)', borderBottom: '1px solid var(--border)' }}>
       <button onClick={onBurger} className="w-9 h-9 rounded-lg grid place-items-center shrink-0"
               style={{ color: 'var(--text2)' }} title="Toggle menu" aria-label="Toggle menu">
@@ -530,7 +536,7 @@ function TopBar({ onBurger, theme, toggleTheme, signOut, admin, searchRef, onSea
           <Search className="w-4 h-4 shrink-0" style={{ color: 'var(--text3)' }} />
           <input value={q} onChange={(e) => setQ(e.target.value)} readOnly
                  placeholder="Search clients, invoice no., users, errors, versions, health…  (Ctrl+F)"
-                 className="w-full py-2 bg-transparent outline-none text-[12.5px]"
+                 className="w-full py-2 bg-transparent outline-none text-[length:calc(12.5px*var(--fz))]"
                  style={{ color: 'var(--text)' }} />
           {q ? (
             <button onClick={() => { setQ(''); setResults([]) }} style={{ color: 'var(--text3)' }}
@@ -540,7 +546,7 @@ function TopBar({ onBurger, theme, toggleTheme, signOut, admin, searchRef, onSea
           ) : (
             /* Shown rather than documented. A shortcut nobody discovers is a
                shortcut nobody has. */
-            <kbd className="px-1.5 py-0.5 rounded-md border font-mono text-[12.5px] shrink-0 hidden sm:block"
+            <kbd className="px-1.5 py-0.5 rounded-md border font-mono text-[length:calc(12.5px*var(--fz))] shrink-0 hidden sm:block"
                  title="Press / to search"
                  style={{ background: 'var(--card)', borderColor: 'var(--border)',
                           color: 'var(--text3)' }}>/</kbd>
@@ -554,7 +560,7 @@ function TopBar({ onBurger, theme, toggleTheme, signOut, admin, searchRef, onSea
                         boxShadow: 'var(--shadow-md)' }}>
             {recent.length > 0 && (
               <div>
-                <p className="px-4 pt-3 pb-1 text-[12.5px] font-bold uppercase tracking-widest"
+                <p className="px-4 pt-3 pb-1 text-[length:calc(12.5px*var(--fz))] font-bold uppercase tracking-widest"
                    style={{ color: 'var(--text3)' }}>Needs attention</p>
                 {recent.map((r) => (
                   <button key={r.id}
@@ -562,14 +568,14 @@ function TopBar({ onBurger, theme, toggleTheme, signOut, admin, searchRef, onSea
                           className="w-full px-4 py-2 text-start flex items-center gap-2.5">
                     <Building2 className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--warning)' }} />
                     <span className="min-w-0 flex-1">
-                      <span className="block text-[12.5px] truncate" style={{ color: 'var(--text)' }}>
+                      <span className="block text-[length:calc(12.5px*var(--fz))] truncate" style={{ color: 'var(--text)' }}>
                         {r.name}
                       </span>
-                      <span className="block text-[12.5px] truncate" style={{ color: 'var(--text3)' }}>
+                      <span className="block text-[length:calc(12.5px*var(--fz))] truncate" style={{ color: 'var(--text3)' }}>
                         {r.issue}
                       </span>
                     </span>
-                    <span className="font-mono text-[12.5px] shrink-0" style={{ color: 'var(--text3)' }}>
+                    <span className="font-mono text-[length:calc(12.5px*var(--fz))] shrink-0" style={{ color: 'var(--text3)' }}>
                       {r.id}
                     </span>
                   </button>
@@ -578,7 +584,7 @@ function TopBar({ onBurger, theme, toggleTheme, signOut, admin, searchRef, onSea
             )}
 
             <div style={{ borderTop: recent.length ? '1px solid var(--border)' : undefined }}>
-              <p className="px-4 pt-3 pb-1 text-[12.5px] font-bold uppercase tracking-widest"
+              <p className="px-4 pt-3 pb-1 text-[length:calc(12.5px*var(--fz))] font-bold uppercase tracking-widest"
                  style={{ color: 'var(--text3)' }}>Quick links</p>
               {[
                 [Users2, 'Clients', '/superadmin/clients'],
@@ -591,7 +597,7 @@ function TopBar({ onBurger, theme, toggleTheme, signOut, admin, searchRef, onSea
                 [FileCheck2, 'ZATCA phase 2', '/superadmin/zatca'],
               ].map(([Icon, label, to]) => (
                 <button key={to} onClick={() => { setFocused(false); navigate(to) }}
-                        className="w-full px-4 py-2 text-start flex items-center gap-2.5 text-[12.5px]"
+                        className="w-full px-4 py-2 text-start flex items-center gap-2.5 text-[length:calc(12.5px*var(--fz))]"
                         style={{ color: 'var(--text2)' }}>
                   <Icon className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--primary)' }} /> {label}
                 </button>
@@ -604,11 +610,11 @@ function TopBar({ onBurger, theme, toggleTheme, signOut, admin, searchRef, onSea
           <div className="absolute top-11 inset-x-0 rounded-xl border overflow-hidden z-50 max-h-[480px] overflow-y-auto"
                style={{ background: 'var(--card)', borderColor: 'var(--border)', boxShadow: 'var(--shadow-md)' }}>
             {busy && (
-              <p className="px-4 py-3 text-[12.5px]" style={{ color: 'var(--text3)' }}>Searching…</p>
+              <p className="px-4 py-3 text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--text3)' }}>Searching…</p>
             )}
 
             {!busy && results.length === 0 && (
-              <p className="px-4 py-3 text-[12.5px]" style={{ color: 'var(--text3)' }}>
+              <p className="px-4 py-3 text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--text3)' }}>
                 Nothing matches “{q.trim()}”.
               </p>
             )}
@@ -617,7 +623,7 @@ function TopBar({ onBurger, theme, toggleTheme, signOut, admin, searchRef, onSea
                 two rather than eight things that happen to match. */}
             {[...new Set(results.map((r) => r.group))].map((group) => (
               <div key={group}>
-                <p className="px-4 pt-3 pb-1 text-[11px] font-semibold uppercase tracking-widest"
+                <p className="px-4 pt-3 pb-1 text-[length:calc(11px*var(--fz))] font-semibold uppercase tracking-widest"
                    style={{ color: 'var(--text3)' }}>
                   {group}
                 </p>
@@ -627,10 +633,10 @@ function TopBar({ onBurger, theme, toggleTheme, signOut, admin, searchRef, onSea
                   <button key={`${r.kind}-${r.id}`}
                           onClick={() => { setQ(''); setResults([]); navigate(r.to) }}
                           className="w-full px-4 py-2 text-start block">
-                    <span className="block text-[12.5px] truncate" style={{ color: 'var(--text)' }}>
+                    <span className="block text-[length:calc(12.5px*var(--fz))] truncate" style={{ color: 'var(--text)' }}>
                       {r.title}
                     </span>
-                    <span className="block text-[12.5px] truncate" style={{ color: 'var(--text3)' }}>
+                    <span className="block text-[length:calc(12.5px*var(--fz))] truncate" style={{ color: 'var(--text3)' }}>
                       {r.subtitle}
                     </span>
                   </button>
@@ -645,13 +651,15 @@ function TopBar({ onBurger, theme, toggleTheme, signOut, admin, searchRef, onSea
         <QuickLinks />
         <NotificationBell items={alerts} />
 
+        <FreshBar />
+        <FontSize />
         <button onClick={toggleTheme} className="w-9 h-9 rounded-lg grid place-items-center"
                 style={{ color: 'var(--text2)' }}
                 title={theme === 'dark' ? 'Switch to light' : 'Switch to dark'}>
           {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
         </button>
 
-        <div className="w-8 h-8 rounded-full grid place-items-center font-bold text-[12.5px]"
+        <div className="w-8 h-8 rounded-full grid place-items-center font-bold text-[length:calc(12.5px*var(--fz))]"
              style={{ background: 'var(--primary-light)', color: 'var(--primary)' }}
              title={admin ?? 'Super Admin'}>{initials}</div>
 
@@ -672,7 +680,7 @@ function Versions() {
   const [api, setApi] = useState(null)
   useEffect(() => { fetch('/health').then((r) => r.json()).then((d) => setApi(d.version)).catch(() => {}) }, [])
   return (
-    <p className="px-5 pb-2 text-[11px] tabular-nums" style={{ color: 'var(--text3)' }} title="Major changes with big releases; the number after the dot goes up with every upload">
+    <p className="px-5 pb-2 text-[length:calc(11px*var(--fz))] tabular-nums" style={{ color: 'var(--text3)' }} title="Major changes with big releases; the number after the dot goes up with every upload">
       Ayn v{APP_VERSION}{api ? ` · API v${api}` : ''}
     </p>
   )

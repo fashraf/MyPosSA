@@ -21,7 +21,7 @@ const CARD = { background: 'var(--card)', borderColor: 'var(--border)' }
 export const RegStatus = ({ status }) => {
   const s = REGISTRATION_STATUS[status] ?? { label: status, tone: 'var(--text3)' }
   return (
-    <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-[12.5px]"
+    <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-[length:calc(12.5px*var(--fz))]"
           style={{ color: 'var(--text2)' }} title={s.meaning}>
       <span className="w-1.5 h-1.5 rounded-full shrink-0" style={{ background: s.tone }} />
       {s.label}
@@ -110,7 +110,7 @@ export function ZatcaRegistrations() {
         }
         actions={
           <button onClick={() => setCreating(true)}
-                  className="px-3 py-2 rounded-lg text-[12.5px] font-medium inline-flex items-center gap-1.5"
+                  className="px-3 py-2 rounded-lg text-[length:calc(12.5px*var(--fz))] font-medium inline-flex items-center gap-1.5"
                   style={{ background: 'var(--primary)', color: 'var(--primary-fg)' }}>
             <Plus className="w-4 h-4" /> New registration
           </button>
@@ -126,7 +126,7 @@ export function ZatcaRegistrations() {
             <DataTable columns={columns} rows={rows.data ?? []}
                        searchKeys={['id', 'merchantName', 'vat', 'deviceName', 'serial', 'credentialId']}
                        initialSort={{ key: 'updatedAt', dir: 'desc' }}
-                       pageSize={10} onRowClick={setOpen} empty="No registrations." />
+                       pageSize={25} onRowClick={setOpen} empty="No registrations." />
           </Async>
         </div>
       </div>
@@ -189,9 +189,9 @@ function RegistrationDetail({ reg, onClose, onChanged }) {
                   style={{ background: 'var(--card)', borderBottom: '1px solid var(--border)' }}>
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
-                <h3 className="text-[12.5px] font-bold uppercase tracking-widest"
+                <h3 className="text-[length:calc(12.5px*var(--fz))] font-bold uppercase tracking-widest"
                     style={{ color: 'var(--text)' }}>{reg.id}</h3>
-                <p className="text-[12.5px] mt-0.5 truncate" style={{ color: 'var(--text3)' }}>
+                <p className="text-[length:calc(12.5px*var(--fz))] mt-0.5 truncate" style={{ color: 'var(--text3)' }}>
                   {reg.merchantName} · {reg.deviceName}
                 </p>
               </div>
@@ -199,14 +199,14 @@ function RegistrationDetail({ reg, onClose, onChanged }) {
             </div>
             <div className="flex items-center gap-3 mt-2">
               <RegStatus status={reg.status} />
-              <span className="text-[12.5px]" style={{ color: 'var(--text3)' }}>
+              <span className="text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--text3)' }}>
                 {ENVIRONMENTS[reg.environment]?.label}
               </span>
             </div>
             <div className="flex mt-2 -mb-3.5">
               {TABS.map(([k, label]) => (
                 <button key={k} onClick={() => setTab(k)}
-                        className="px-3 py-2 text-[12.5px] font-medium whitespace-nowrap"
+                        className="px-3 py-2 text-[length:calc(12.5px*var(--fz))] font-medium whitespace-nowrap"
                         style={tab === k
                           ? { color: 'var(--primary)', borderBottom: '2px solid var(--primary)' }
                           : { color: 'var(--text3)' }}>{label}</button>
@@ -241,7 +241,7 @@ function RegistrationDetail({ reg, onClose, onChanged }) {
                   ['Device', reg.deviceName],
                   ['Serial number', <Locked v={reg.serial} mono />],
                   ['Environment', <Locked v={ENVIRONMENTS[reg.environment]?.label} />],
-                  ['Gateway', <span className="font-mono text-[11.5px]">{ENVIRONMENTS[reg.environment]?.base}</span>],
+                  ['Gateway', <span className="font-mono text-[length:calc(11.5px*var(--fz))]">{ENVIRONMENTS[reg.environment]?.base}</span>],
                   ['Invoice counter (ICV)', <span className="font-mono">{num(reg.icv)}</span>],
                   ['Onboarding state', ONBOARDING_STATE[reg.onboarding]?.label ?? reg.onboarding],
                 ]} />
@@ -264,11 +264,11 @@ function RegistrationDetail({ reg, onClose, onChanged }) {
                   ['Expires', reg.notAfter ? onDate(reg.notAfter) : '—'],
                 ]} />
                 <div>
-                  <h4 className="text-[12.5px] font-bold uppercase tracking-widest mb-1.5"
+                  <h4 className="text-[length:calc(12.5px*var(--fz))] font-bold uppercase tracking-widest mb-1.5"
                       style={{ color: 'var(--text3)' }}>Compliance samples</h4>
                   <ul className="space-y-1">
                     {SAMPLES.map((s) => (
-                      <li key={s.id} className="flex items-center gap-2 text-[12.5px]"
+                      <li key={s.id} className="flex items-center gap-2 text-[length:calc(12.5px*var(--fz))]"
                           style={{ color: 'var(--text2)' }}>
                         <Check className="w-3.5 h-3.5 shrink-0"
                                style={{ color: reg.credentialState === 'ACTIVE'
@@ -294,11 +294,11 @@ function RegistrationDetail({ reg, onClose, onChanged }) {
                   {history.map((a) => (
                     <li key={a.id} className="py-2.5"
                         style={{ borderBottom: '1px solid var(--border)' }}>
-                      <p className="text-[12.5px] font-mono" style={{ color: 'var(--text)' }}>
+                      <p className="text-[length:calc(12.5px*var(--fz))] font-mono" style={{ color: 'var(--text)' }}>
                         {a.action}
                       </p>
-                      <p className="text-[12.5px]" style={{ color: 'var(--text2)' }}>{a.reason}</p>
-                      <p className="text-[12.5px]" style={{ color: 'var(--text3)' }}>
+                      <p className="text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--text2)' }}>{a.reason}</p>
+                      <p className="text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--text3)' }}>
                         {when(a.at)} · {a.actor}
                         {a.before != null && ` · ${a.before} → ${a.after}`}
                       </p>
@@ -313,25 +313,25 @@ function RegistrationDetail({ reg, onClose, onChanged }) {
                   style={{ background: 'var(--card)', borderTop: '1px solid var(--border)' }}>
             {reg.status === 'draft' ? (
               <button onClick={() => setConfirm('deleted')}
-                      className="px-3.5 py-2 rounded-lg border text-[12.5px]"
+                      className="px-3.5 py-2 rounded-lg border text-[length:calc(12.5px*var(--fz))]"
                       style={{ borderColor: 'var(--danger)', color: 'var(--danger)' }}>
                 Delete draft
               </button>
             ) : reg.status === 'suspended' ? (
               <button onClick={() => setConfirm('complianceCsid')}
-                      className="px-3.5 py-2 rounded-lg border text-[12.5px]"
+                      className="px-3.5 py-2 rounded-lg border text-[length:calc(12.5px*var(--fz))]"
                       style={{ background: 'var(--card2)', borderColor: 'var(--border)',
                                color: 'var(--text)' }}>
                 Lift suspension
               </button>
             ) : (
               <button onClick={() => setConfirm('suspended')}
-                      className="px-3.5 py-2 rounded-lg border text-[12.5px]"
+                      className="px-3.5 py-2 rounded-lg border text-[length:calc(12.5px*var(--fz))]"
                       style={{ borderColor: 'var(--warning)', color: 'var(--warning)' }}>
                 Suspend registration
               </button>
             )}
-            <span className="text-[12.5px] ms-auto" style={{ color: 'var(--text3)' }}>
+            <span className="text-[length:calc(12.5px*var(--fz))] ms-auto" style={{ color: 'var(--text3)' }}>
               Active is reached by the terminal confirming its certificate, never by hand.
             </span>
           </footer>
@@ -374,7 +374,7 @@ const Locked = ({ v, mono }) => (
 )
 
 const Note = ({ children }) => (
-  <p className="text-[12.5px] rounded-lg border px-3 py-2"
+  <p className="text-[length:calc(12.5px*var(--fz))] rounded-lg border px-3 py-2"
      style={{ background: 'var(--bg2)', borderColor: 'var(--border)', color: 'var(--text3)' }}>
     {children}
   </p>
@@ -385,8 +385,8 @@ const Facts = ({ rows }) => (
     {rows.map(([k, v], i) => (
       <div key={i} className="flex items-start gap-3 py-1.5"
            style={{ borderBottom: '1px solid var(--border)' }}>
-        <dt className="text-[12.5px] w-[180px] shrink-0" style={{ color: 'var(--text3)' }}>{k}</dt>
-        <dd className="text-[12.5px] min-w-0 flex-1" style={{ color: 'var(--text2)' }}>{v}</dd>
+        <dt className="text-[length:calc(12.5px*var(--fz))] w-[180px] shrink-0" style={{ color: 'var(--text3)' }}>{k}</dt>
+        <dd className="text-[length:calc(12.5px*var(--fz))] min-w-0 flex-1" style={{ color: 'var(--text2)' }}>{v}</dd>
       </div>
     ))}
   </dl>
@@ -460,9 +460,9 @@ function RegistrationWizard({ onClose, onDone }) {
         <header className="px-5 py-3.5 flex items-start justify-between gap-3"
                 style={{ borderBottom: '1px solid var(--border)' }}>
           <div>
-            <h3 className="text-[12.5px] font-bold uppercase tracking-widest"
+            <h3 className="text-[length:calc(12.5px*var(--fz))] font-bold uppercase tracking-widest"
                 style={{ color: 'var(--text)' }}>New ZATCA registration</h3>
-            <p className="text-[12.5px] mt-0.5" style={{ color: 'var(--text3)' }}>
+            <p className="text-[length:calc(12.5px*var(--fz))] mt-0.5" style={{ color: 'var(--text3)' }}>
               Step {step + 1} of {STEPS.length} · {STEPS[step].label}
             </p>
           </div>
@@ -471,7 +471,7 @@ function RegistrationWizard({ onClose, onDone }) {
 
         <ol className="flex gap-1.5 px-5 py-3" style={{ borderBottom: '1px solid var(--border)' }}>
           {STEPS.map((s, i) => (
-            <li key={s.key} className="flex-1 px-2 py-1.5 rounded-lg text-[12.5px] text-center"
+            <li key={s.key} className="flex-1 px-2 py-1.5 rounded-lg text-[length:calc(12.5px*var(--fz))] text-center"
                 style={i === step
                   ? { background: 'var(--primary-light)', color: 'var(--primary)', fontWeight: 600 }
                   : { color: i < step ? 'var(--success)' : 'var(--text3)' }}>
@@ -548,7 +548,7 @@ function RegistrationWizard({ onClose, onDone }) {
                                 .map(([k, v]) => ({ value: k, label: v.label }))} />
               </Field>
               <Facts rows={[
-                ['Gateway', <span className="font-mono text-[11.5px]">{ENVIRONMENTS[environment].base}</span>],
+                ['Gateway', <span className="font-mono text-[length:calc(11.5px*var(--fz))]">{ENVIRONMENTS[environment].base}</span>],
                 ['Credential store', environment === 'core' ? 'Production' : 'Simulation'],
               ]} />
               {environment === 'core' ? (
@@ -587,13 +587,13 @@ function RegistrationWizard({ onClose, onDone }) {
               <div className="rounded-lg border px-3 py-2.5 flex items-start gap-2"
                    style={{ background: 'var(--success-light)', borderColor: 'var(--success)' }}>
                 <Check className="w-4 h-4 mt-px shrink-0" style={{ color: 'var(--success)' }} />
-                <p className="text-[12.5px]" style={{ color: 'var(--text)' }}>
+                <p className="text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--text)' }}>
                   Registration drafted for <strong>{device?.name}</strong> in{' '}
                   {ENVIRONMENTS[environment].label}, and recorded in the audit trail.
                 </p>
               </div>
               <div>
-                <h4 className="text-[12.5px] font-bold uppercase tracking-widest mb-1.5"
+                <h4 className="text-[length:calc(12.5px*var(--fz))] font-bold uppercase tracking-widest mb-1.5"
                     style={{ color: 'var(--text3)' }}>What happens next, and who does it</h4>
                 <ol className="space-y-1.5">
                   {[['Terminal', 'Generates a P-256 key in its hardware keystore and builds the CSR.'],
@@ -603,7 +603,7 @@ function RegistrationWizard({ onClose, onDone }) {
                     ['Central', 'Requests the production CSID; the terminal confirms installation by signing a nonce.'],
                     ['This console', 'Watches all of it on the Onboarding screen and flags anything that stops.']]
                     .map(([who, what], i) => (
-                    <li key={i} className="flex gap-2.5 text-[12.5px]">
+                    <li key={i} className="flex gap-2.5 text-[length:calc(12.5px*var(--fz))]">
                       <span className="font-mono shrink-0 w-6" style={{ color: 'var(--text3)' }}>
                         {i + 1}.
                       </span>
@@ -622,7 +622,7 @@ function RegistrationWizard({ onClose, onDone }) {
                 style={{ borderTop: '1px solid var(--border)' }}>
           <button onClick={() => (step === 0 ? onClose() : setStep(step - 1))}
                   disabled={step === 4}
-                  className="px-3.5 py-2 rounded-lg border text-[12.5px] inline-flex items-center gap-1.5 disabled:opacity-40"
+                  className="px-3.5 py-2 rounded-lg border text-[length:calc(12.5px*var(--fz))] inline-flex items-center gap-1.5 disabled:opacity-40"
                   style={{ background: 'var(--card2)', borderColor: 'var(--border)',
                            color: 'var(--text)' }}>
             <ArrowLeft className="w-3.5 h-3.5" /> {step === 0 ? 'Cancel' : 'Back'}
@@ -630,21 +630,21 @@ function RegistrationWizard({ onClose, onDone }) {
 
           {step < 3 && (
             <button onClick={() => setStep(step + 1)} disabled={!canNext}
-                    className="px-3.5 py-2 rounded-lg text-[12.5px] font-medium inline-flex items-center gap-1.5 disabled:opacity-40"
+                    className="px-3.5 py-2 rounded-lg text-[length:calc(12.5px*var(--fz))] font-medium inline-flex items-center gap-1.5 disabled:opacity-40"
                     style={{ background: 'var(--primary)', color: 'var(--primary-fg)' }}>
               Continue <ArrowRight className="w-3.5 h-3.5" />
             </button>
           )}
           {step === 3 && (
             <button onClick={create} disabled={busy}
-                    className="px-3.5 py-2 rounded-lg text-[12.5px] font-medium disabled:opacity-40"
+                    className="px-3.5 py-2 rounded-lg text-[length:calc(12.5px*var(--fz))] font-medium disabled:opacity-40"
                     style={{ background: 'var(--primary)', color: 'var(--primary-fg)' }}>
               {busy ? 'Creating' : 'Create registration'}
             </button>
           )}
           {step === 4 && (
             <button onClick={onDone}
-                    className="px-3.5 py-2 rounded-lg text-[12.5px] font-medium"
+                    className="px-3.5 py-2 rounded-lg text-[length:calc(12.5px*var(--fz))] font-medium"
                     style={{ background: 'var(--primary)', color: 'var(--primary-fg)' }}>
               Done
             </button>
@@ -657,7 +657,7 @@ function RegistrationWizard({ onClose, onDone }) {
 
 const Field = ({ label, children }) => (
   <label className="block">
-    <span className="text-[12.5px]" style={{ color: 'var(--text3)' }}>{label}</span>
+    <span className="text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--text3)' }}>{label}</span>
     <div className="mt-1">{children}</div>
   </label>
 )
@@ -666,7 +666,7 @@ const Warn = ({ children }) => (
   <div className="rounded-lg border px-3 py-2 flex items-start gap-2"
        style={{ background: 'var(--warning-light)', borderColor: 'var(--warning)' }}>
     <AlertTriangle className="w-3.5 h-3.5 mt-px shrink-0" style={{ color: 'var(--warning)' }} />
-    <div className="text-[12.5px]" style={{ color: 'var(--text2)' }}>{children}</div>
+    <div className="text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--text2)' }}>{children}</div>
   </div>
 )
 

@@ -23,10 +23,10 @@ export function ChartCard({ title, subtitle, right, children, className = '' }) 
       <header className="px-5 py-3.5 flex items-start justify-between gap-4"
               style={{ borderBottom: '1px dotted var(--border2)' }}>
         <div>
-          <h3 className="text-[12.5px] font-bold uppercase tracking-widest"
+          <h3 className="text-[length:calc(12.5px*var(--fz))] font-bold uppercase tracking-widest"
               style={{ color: 'var(--text)' }}>{title}</h3>
           {subtitle && (
-            <p className="text-[12.5px] mt-0.5" style={{ color: 'var(--text3)' }}>{subtitle}</p>
+            <p className="text-[length:calc(12.5px*var(--fz))] mt-0.5" style={{ color: 'var(--text3)' }}>{subtitle}</p>
           )}
         </div>
         {right}
@@ -64,7 +64,7 @@ export function PageHeader({ title, description, actions, filters, strip, icon: 
             {title}
           </h1>
           {description && (
-            <p className="text-[12.5px] mt-0.5" style={{ color: 'var(--text2)' }}>{description}</p>
+            <p className="text-[length:calc(12.5px*var(--fz))] mt-0.5" style={{ color: 'var(--text2)' }}>{description}</p>
           )}
         </div>
 
@@ -104,7 +104,7 @@ export function Freshness({ at, onRefresh, busy }) {
 
   return (
     <span className="inline-flex items-center gap-2">
-      <span className="text-[12.5px]" style={{ color: 'var(--text3)' }}
+      <span className="text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--text3)' }}
             title={at ? new Date(at).toLocaleString() : undefined}>
         {ago == null ? '' : ago < 1 ? 'Read just now' : `Read ${ago} min ago`}
       </span>
@@ -126,11 +126,11 @@ export function Breadcrumbs({ trail }) {
         <Fragment key={c.label}>
           {i > 0 && <ChevronRight className="w-3.5 h-3.5" style={{ color: 'var(--text3)' }} />}
           {c.to && i < trail.length - 1 ? (
-            <Link to={c.to} className="text-[12.5px] hover:underline" style={{ color: 'var(--text3)' }}>
+            <Link to={c.to} className="text-[length:calc(12.5px*var(--fz))] hover:underline" style={{ color: 'var(--text3)' }}>
               {c.label}
             </Link>
           ) : (
-            <span className="text-[12.5px]" style={{ color: 'var(--text2)' }}>{c.label}</span>
+            <span className="text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--text2)' }}>{c.label}</span>
           )}
         </Fragment>
       ))}
@@ -161,19 +161,19 @@ export function MiniKpi({ label, value, previous, format = (v) => v, invert = fa
 
   const body = (
     <>
-      <p className="text-[12.5px] truncate" style={{ color: 'var(--text3)' }} title={label}>{label}</p>
+      <p className="text-[length:calc(12.5px*var(--fz))] truncate" style={{ color: 'var(--text3)' }} title={label}>{label}</p>
       <div className="flex items-baseline gap-1.5">
-        <p className="font-mono font-bold text-[15px] truncate" style={{ color: tone ?? 'var(--text)' }}>
+        <p className="font-mono font-bold text-[length:calc(15px*var(--fz))] truncate" style={{ color: tone ?? 'var(--text)' }}>
           {format(value)}
         </p>
         {change != null && (
-          <span className="font-mono text-[12.5px] shrink-0"
+          <span className="font-mono text-[length:calc(12.5px*var(--fz))] shrink-0"
                 style={{ color: flat ? 'var(--text3)' : good ? 'var(--success)' : 'var(--danger)' }}>
             {flat ? '±0' : `${change > 0 ? '+' : ''}${change.toFixed(0)}%`}
           </span>
         )}
       </div>
-      {hint && <p className="text-[12.5px] truncate" style={{ color: 'var(--text3)' }}>{hint}</p>}
+      {hint && <p className="text-[length:calc(12.5px*var(--fz))] truncate" style={{ color: 'var(--text3)' }}>{hint}</p>}
     </>
   )
 
@@ -200,14 +200,14 @@ export function KpiCard({
   const body = (
     <>
       <div className="px-4 pt-3.5 pb-3">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.08em]" style={{ color: 'var(--text3)' }}>{label}</p>
+        <p className="text-[length:calc(11px*var(--fz))] font-semibold uppercase tracking-[0.08em]" style={{ color: 'var(--text3)' }}>{label}</p>
         <p className="text-2xl font-semibold tracking-tight mt-2 tabular-nums" style={{ color: tone ?? 'var(--text)' }}>{format(value)}</p>
       </div>
       <div className="flex items-center justify-between gap-2 px-4 py-2 border-t min-h-[33px]"
            style={{ background: 'var(--bg2)', borderColor: 'var(--border)' }}>
-        <span className="text-[12px] truncate" style={{ color: 'var(--text3)' }}>{hint}</span>
+        <span className="text-[length:calc(12px*var(--fz))] truncate" style={{ color: 'var(--text3)' }}>{hint}</span>
         {change != null && (
-          <span className="text-[12px] font-semibold tabular-nums shrink-0"
+          <span className="text-[length:calc(12px*var(--fz))] font-semibold tabular-nums shrink-0"
                 style={{ color: flat ? 'var(--text3)' : good ? 'var(--success)' : 'var(--danger)' }}>
             {flat ? '±0%' : `${change > 0 ? '↑ +' : '↓ '}${change.toFixed(1)}%`}
           </span>
@@ -244,7 +244,7 @@ export function StatusBadge({ status, label }) {
   const [colour, fallback] = STATUS[status] ?? ['var(--text3)', status]
 
   return (
-    <span className="inline-flex items-center gap-1.5 text-[12.5px] whitespace-nowrap"
+    <span className="inline-flex items-center gap-1.5 text-[length:calc(12.5px*var(--fz))] whitespace-nowrap"
           style={{ color: 'var(--text2)' }}>
       <span className="w-1.5 h-1.5 rounded-full shrink-0" style={{ background: colour }} />
       {label ?? fallback}
@@ -269,7 +269,7 @@ export function Select({ value, onChange, options, label, icon, width = 150, cle
   return (
     <div className="flex items-center gap-2">
       {label && (
-        <span className="text-[12.5px] shrink-0" style={{ color: 'var(--text3)' }}>{label}</span>
+        <span className="text-[length:calc(12.5px*var(--fz))] shrink-0" style={{ color: 'var(--text3)' }}>{label}</span>
       )}
       <div style={{ width }}>
         <SearchSelect value={value} onChange={(v) => onChange(v ?? options[0]?.value)}
@@ -286,7 +286,7 @@ export function LoadingState({ label = 'Loading' }) {
   return (
     <div className="py-12 flex flex-col items-center gap-2">
       <RefreshCw className="w-4 h-4 animate-spin" style={{ color: 'var(--text3)' }} />
-      <p className="text-[12.5px]" style={{ color: 'var(--text3)' }}>{label}…</p>
+      <p className="text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--text3)' }}>{label}…</p>
     </div>
   )
 }
@@ -295,8 +295,8 @@ export function EmptyState({ title = 'Nothing to show', body, icon: Icon = Inbox
   return (
     <div className="py-12 flex flex-col items-center gap-2 text-center px-6">
       <Icon className="w-5 h-5" style={{ color: 'var(--text3)' }} />
-      <p className="text-[12.5px] font-medium" style={{ color: 'var(--text2)' }}>{title}</p>
-      {body && <p className="text-[12.5px] max-w-sm" style={{ color: 'var(--text3)' }}>{body}</p>}
+      <p className="text-[length:calc(12.5px*var(--fz))] font-medium" style={{ color: 'var(--text2)' }}>{title}</p>
+      {body && <p className="text-[length:calc(12.5px*var(--fz))] max-w-sm" style={{ color: 'var(--text3)' }}>{body}</p>}
     </div>
   )
 }
@@ -312,16 +312,16 @@ export function ErrorState({ error, onRetry }) {
     <div className="py-12 flex flex-col items-center gap-3 text-center px-6">
       <AlertTriangle className="w-5 h-5" style={{ color: 'var(--danger)' }} />
       <div>
-        <p className="text-[12.5px] font-medium" style={{ color: 'var(--text)' }}>
+        <p className="text-[length:calc(12.5px*var(--fz))] font-medium" style={{ color: 'var(--text)' }}>
           That did not load.
         </p>
-        <p className="text-[12.5px] mt-0.5 max-w-md" style={{ color: 'var(--text3)' }}>
+        <p className="text-[length:calc(12.5px*var(--fz))] mt-0.5 max-w-md" style={{ color: 'var(--text3)' }}>
           {String(error?.message ?? error)}
         </p>
       </div>
       {onRetry && (
         <button onClick={onRetry}
-                className="px-3.5 py-2 rounded-lg border text-[12.5px] inline-flex items-center gap-1.5"
+                className="px-3.5 py-2 rounded-lg border text-[length:calc(12.5px*var(--fz))] inline-flex items-center gap-1.5"
                 style={{ background: 'var(--card2)', borderColor: 'var(--border)', color: 'var(--text)' }}>
           <RefreshCw className="w-3.5 h-3.5" /> Try again
         </button>
@@ -407,10 +407,10 @@ export function NoPermission({ permission }) {
   return (
     <div className="py-12 flex flex-col items-center gap-2 text-center px-6">
       <Lock className="w-5 h-5" style={{ color: 'var(--text3)' }} />
-      <p className="text-[12.5px] font-medium" style={{ color: 'var(--text2)' }}>
+      <p className="text-[length:calc(12.5px*var(--fz))] font-medium" style={{ color: 'var(--text2)' }}>
         You do not have access to this section
       </p>
-      <p className="text-[12.5px] max-w-sm" style={{ color: 'var(--text3)' }}>
+      <p className="text-[length:calc(12.5px*var(--fz))] max-w-sm" style={{ color: 'var(--text3)' }}>
         It needs the <span className="font-mono">{permission}</span> permission.
         Ask a platform owner to grant it.
       </p>
@@ -427,16 +427,16 @@ export function NoResults({ onClear }) {
     <div className="py-12 flex flex-col items-center gap-3 text-center px-6">
       <SearchX className="w-5 h-5" style={{ color: 'var(--text3)' }} />
       <div>
-        <p className="text-[12.5px] font-medium" style={{ color: 'var(--text2)' }}>
+        <p className="text-[length:calc(12.5px*var(--fz))] font-medium" style={{ color: 'var(--text2)' }}>
           Nothing matches those filters
         </p>
-        <p className="text-[12.5px] mt-0.5" style={{ color: 'var(--text3)' }}>
+        <p className="text-[length:calc(12.5px*var(--fz))] mt-0.5" style={{ color: 'var(--text3)' }}>
           There is data here — the filters are just excluding all of it.
         </p>
       </div>
       {onClear && (
         <button onClick={onClear}
-                className="px-3.5 py-2 rounded-lg border text-[12.5px]"
+                className="px-3.5 py-2 rounded-lg border text-[length:calc(12.5px*var(--fz))]"
                 style={{ background: 'var(--card2)', borderColor: 'var(--border)', color: 'var(--text)' }}>
           Clear filters
         </button>

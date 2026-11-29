@@ -74,7 +74,7 @@ export function ShortcutHelp({ onClose }) {
                     boxShadow: 'var(--shadow-md)' }}>
         <div className="px-5 py-3 flex items-center justify-between"
              style={{ background: 'var(--bg2)', borderBottom: '1px solid var(--border)' }}>
-          <p className="text-[12.5px] font-bold uppercase tracking-widest flex items-center gap-1.5"
+          <p className="text-[length:calc(12.5px*var(--fz))] font-bold uppercase tracking-widest flex items-center gap-1.5"
              style={{ color: 'var(--text)' }}>
             <Command className="w-3.5 h-3.5" style={{ color: 'var(--primary)' }} /> Keyboard shortcuts
           </p>
@@ -88,20 +88,20 @@ export function ShortcutHelp({ onClose }) {
             <div key={s.label} className="px-3 py-2 flex items-center gap-3">
               <span className="flex gap-1 shrink-0" style={{ width: 62 }}>
                 {s.keys.map((k) => (
-                  <kbd key={k} className="px-1.5 py-0.5 rounded-md border font-mono text-[12.5px]"
+                  <kbd key={k} className="px-1.5 py-0.5 rounded-md border font-mono text-[length:calc(12.5px*var(--fz))]"
                        style={{ background: 'var(--bg2)', borderColor: 'var(--border)',
                                 color: 'var(--text2)' }}>{k}</kbd>
                 ))}
               </span>
-              <span className="text-[12.5px] flex-1" style={{ color: 'var(--text)' }}>{s.label}</span>
+              <span className="text-[length:calc(12.5px*var(--fz))] flex-1" style={{ color: 'var(--text)' }}>{s.label}</span>
               {s.hint && (
-                <span className="text-[12.5px]" style={{ color: 'var(--text3)' }}>{s.hint}</span>
+                <span className="text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--text3)' }}>{s.hint}</span>
               )}
             </div>
           ))}
         </div>
 
-        <p className="px-5 py-2.5 text-[12.5px]"
+        <p className="px-5 py-2.5 text-[length:calc(12.5px*var(--fz))]"
            style={{ borderTop: '1px solid var(--border)', color: 'var(--text3)' }}>
           Shortcuts are ignored while you are typing.
         </p>
@@ -118,11 +118,11 @@ export function PendingKey({ pending }) {
     <div className="fixed bottom-4 start-4 z-50 px-3 py-2 rounded-xl border flex items-center gap-2"
          style={{ background: 'var(--card)', borderColor: 'var(--primary)',
                   boxShadow: 'var(--shadow-md)' }}>
-      <kbd className="px-1.5 py-0.5 rounded-md border font-mono text-[12.5px]"
+      <kbd className="px-1.5 py-0.5 rounded-md border font-mono text-[length:calc(12.5px*var(--fz))]"
            style={{ background: 'var(--bg2)', borderColor: 'var(--border)', color: 'var(--primary)' }}>
         {pending}
       </kbd>
-      <span className="text-[12.5px]" style={{ color: 'var(--text2)' }}>
+      <span className="text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--text2)' }}>
         then o · c · d · e · r · s · a · m
       </span>
     </div>

@@ -80,7 +80,7 @@ export default function Expiry() {
                 { key: 'clientName', label: 'Client', render: (r) => (
                   <div>
                     <p style={{ color: 'var(--text)' }}>{r.clientName}</p>
-                    <p className="text-[12.5px]" style={{ color: 'var(--text3)' }}>{r.businessType}</p>
+                    <p className="text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--text3)' }}>{r.businessType}</p>
                   </div>) },
                 { key: 'daysToRenewal', label: 'Days left', align: 'right', render: (r) => (
                   <span className="font-bold" style={{
@@ -106,14 +106,14 @@ export default function Expiry() {
                   <span className="flex gap-1.5 justify-end">
                     <button onClick={(e) => { e.stopPropagation(); setRenewing(r) }}
                             title="Renew for another 360 days"
-                            className="px-2.5 py-1.5 rounded-lg border text-[12.5px] inline-flex items-center gap-1"
+                            className="px-2.5 py-1.5 rounded-lg border text-[length:calc(12.5px*var(--fz))] inline-flex items-center gap-1"
                             style={{ background: 'var(--card2)', borderColor: 'var(--border)',
                                      color: 'var(--primary)' }}>
                       <RefreshCw className="w-3.5 h-3.5" /> Renew
                     </button>
                     <button onClick={(e) => { e.stopPropagation(); navigate(`/superadmin/clients/${r.clientId}`) }}
                             title="Open this client"
-                            className="px-2.5 py-1.5 rounded-lg border text-[12.5px]"
+                            className="px-2.5 py-1.5 rounded-lg border text-[length:calc(12.5px*var(--fz))]"
                             style={{ background: 'var(--card2)', borderColor: 'var(--border)',
                                      color: 'var(--text2)' }}>
                       View

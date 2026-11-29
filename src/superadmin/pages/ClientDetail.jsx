@@ -10,6 +10,7 @@ import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YA
 import { deviceService, tenantService, expiryService } from '../services'
 import { Consequences, Note, Pill } from '../ayn'
 import { LoginsTable, RecentActivity } from './Observe'
+import { MonthCalendar } from './Calendar'
 import { ClientFailures, ClientTransactions, OrderSpeed, Sessions } from './Ops'
 import { observability } from '../services'
 import { useToast } from '../toast'
@@ -17,12 +18,13 @@ import { Drawer as Window } from '../ayn'
 import { Async, KpiSkeleton, PageHeader, Skeleton, StatusBadge } from '../components'
 import HorizontalTimeline from '../components/Timeline'
 import BigConfirm from '../components/BigConfirm'
+import ClientLogo from '../components/ClientLogo'
 import { LIFECYCLE } from '../services/devices'
 
 import { ago, ConfirmDialog, Meter, num, onDate, sar, usePanel, when } from '../lib'
 import DataTable from '../../lib/DataTable'
 
-const TABS = ['Overview', 'Branches', 'Users', 'Sessions', 'Orders & printing', 'Failures', 'Sign-ins', 'ZATCA', 'Transactions', 'Usage',
+const TABS = ['Overview', 'Calendar', 'Branches', 'Users', 'Sessions', 'Orders & printing', 'Failures', 'Sign-ins', 'ZATCA', 'Transactions', 'Usage',
               'Subscription', 'Activity']
 
 /* The reasons a client is deactivated, from master data rather than typed. */
@@ -39,6 +41,7 @@ const REASONS = [
 export default function ClientDetail() {
   const { id } = useParams()
   const [tab, setTab] = useState('Overview')
+  const [salesDay, setSalesDay] = useState(null)
   /* The branch you drilled into, if any. Held here rather than in a route so
      the tab keeps its filters when you come back out. */
   const [branch, setBranch] = useState(null)
@@ -78,7 +81,7 @@ export default function ClientDetail() {
       {c && (
         <div className="space-y-5">
           <PageHeader
-            title={c.name}
+            title={<span className="inline-flex items-center gap-3"><ClientLogo id={c.id} name={c.name} size={40} />{c.name}</span>}
             description={
               <span className="flex flex-wrap items-center gap-3">
                 <span className="font-mono">Client ID: <Copyable value={c.id} /></span>
@@ -116,7 +119,7 @@ export default function ClientDetail() {
                        : c.daysToRenewal <= 14 ? 'var(--warning)' : 'var(--text)' }}>
                   {c.daysToRenewal < 0 ? Math.abs(c.daysToRenewal) : c.daysToRenewal}
                 </span>
-                <span className="text-[12.5px]" style={{ color: 'var(--text3)' }}>
+                <span className="text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--text3)' }}>
                   {c.daysToRenewal < 0 ? 'days overdue'
                    : c.isTrial ? 'days of trial left' : 'days of subscription left'}
                 </span>
@@ -140,11 +143,11 @@ export default function ClientDetail() {
           {notice && (
             <div className="rounded-xl border p-3 flex items-start justify-between gap-3"
                  style={{ background: 'var(--success-light)', borderColor: 'var(--success)' }}>
-              <p className="text-[12.5px]" style={{ color: 'var(--success)' }}>
+              <p className="text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--success)' }}>
                 {notice.label} · recorded as {notice.id} at {when(notice.at)}
                 {notice.reason ? ` · "${notice.reason}"` : ''}
               </p>
-              <Link to="/superadmin/audit" className="text-[12.5px] shrink-0 hover:underline"
+              <Link to="/superadmin/audit" className="text-[length:calc(12.5px*var(--fz))] shrink-0 hover:underline"
                     style={{ color: 'var(--success)' }}>Audit log</Link>
             </div>
           )}
@@ -153,7 +156,7 @@ export default function ClientDetail() {
             <div className="flex overflow-x-auto" style={{ borderBottom: '1px solid var(--border)' }}>
               {TABS.map((t) => (
                 <button key={t} onClick={() => setTab(t)}
-                        className="px-4 py-3 text-[12.5px] font-medium whitespace-nowrap"
+                        className="px-4 py-3 text-[length:calc(12.5px*var(--fz))] font-medium whitespace-nowrap"
                         style={tab === t
                           ? { color: 'var(--primary)', borderBottom: '2px solid var(--primary)' }
                           : { color: 'var(--text3)' }}>{t}</button>
@@ -164,7 +167,7 @@ export default function ClientDetail() {
               <div className="p-5 space-y-5">
                 {/* The journey first — it frames everything below it. */}
                 <section>
-                  <p className="text-[12.5px] font-bold uppercase tracking-widest mb-3"
+                  <p className="text-[length:calc(12.5px*var(--fz))] font-bold uppercase tracking-widest mb-3"
                      style={{ color: 'var(--text3)' }}>Client journey</p>
                   <div className="rounded-xl border p-4"
                        style={{ background: 'var(--bg2)', borderColor: 'var(--border)' }}>
@@ -174,7 +177,7 @@ export default function ClientDetail() {
 
                 {/* Who to call, in full. A name alone is not enough to act on. */}
                 <section>
-                  <p className="text-[12.5px] font-bold uppercase tracking-widest mb-3"
+                  <p className="text-[length:calc(12.5px*var(--fz))] font-bold uppercase tracking-widest mb-3"
                      style={{ color: 'var(--text3)' }}>Point of contact</p>
                   <div className="rounded-xl border p-4 grid gap-4"
                        style={{ background: 'var(--bg2)', borderColor: 'var(--border)',
@@ -187,15 +190,15 @@ export default function ClientDetail() {
                       [BadgeCheck, 'Role', c.poc?.role],
                     ].map(([Icon, k, v]) => (
                       <div key={k}>
-                        <p className="text-[12.5px] flex items-center gap-1.5" style={{ color: 'var(--text3)' }}>
+                        <p className="text-[length:calc(12.5px*var(--fz))] flex items-center gap-1.5" style={{ color: 'var(--text3)' }}>
                           <Icon className="w-3.5 h-3.5" /> {k}
                         </p>
-                        <p className="text-[12.5px] mt-1 truncate" style={{ color: 'var(--text)' }}
+                        <p className="text-[length:calc(12.5px*var(--fz))] mt-1 truncate" style={{ color: 'var(--text)' }}
                            title={v ?? ''}>{v ?? '—'}</p>
                       </div>
                     ))}
                     <div>
-                      <p className="text-[12.5px]" style={{ color: 'var(--text3)' }}>Status</p>
+                      <p className="text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--text3)' }}>Status</p>
                       <div className="mt-1">
                         <StatusBadge status={c.poc?.status === 'active' ? 'active' : 'suspended'} />
                       </div>
@@ -235,11 +238,11 @@ export default function ClientDetail() {
                 {c.health?.reasons?.length > 0 && (
                   <div className="rounded-xl border p-4"
                        style={{ background: 'var(--warning-light)', borderColor: 'var(--warning)' }}>
-                    <p className="text-[12.5px] font-bold uppercase tracking-widest mb-2"
+                    <p className="text-[length:calc(12.5px*var(--fz))] font-bold uppercase tracking-widest mb-2"
                        style={{ color: 'var(--warning)' }}>Health signals</p>
                     <ul className="space-y-1">
                       {c.health.reasons.map((r) => (
-                        <li key={r} className="text-[12.5px]" style={{ color: 'var(--warning)' }}>— {r}</li>
+                        <li key={r} className="text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--warning)' }}>— {r}</li>
                       ))}
                     </ul>
                   </div>
@@ -277,10 +280,10 @@ export default function ClientDetail() {
                   {branch && (
                     <div className="px-4 py-3 flex items-center justify-between gap-3"
                          style={{ background: 'var(--bg2)', borderBottom: '1px solid var(--border)' }}>
-                      <p className="text-[12.5px]" style={{ color: 'var(--text2)' }}>
+                      <p className="text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--text2)' }}>
                         Showing devices at <span style={{ color: 'var(--text)' }}>{branch.name}</span> only
                       </p>
-                      <button onClick={() => setBranch(null)} className="text-[12.5px] hover:underline"
+                      <button onClick={() => setBranch(null)} className="text-[length:calc(12.5px*var(--fz))] hover:underline"
                               style={{ color: 'var(--primary)' }}>
                         Show every branch
                       </button>
@@ -316,7 +319,7 @@ export default function ClientDetail() {
                      emptyProps={{ title: 'No hardware on the register',
                                    body: 'Nothing has been assigned to this client yet.' }}>
                 <>
-                  <p className="px-4 pt-4 text-[12.5px]" style={{ color: 'var(--text3)' }}>
+                  <p className="px-4 pt-4 text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--text3)' }}>
                     {/* The register, not the terminals. One is what we own and
                         sent them; the other is what is paired and trading. */}
                     Physical devices on the register assigned to this client.
@@ -333,7 +336,7 @@ export default function ClientDetail() {
                       { key: 'type', label: 'Type', dim: true },
                       { key: 'branchName', label: 'Branch', dim: true },
                       { key: 'status', label: 'Status', render: (d) => (
-                        <span className="inline-flex items-center gap-1.5 text-[12.5px]"
+                        <span className="inline-flex items-center gap-1.5 text-[length:calc(12.5px*var(--fz))]"
                               style={{ color: 'var(--text2)' }}>
                           <span className="w-1.5 h-1.5 rounded-full"
                                 style={{ background: LIFECYCLE[d.status]?.tone }} />
@@ -382,7 +385,7 @@ export default function ClientDetail() {
                       { key: 'status', label: 'Status',
                         render: (u) => <StatusBadge status={u.status === 'active' ? 'active' : 'suspended'} label={u.status === 'active' ? 'Active' : 'Deactivated'} /> },
                       { key: 'action', label: '', align: 'right',
-                        render: (u) => <button onClick={(e) => { e.stopPropagation(); setUserDialog(u) }} className="text-[12px] hover:underline"
+                        render: (u) => <button onClick={(e) => { e.stopPropagation(); setUserDialog(u) }} className="text-[length:calc(12px*var(--fz))] hover:underline"
                                                style={{ color: u.status === 'active' ? 'var(--danger)' : 'var(--success)' }}>{u.status === 'active' ? 'Deactivate' : 'Activate'}</button> },
                     ]} />
                   {userDialog && <UserStatusDialog clientId={id} user={userDialog} onClose={(changed) => { setUserDialog(null); if (changed) users.retry() }} />}
@@ -432,7 +435,7 @@ export default function ClientDetail() {
                     </div>
 
                     <div>
-                      <p className="text-[12.5px] font-bold uppercase tracking-widest mb-3"
+                      <p className="text-[length:calc(12.5px*var(--fz))] font-bold uppercase tracking-widest mb-3"
                          style={{ color: 'var(--text3)' }}>Against the plan</p>
                       <div className="space-y-4" style={{ maxWidth: 640 }}>
                         {[['Branches', usage.data.branches], ['POS devices', usage.data.devices],
@@ -448,7 +451,8 @@ export default function ClientDetail() {
               </Async>
             )}
 
-            {tab === 'Transactions' && <div className="p-4"><ClientTransactions rows={sales.data ?? []} busy={sales.loading} onRefresh={sales.retry} /></div>}
+            {tab === 'Calendar' && <div className="p-4"><MonthCalendar clientId={id} mode="sales" onDay={(date) => { setSalesDay(date); setTab('Transactions') }} /></div>}
+            {tab === 'Transactions' && <div className="p-4"><ClientTransactions rows={sales.data ?? []} busy={sales.loading} onRefresh={sales.retry} day={salesDay} onClearDay={() => setSalesDay(null)} /></div>}
 
             {tab === 'Subscription' && (
               <Async loading={sub.loading} error={sub.error} onRetry={sub.retry}>
@@ -691,11 +695,11 @@ function Resource({ icon: Icon, label, value, sub, tone }) {
     <div className="rounded-xl border p-3" title={`${label} — ${value}`}
          style={{ background: 'var(--card)', borderColor: 'var(--border)',
                   borderInlineStart: `2px solid ${tone ?? 'var(--primary)'}` }}>
-      <p className="text-[12.5px] flex items-center gap-1.5" style={{ color: 'var(--text3)' }}>
+      <p className="text-[length:calc(12.5px*var(--fz))] flex items-center gap-1.5" style={{ color: 'var(--text3)' }}>
         <Icon className="w-3.5 h-3.5" style={{ color: tone ?? 'var(--primary)' }} /> {label}
       </p>
-      <p className="font-mono font-bold text-[15px] mt-1" style={{ color: tone ?? 'var(--text)' }}>{value}</p>
-      {sub && <p className="text-[12.5px]" style={{ color: 'var(--text3)' }}>{sub}</p>}
+      <p className="font-mono font-bold text-[length:calc(15px*var(--fz))] mt-1" style={{ color: tone ?? 'var(--text)' }}>{value}</p>
+      {sub && <p className="text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--text3)' }}>{sub}</p>}
     </div>
   )
 }
@@ -703,8 +707,8 @@ function Resource({ icon: Icon, label, value, sub, tone }) {
 function Fact({ k, v, tone }) {
   return (
     <span className="flex items-baseline gap-1.5">
-      <span className="text-[12.5px]" style={{ color: 'var(--text3)' }}>{k}</span>
-      <span className="font-mono text-[12.5px]" style={{ color: tone ?? 'var(--text)' }}>{v}</span>
+      <span className="text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--text3)' }}>{k}</span>
+      <span className="font-mono text-[length:calc(12.5px*var(--fz))]" style={{ color: tone ?? 'var(--text)' }}>{v}</span>
     </span>
   )
 }
@@ -712,14 +716,14 @@ function Fact({ k, v, tone }) {
 function Facts({ title, rows }) {
   return (
     <div>
-      <p className="text-[12.5px] font-bold uppercase tracking-widest mb-2"
+      <p className="text-[length:calc(12.5px*var(--fz))] font-bold uppercase tracking-widest mb-2"
          style={{ color: 'var(--text3)' }}>{title}</p>
       <dl className="space-y-1.5">
         {rows.map(([k, v]) => (
           <div key={k} className="flex items-baseline gap-2">
-            <dt className="text-[12.5px] shrink-0" style={{ color: 'var(--text3)' }}>{k}</dt>
+            <dt className="text-[length:calc(12.5px*var(--fz))] shrink-0" style={{ color: 'var(--text3)' }}>{k}</dt>
             <span className="flex-1 border-b border-dotted" style={{ borderColor: 'var(--border)' }} />
-            <dd className="font-mono text-[12.5px] shrink-0" style={{ color: 'var(--text)' }}>{v ?? '—'}</dd>
+            <dd className="font-mono text-[length:calc(12.5px*var(--fz))] shrink-0" style={{ color: 'var(--text)' }}>{v ?? '—'}</dd>
           </div>
         ))}
       </dl>
@@ -735,7 +739,7 @@ function Btn({ icon: Icon, label, tone, onClick }) {
 
   return (
     <button onClick={onClick} disabled={!onClick}
-            className="px-3.5 py-2 rounded-lg border text-[12.5px] inline-flex items-center gap-1.5 disabled:opacity-50"
+            className="px-3.5 py-2 rounded-lg border text-[length:calc(12.5px*var(--fz))] inline-flex items-center gap-1.5 disabled:opacity-50"
             style={{ background: 'var(--card2)', ...styles }}>
       <Icon className="w-4 h-4" /> {label}
     </button>
@@ -758,10 +762,10 @@ function UserStatusDialog({ clientId, user, onClose }) {
   return (
     <Window open onClose={() => onClose(false)} title={`${deactivating ? 'Deactivate' : 'Activate'} ${user.name}${user.isAdmin ? ' (admin)' : ''}`}
             subtitle={user.username}
-            actions={<button onClick={save} disabled={deactivating && !reason.trim()} className="h-8 px-3 rounded-lg text-[12.5px] font-medium disabled:opacity-50"
+            actions={<button onClick={save} disabled={deactivating && !reason.trim()} className="h-8 px-3 rounded-lg text-[length:calc(12.5px*var(--fz))] font-medium disabled:opacity-50"
                              style={{ background: deactivating ? 'var(--danger)' : 'var(--success)', color: '#fff' }}>{deactivating ? 'Deactivate' : 'Activate'}</button>}>
       <div className="max-w-2xl space-y-3">
-        <div className="rounded-xl border p-3.5 text-[12.5px]" style={{ background: deactivating ? 'var(--warning-light)' : 'var(--success-light)', borderColor: 'var(--border)' }}>
+        <div className="rounded-xl border p-3.5 text-[length:calc(12.5px*var(--fz))]" style={{ background: deactivating ? 'var(--warning-light)' : 'var(--success-light)', borderColor: 'var(--border)' }}>
           <p className="font-semibold mb-1" style={{ color: 'var(--text)' }}>What happens</p>
           {deactivating ? (
             <ul className="list-disc ps-4 space-y-0.5" style={{ color: 'var(--text2)' }}>
@@ -774,8 +778,8 @@ function UserStatusDialog({ clientId, user, onClose }) {
         </div>
         {deactivating && (
           <label className="block">
-            <span className="text-[12px]" style={{ color: 'var(--text2)' }}>Reason (recorded in the audit log)</span>
-            <input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="e.g. Left the company" className="mt-1 w-full h-9 px-3 rounded-lg border bg-transparent text-[12.5px]" style={{ borderColor: 'var(--border)' }} />
+            <span className="text-[length:calc(12px*var(--fz))]" style={{ color: 'var(--text2)' }}>Reason (recorded in the audit log)</span>
+            <input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="e.g. Left the company" className="mt-1 w-full h-9 px-3 rounded-lg border bg-transparent text-[length:calc(12.5px*var(--fz))]" style={{ borderColor: 'var(--border)' }} />
           </label>
         )}
       </div>
@@ -785,7 +789,7 @@ function UserStatusDialog({ clientId, user, onClose }) {
 
 function ClientZatcaLink({ id }) {
   return (
-    <div className="ayn-card p-4 text-[12.5px]" style={{ color: 'var(--text2)' }}>
+    <div className="ayn-card p-4 text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--text2)' }}>
       ZATCA setup and the signed invoices for this client are on the <Link to={`/superadmin/zatca?client=${id}`} className="underline" style={{ color: 'var(--text)' }}>ZATCA phase 2</Link> screen (click the client there).
     </div>
   )

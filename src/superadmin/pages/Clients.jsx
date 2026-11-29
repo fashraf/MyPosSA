@@ -5,7 +5,9 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import {
   Ban, Building2, CalendarClock, CheckCircle2, Plus, SlidersHorizontal, Sparkles,
 } from 'lucide-react'
-import { clientService } from './../services'
+import { clientService, observability } from './../services'
+import ClientLogo from '../components/ClientLogo'
+import { ShoppingBag, Clock3, LogIn, AlertOctagon } from 'lucide-react'
 import { Async, PageHeader, Skeleton, StatusBadge } from '../components'
 import SearchSelect from '../components/SearchSelect'
 import { num, onDate, sar, usePanel } from '../lib'
@@ -17,6 +19,8 @@ export default function Clients() {
   const navigate = useNavigate()
   const [params] = useSearchParams()
   const clients = usePanel(() => clientService.list(), [])
+  const pulse = usePanel(() => observability.pulse(), [])
+  const todayBy = useMemo(() => Object.fromEntries((pulse.data?.clients ?? []).map((c) => [String(c.id), c])), [pulse.data])
 
   const [status, setStatus] = useState(params.get('status') ?? 'all')
   const [plan, setPlan] = useState('all')
@@ -37,7 +41,7 @@ export default function Clients() {
     if (activity === 'week' && c.daysSinceActivity > 7) return false
     if (activity === 'quiet' && c.daysSinceActivity < 7) return false
     return true
-  }).map((c) => ({ ...c, id: c.id })), [all, status, plan, industry, region, activity])
+  }).map((c) => ({ ...c, id: c.id, today: todayBy[String(c.id)] })), [all, status, plan, industry, region, activity, todayBy])
 
   const count = (f) => all.filter(f).length
 
@@ -47,9 +51,9 @@ export default function Clients() {
         icon={Building2}
         title="Clients"
         description="Every organisation using the platform."
-        actions={<div className="flex gap-2"><button onClick={clients.retry} title="Read again" className="h-9 px-3 rounded-lg border text-[12.5px] inline-flex items-center gap-1.5" style={{ borderColor: 'var(--border)', background: 'var(--card)', color: 'var(--text2)' }}><RefreshCw className="w-3.5 h-3.5" /> Refresh</button>
+        actions={<div className="flex gap-2"><button onClick={clients.retry} title="Read again" className="h-9 px-3 rounded-lg border text-[length:calc(12.5px*var(--fz))] inline-flex items-center gap-1.5" style={{ borderColor: 'var(--border)', background: 'var(--card)', color: 'var(--text2)' }}><RefreshCw className="w-3.5 h-3.5" /> Refresh</button>
           <Link to="/superadmin/clients/new" title="Create a client and provision its tenant"
-                className="px-3.5 py-2 rounded-xl border text-[12.5px] font-medium inline-flex items-center gap-1.5"
+                className="px-3.5 py-2 rounded-xl border text-[length:calc(12.5px*var(--fz))] font-medium inline-flex items-center gap-1.5"
                 style={{ background: 'var(--primary)', borderColor: 'var(--primary)', color: 'var(--primary-fg)' }}>
             <Plus className="w-4 h-4" /> Add client
           </Link></div>
@@ -78,10 +82,10 @@ export default function Clients() {
                           borderInlineStart: `2px solid ${tone}`,
                           boxShadow: on ? `0 0 0 1px ${tone}` : undefined,
                         }}>
-                  <span className="flex items-center gap-1.5 text-[12.5px]" style={{ color: 'var(--text3)' }}>
+                  <span className="flex items-center gap-1.5 text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--text3)' }}>
                     <Icon className="w-3.5 h-3.5" style={{ color: tone }} /> {label}
                   </span>
-                  <span className="block font-mono font-bold text-[15px] mt-0.5"
+                  <span className="block font-mono font-bold text-[length:calc(15px*var(--fz))] mt-0.5"
                         style={{ color: 'var(--text)' }}>{num(value)}</span>
                 </button>
               )
@@ -97,7 +101,7 @@ export default function Clients() {
           <div className="rounded-xl border" style={CARD}>
             <DataTable rows={rows} pageSize={25}
               toolbar={<>
-            <span className="text-[12.5px] shrink-0 flex items-center gap-1.5" style={{ color: 'var(--text3)' }}>
+            <span className="text-[length:calc(12.5px*var(--fz))] shrink-0 flex items-center gap-1.5" style={{ color: 'var(--text3)' }}>
               <SlidersHorizontal className="w-3.5 h-3.5" /> Filter
             </span>
 
@@ -129,7 +133,7 @@ export default function Clients() {
               <button onClick={() => { setPlan('all'); setIndustry('all'); setRegion('all')
                                        setActivity('all'); setStatus('all') }}
                       title="Clear every filter"
-                      className="px-2.5 py-1.5 rounded-lg border text-[12.5px]"
+                      className="px-2.5 py-1.5 rounded-lg border text-[length:calc(12.5px*var(--fz))]"
                       style={{ background: 'var(--card2)', borderColor: 'var(--border)', color: 'var(--text2)' }}>
                 Clear
               </button>
@@ -143,12 +147,15 @@ export default function Clients() {
                         { key: 'devices', label: 'Min devices', type: 'min' }]}
               columns={[
                 { key: 'name', label: 'Client', render: (c) => (
+                  <div className="flex items-center gap-2.5">
+                  <ClientLogo id={c.id} name={c.name} />
                   <div>
                     <p style={{ color: 'var(--text)' }}>{c.name}</p>
-                    <p className="text-[12.5px]" style={{ color: 'var(--text3)' }}>
+                    <p className="text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--text3)' }}>
                       <Copyable value={c.id} /> · {c.businessType}
                     </p>
-                  </div>) },
+                  </div></div>) },
+                { key: 'today', label: 'Today', sortable: false, render: (c) => <TodayIcons t={c.today} /> },
                 { key: 'plan', label: 'Plan', render: (c) => (
                   <span className="inline-flex items-center gap-1.5">
                     {c.isTrial && <Sparkles className="w-3.5 h-3.5" style={{ color: 'var(--cyan)' }} />}
@@ -178,5 +185,33 @@ export default function Clients() {
         </div>
       </Async>
     </div>
+  )
+}
+
+const hm = (iso) => (iso ? new Date(iso).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) : '')
+
+/** Today at a glance: order placed? session open since when, by whom? who signed in and when? */
+function TodayIcons({ t }) {
+  if (!t) return <span style={{ color: 'var(--text3)' }}>—</span>
+  const Dot = ({ on, tone, Icon, n, title }) => (
+    <span title={title} className="relative inline-grid place-items-center w-8 h-8 rounded-full"
+          style={{ background: on ? `color-mix(in srgb, ${tone} 14%, transparent)` : 'var(--bg3)', color: on ? tone : 'var(--text3)' }}>
+      <Icon className="w-4 h-4" />
+      {on && n != null && <span className="absolute -top-1 -end-1 min-w-4 h-4 px-1 rounded-full grid place-items-center text-white font-semibold tabular-nums" style={{ background: tone, fontSize: 9.5 }}>{n > 99 ? '99+' : n}</span>}
+      {on && n == null && <span className="absolute top-0 end-0 w-2 h-2 rounded-full animate-pulse" style={{ background: tone }} />}
+    </span>
+  )
+  const people = (t.signedIn ?? []).map((p) => `${p.name} · ${hm(p.last)}${p.times > 1 ? ` (${p.times}×)` : ''}`).join('\n')
+  return (
+    <span className="inline-flex items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
+      <Dot on={t.ordersToday > 0} tone="var(--success)" Icon={ShoppingBag} n={t.ordersToday}
+           title={t.ordersToday ? `${t.ordersToday} order(s) today · first at ${hm(t.firstOrderAt)} · last at ${hm(t.lastOrderAt)}` : 'No order yet today'} />
+      <Dot on={!!t.sessionOpenedAt} tone="var(--cyan)" Icon={Clock3}
+           title={t.sessionOpenedAt ? `Session ${t.sessionNo ?? ''} open since ${hm(t.sessionOpenedAt)}${t.sessionOpenedBy ? ` by ${t.sessionOpenedBy}` : ''}` : 'No session open'} />
+      <Dot on={(t.signedIn ?? []).length > 0} tone="var(--purple)" Icon={LogIn} n={(t.signedIn ?? []).length}
+           title={(t.signedIn ?? []).length ? `Signed in today:\n${people}` : 'Nobody signed in today'} />
+      {(t.failedSignIns > 0 || t.serverErrorsLastHour > 0) && <Dot on tone="var(--danger)" Icon={AlertOctagon} n={t.failedSignIns + t.serverErrorsLastHour}
+           title={`${t.failedSignIns} failed sign-in(s) today · ${t.serverErrorsLastHour} server error(s) in the last hour`} />}
+    </span>
   )
 }

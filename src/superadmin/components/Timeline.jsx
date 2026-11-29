@@ -21,11 +21,11 @@ export default function HorizontalTimeline({ points }) {
               {p.done && <Check className="w-3 h-3" style={{ color: '#fff' }} />}
             </span>
 
-            <p className="text-[12.5px] font-medium mt-2 text-center"
+            <p className="text-[length:calc(12.5px*var(--fz))] font-medium mt-2 text-center"
                style={{ color: p.done ? 'var(--text)' : 'var(--text3)' }}>{p.label}</p>
-            <p className="text-[12.5px] text-center" style={{ color: 'var(--text2)' }}>{p.value}</p>
+            <p className="text-[length:calc(12.5px*var(--fz))] text-center" style={{ color: 'var(--text2)' }}>{p.value}</p>
             {p.note && (
-              <p className="text-[12.5px] text-center" style={{ color: 'var(--text3)' }}>{p.note}</p>
+              <p className="text-[length:calc(12.5px*var(--fz))] text-center" style={{ color: 'var(--text3)' }}>{p.note}</p>
             )}
           </div>
 
@@ -34,7 +34,7 @@ export default function HorizontalTimeline({ points }) {
             <div className="flex flex-col items-center pt-3" style={{ width: 72 }}>
               <span className="w-full border-b border-dotted" style={{ borderColor: 'var(--border)' }} />
               {points[i + 1].gap && (
-                <span className="text-[12.5px] mt-1" style={{ color: 'var(--text3)' }}>
+                <span className="text-[length:calc(12.5px*var(--fz))] mt-1" style={{ color: 'var(--text3)' }}>
                   {points[i + 1].gap}
                 </span>
               )}

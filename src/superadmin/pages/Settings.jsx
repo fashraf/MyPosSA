@@ -35,7 +35,7 @@ export function Administrators() {
           <thead>
             <tr style={{ background: 'var(--bg2)' }}>
               {['Administrator', 'Mobile', 'Role', 'Can see', 'Last login', 'Status', ''].map((h, i) => (
-                <th key={h || i} className="px-4 py-2.5 text-start text-[12.5px] font-bold uppercase tracking-widest"
+                <th key={h || i} className="px-4 py-2.5 text-start text-[length:calc(12.5px*var(--fz))] font-bold uppercase tracking-widest"
                     style={{ color: 'var(--text3)' }}>{h}</th>
               ))}
             </tr>
@@ -43,15 +43,15 @@ export function Administrators() {
           <tbody>
             {ADMINS.map((a) => (
               <tr key={a.id} style={{ borderTop: '1px solid var(--border)' }}>
-                <td className="px-4 py-3 text-[12.5px]" style={{ color: 'var(--text)' }}>{a.name}</td>
-                <td className="px-4 py-3 font-mono text-[12.5px]" style={{ color: 'var(--text2)' }}>{a.mobile}</td>
-                <td className="px-4 py-3 text-[12.5px]" style={{ color: 'var(--text2)' }}>{a.role}</td>
-                <td className="px-4 py-3 text-[12.5px]" style={{ color: 'var(--text2)' }}>{a.permissions}</td>
-                <td className="px-4 py-3 text-[12.5px]" style={{ color: 'var(--text3)' }}>{a.lastLogin}</td>
+                <td className="px-4 py-3 text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--text)' }}>{a.name}</td>
+                <td className="px-4 py-3 font-mono text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--text2)' }}>{a.mobile}</td>
+                <td className="px-4 py-3 text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--text2)' }}>{a.role}</td>
+                <td className="px-4 py-3 text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--text2)' }}>{a.permissions}</td>
+                <td className="px-4 py-3 text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--text3)' }}>{a.lastLogin}</td>
                 <td className="px-4 py-3"><StatusBadge status={a.status} /></td>
                 <td className="px-4 py-3 text-end">
                   <button onClick={() => setConfirm(a)}
-                          className="text-[12.5px] hover:underline"
+                          className="text-[length:calc(12.5px*var(--fz))] hover:underline"
                           style={{ color: 'var(--text3)' }}>
                     Reset password
                   </button>
@@ -62,7 +62,7 @@ export function Administrators() {
         </table>
       </div>
 
-      <p className="text-[12.5px]" style={{ color: 'var(--text3)' }}>
+      <p className="text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--text3)' }}>
         These accounts govern every client on the platform. Adding and removing
         them is deliberately not done from this screen yet — it needs the API
         behind it first.
@@ -115,8 +115,8 @@ export function Notifications() {
                style={{ borderTop: '1px solid var(--border)' }}>
             <Mail className="w-4 h-4 shrink-0" style={{ color: 'var(--text3)' }} />
             <div className="flex-1 min-w-0">
-              <p className="text-[12.5px]" style={{ color: 'var(--text)' }}>{r.label}</p>
-              <p className="text-[12.5px]" style={{ color: 'var(--text3)' }}>{r.channel}</p>
+              <p className="text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--text)' }}>{r.label}</p>
+              <p className="text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--text3)' }}>{r.channel}</p>
             </div>
             <button onClick={() => toggle(r.key)}
                     className="w-11 h-6 rounded-full transition-colors shrink-0 relative"
@@ -155,7 +155,7 @@ export function PlatformSettings() {
         ]} />
       </div>
 
-      <p className="text-[12.5px]" style={{ color: 'var(--text3)' }}>
+      <p className="text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--text3)' }}>
         Shown as configured. Editing these needs the API behind it, and changing
         licensing or security from a screen before that exists would give the
         impression a setting had been saved when it had not.
@@ -170,9 +170,9 @@ function Frame({ title, description, children }) {
       <PageHeader icon={Settings2} title="Settings" description="Administrators, alerts and platform behaviour." />
       <div className="rounded-xl border" style={CARD}><SubNav items={NAV} /></div>
       <div>
-        <h2 className="text-[12.5px] font-bold uppercase tracking-widest mb-1"
+        <h2 className="text-[length:calc(12.5px*var(--fz))] font-bold uppercase tracking-widest mb-1"
             style={{ color: 'var(--text)' }}>{title}</h2>
-        <p className="text-[12.5px] mb-4" style={{ color: 'var(--text3)' }}>{description}</p>
+        <p className="text-[length:calc(12.5px*var(--fz))] mb-4" style={{ color: 'var(--text3)' }}>{description}</p>
         <div className="space-y-4">{children}</div>
       </div>
     </div>
@@ -182,16 +182,16 @@ function Frame({ title, description, children }) {
 function Block({ icon: Icon, title, rows }) {
   return (
     <div className="rounded-xl border p-4" style={CARD}>
-      <p className="text-[12.5px] font-bold uppercase tracking-widest mb-3 flex items-center gap-1.5"
+      <p className="text-[length:calc(12.5px*var(--fz))] font-bold uppercase tracking-widest mb-3 flex items-center gap-1.5"
          style={{ color: 'var(--text)' }}>
         <Icon className="w-4 h-4" style={{ color: 'var(--primary)' }} /> {title}
       </p>
       <dl className="space-y-1.5">
         {rows.map(([k, v]) => (
           <div key={k} className="flex items-baseline gap-2">
-            <dt className="text-[12.5px] shrink-0" style={{ color: 'var(--text3)' }}>{k}</dt>
+            <dt className="text-[length:calc(12.5px*var(--fz))] shrink-0" style={{ color: 'var(--text3)' }}>{k}</dt>
             <span className="flex-1 border-b border-dotted" style={{ borderColor: 'var(--border)' }} />
-            <dd className="font-mono text-[12.5px] shrink-0" style={{ color: 'var(--text)' }}>{v}</dd>
+            <dd className="font-mono text-[length:calc(12.5px*var(--fz))] shrink-0" style={{ color: 'var(--text)' }}>{v}</dd>
           </div>
         ))}
       </dl>

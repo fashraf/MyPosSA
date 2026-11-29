@@ -76,7 +76,7 @@ export default function Devices() {
         description="Every piece of hardware, where it is and what state it is in."
         actions={
           <button onClick={() => setDraft(blank())} title="Add a device to the register"
-                  className="px-3.5 py-2 rounded-xl border text-[12.5px] font-medium inline-flex items-center gap-1.5"
+                  className="px-3.5 py-2 rounded-xl border text-[length:calc(12.5px*var(--fz))] font-medium inline-flex items-center gap-1.5"
                   style={{ background: 'var(--primary)', borderColor: 'var(--primary)', color: 'var(--primary-fg)' }}>
             <Plus className="w-4 h-4" /> Add device
           </button>
@@ -102,8 +102,8 @@ export default function Devices() {
                                  borderColor: on ? tone : 'var(--border)',
                                  borderInlineStart: `2px solid ${tone}`,
                                  boxShadow: on ? `0 0 0 1px ${tone}` : undefined }}>
-                  <span className="block text-[12.5px]" style={{ color: 'var(--text3)' }}>{label}</span>
-                  <span className="block font-mono font-bold text-[15px]"
+                  <span className="block text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--text3)' }}>{label}</span>
+                  <span className="block font-mono font-bold text-[length:calc(15px*var(--fz))]"
                         style={{ color: 'var(--text)' }}>{num(value)}</span>
                 </button>
               )
@@ -129,17 +129,17 @@ export default function Devices() {
               { key: 'name', label: 'Device', render: (d) => (
                 <div>
                   <p style={{ color: 'var(--text)' }}>{d.manufacturer} {d.model}</p>
-                  <p className="text-[12.5px]" style={{ color: 'var(--text3)' }}>{d.type} · {d.os}</p>
+                  <p className="text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--text3)' }}>{d.type} · {d.os}</p>
                 </div>) },
               { key: 'clientName', label: 'Assigned to', render: (d) => (
                 d.clientName
                   ? <div>
                       <p style={{ color: 'var(--text)' }}>{d.clientName}</p>
-                      <p className="text-[12.5px]" style={{ color: 'var(--text3)' }}>{d.branchName}</p>
+                      <p className="text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--text3)' }}>{d.branchName}</p>
                     </div>
                   : <span style={{ color: 'var(--text3)' }}>unassigned</span>) },
               { key: 'status', label: 'Status', render: (d) => (
-                <span className="inline-flex items-center gap-1.5 text-[12.5px]"
+                <span className="inline-flex items-center gap-1.5 text-[length:calc(12.5px*var(--fz))]"
                       style={{ color: 'var(--text2)' }}>
                   <span className="w-1.5 h-1.5 rounded-full" style={{ background: LIFECYCLE[d.status].tone }} />
                   {LIFECYCLE[d.status].label}
@@ -224,15 +224,15 @@ function DeviceSheet({ device, onClose, onEdit, onMove }) {
 
           {device.notes && (
             <div className="rounded-xl border px-3 py-2" style={{ background: 'var(--bg2)', borderColor: 'var(--border)' }}>
-              <p className="text-[12.5px]" style={{ color: 'var(--text3)' }}>Notes</p>
-              <p className="text-[12.5px]" style={{ color: 'var(--text2)' }}>{device.notes}</p>
+              <p className="text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--text3)' }}>Notes</p>
+              <p className="text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--text2)' }}>{device.notes}</p>
             </div>
           )}
 
           {/* Only the moves this state permits. Activating a device nobody owns
               is not offered rather than refused after the click. */}
           <div>
-            <p className="text-[12.5px] font-bold uppercase tracking-widest mb-2"
+            <p className="text-[length:calc(12.5px*var(--fz))] font-bold uppercase tracking-widest mb-2"
                style={{ color: 'var(--text3)' }}>Move it to</p>
             <div className="flex flex-wrap gap-2">
               {LIFECYCLE[device.status].next.map((to) => {
@@ -240,7 +240,7 @@ function DeviceSheet({ device, onClose, onEdit, onMove }) {
                 return (
                   <button key={to} onClick={() => onMove(to)} disabled={blocked}
                           title={blocked ? 'Assign it to a client first' : `Move to ${LIFECYCLE[to].label}`}
-                          className="px-3 py-1.5 rounded-xl border text-[12.5px] inline-flex items-center gap-1.5 disabled:opacity-40"
+                          className="px-3 py-1.5 rounded-xl border text-[length:calc(12.5px*var(--fz))] inline-flex items-center gap-1.5 disabled:opacity-40"
                           style={{ background: 'var(--card2)', borderColor: LIFECYCLE[to].tone,
                                    color: LIFECYCLE[to].tone }}>
                     <ArrowRight className="w-3.5 h-3.5" /> {LIFECYCLE[to].label}
@@ -248,13 +248,13 @@ function DeviceSheet({ device, onClose, onEdit, onMove }) {
                 )
               })}
               {LIFECYCLE[device.status].next.length === 0 && (
-                <p className="text-[12.5px]" style={{ color: 'var(--text3)' }}>
+                <p className="text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--text3)' }}>
                   Retired is the end of the line — nothing moves out of it.
                 </p>
               )}
 
               <button onClick={onEdit} title="Edit this device"
-                      className="px-3 py-1.5 rounded-xl border text-[12.5px] inline-flex items-center gap-1.5 ms-auto"
+                      className="px-3 py-1.5 rounded-xl border text-[length:calc(12.5px*var(--fz))] inline-flex items-center gap-1.5 ms-auto"
                       style={{ background: 'var(--card2)', borderColor: 'var(--border)', color: 'var(--text2)' }}>
                 <Pencil className="w-3.5 h-3.5" /> Edit
               </button>
@@ -263,7 +263,7 @@ function DeviceSheet({ device, onClose, onEdit, onMove }) {
         </div>
 
         <div>
-          <p className="text-[12.5px] font-bold uppercase tracking-widest mb-2 flex items-center gap-1.5"
+          <p className="text-[length:calc(12.5px*var(--fz))] font-bold uppercase tracking-widest mb-2 flex items-center gap-1.5"
              style={{ color: 'var(--text3)' }}><History className="w-3.5 h-3.5" /> History</p>
 
           <Async loading={history.loading} error={history.error} onRetry={history.retry}
@@ -279,9 +279,9 @@ function DeviceSheet({ device, onClose, onEdit, onMove }) {
                     )}
                   </span>
                   <span className="pb-1">
-                    <span className="block text-[12.5px]" style={{ color: 'var(--text)' }}>{h.event}</span>
-                    <span className="block text-[12.5px]" style={{ color: 'var(--text2)' }}>{h.detail}</span>
-                    <span className="block text-[12.5px]" style={{ color: 'var(--text3)' }}>
+                    <span className="block text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--text)' }}>{h.event}</span>
+                    <span className="block text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--text2)' }}>{h.detail}</span>
+                    <span className="block text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--text3)' }}>
                       {when(h.at)} · {h.by}
                     </span>
                   </span>
@@ -359,23 +359,23 @@ function EditSheet({ draft, clients, onClose, onSave }) {
 
       <Field label="Notes" className="mt-3">
         <textarea value={d.notes} onChange={set('notes')} rows={2}
-                  className="w-full px-3 py-2 rounded-lg border text-[12.5px] outline-none"
+                  className="w-full px-3 py-2 rounded-lg border text-[length:calc(12.5px*var(--fz))] outline-none"
                   style={{ background: 'var(--bg2)', borderColor: 'var(--border)', color: 'var(--text)' }} />
       </Field>
 
       <div className="flex items-center justify-between gap-3 mt-4">
-        <p className="text-[12.5px]" style={{ color: Object.keys(errors).length ? 'var(--danger)' : 'var(--text3)' }}>
+        <p className="text-[length:calc(12.5px*var(--fz))]" style={{ color: Object.keys(errors).length ? 'var(--danger)' : 'var(--text3)' }}>
           {Object.keys(errors).length
             ? Object.values(errors).join(' ')
             : `Will be saved as ${name || 'a new device'}.`}
         </p>
         <span className="flex gap-2 shrink-0">
-          <button onClick={onClose} className="px-3.5 py-2 rounded-xl border text-[12.5px]"
+          <button onClick={onClose} className="px-3.5 py-2 rounded-xl border text-[length:calc(12.5px*var(--fz))]"
                   style={{ background: 'var(--card2)', borderColor: 'var(--border)', color: 'var(--text)' }}>
             Cancel
           </button>
           <button onClick={() => onSave({ ...d, name })} disabled={Object.keys(errors).length > 0}
-                  className="px-3.5 py-2 rounded-xl border text-[12.5px] font-medium inline-flex items-center gap-1.5 disabled:opacity-50"
+                  className="px-3.5 py-2 rounded-xl border text-[length:calc(12.5px*var(--fz))] font-medium inline-flex items-center gap-1.5 disabled:opacity-50"
                   style={{ background: 'var(--primary)', borderColor: 'var(--primary)', color: 'var(--primary-fg)' }}>
             <Check className="w-3.5 h-3.5" /> Save
           </button>
@@ -407,14 +407,14 @@ function MoveSheet({ device, to, onClose, onConfirm }) {
   return (
     <Sheet title={`Move to ${LIFECYCLE[to].label}`} icon={ShieldCheck}
            danger={to === 'retired'} onClose={onClose}>
-      <p className="text-[12.5px]" style={{ color: 'var(--text2)' }}>
+      <p className="text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--text2)' }}>
         {device.name} · <span className="font-mono">{device.serial}</span>
         {device.clientName ? ` · ${device.clientName}` : ''}
       </p>
 
       <ul className="mt-3 space-y-1">
         {effects.map((e) => (
-          <li key={e} className="text-[12.5px] flex items-start gap-2" style={{ color: 'var(--text2)' }}>
+          <li key={e} className="text-[length:calc(12.5px*var(--fz))] flex items-start gap-2" style={{ color: 'var(--text2)' }}>
             <ArrowRight className="w-3.5 h-3.5 mt-0.5 shrink-0" style={{ color: LIFECYCLE[to].tone }} />
             {e}
           </li>
@@ -422,22 +422,22 @@ function MoveSheet({ device, to, onClose, onConfirm }) {
       </ul>
 
       <label className="block mt-3">
-        <span className="text-[12.5px]" style={{ color: 'var(--text3)' }}>
+        <span className="text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--text3)' }}>
           Note {to === 'retired' && <span style={{ color: 'var(--danger)' }}>*</span>}
         </span>
         <input value={reason} onChange={(e) => setReason(e.target.value)}
                placeholder={to === 'retired' ? 'Why is it being retired?' : 'Optional'}
-               className="w-full mt-1 px-3 py-2 rounded-lg border text-[12.5px] outline-none"
+               className="w-full mt-1 px-3 py-2 rounded-lg border text-[length:calc(12.5px*var(--fz))] outline-none"
                style={{ background: 'var(--bg2)', borderColor: 'var(--border)', color: 'var(--text)' }} />
       </label>
 
       <div className="flex justify-end gap-2 mt-4">
-        <button onClick={onClose} className="px-3.5 py-2 rounded-xl border text-[12.5px]"
+        <button onClick={onClose} className="px-3.5 py-2 rounded-xl border text-[length:calc(12.5px*var(--fz))]"
                 style={{ background: 'var(--card2)', borderColor: 'var(--border)', color: 'var(--text)' }}>
           Cancel
         </button>
         <button onClick={() => onConfirm(reason)} disabled={to === 'retired' && !reason.trim()}
-                className="px-3.5 py-2 rounded-xl border text-[12.5px] font-medium disabled:opacity-50"
+                className="px-3.5 py-2 rounded-xl border text-[length:calc(12.5px*var(--fz))] font-medium disabled:opacity-50"
                 style={{ background: LIFECYCLE[to].tone, borderColor: LIFECYCLE[to].tone, color: '#fff' }}>
           {LIFECYCLE[to].label}
         </button>
@@ -460,7 +460,7 @@ function Sheet({ title, icon: Icon, danger, wide, onClose, children }) {
                     maxWidth: wide ? 940 : 520, maxHeight: '86vh' }}>
         <div className="px-4 py-3 flex items-center justify-between"
              style={{ background: 'var(--bg2)', borderBottom: `2px solid ${accent}` }}>
-          <p className="text-[12.5px] font-bold uppercase tracking-widest flex items-center gap-1.5"
+          <p className="text-[length:calc(12.5px*var(--fz))] font-bold uppercase tracking-widest flex items-center gap-1.5"
              style={{ color: accent }}>
             {Icon && <Icon className="w-3.5 h-3.5" />} {title}
           </p>
@@ -479,14 +479,14 @@ function Sheet({ title, icon: Icon, danger, wide, onClose, children }) {
 function Facts({ title, rows }) {
   return (
     <div>
-      <p className="text-[12.5px] font-bold uppercase tracking-widest mb-1.5"
+      <p className="text-[length:calc(12.5px*var(--fz))] font-bold uppercase tracking-widest mb-1.5"
          style={{ color: 'var(--text3)' }}>{title}</p>
       <dl className="space-y-1">
         {rows.map(([k, v]) => (
           <div key={k} className="flex items-baseline gap-2">
-            <dt className="text-[12.5px] shrink-0" style={{ color: 'var(--text3)' }}>{k}</dt>
+            <dt className="text-[length:calc(12.5px*var(--fz))] shrink-0" style={{ color: 'var(--text3)' }}>{k}</dt>
             <span className="flex-1 border-b border-dotted" style={{ borderColor: 'var(--border)' }} />
-            <dd className="font-mono text-[12.5px] shrink-0 truncate"
+            <dd className="font-mono text-[length:calc(12.5px*var(--fz))] shrink-0 truncate"
                 style={{ color: 'var(--text)', maxWidth: 150 }} title={String(v ?? '')}>{v ?? '—'}</dd>
           </div>
         ))}
@@ -498,17 +498,17 @@ function Facts({ title, rows }) {
 function Field({ label, required, hint, error, className = '', children }) {
   return (
     <label className={`block ${className}`}>
-      <span className="text-[12.5px]" style={{ color: 'var(--text3)' }}>
+      <span className="text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--text3)' }}>
         {label}{required && <span style={{ color: 'var(--danger)' }}> *</span>}
       </span>
       <div className="mt-1">{children}</div>
-      {error ? <p className="text-[12.5px] mt-0.5" style={{ color: 'var(--danger)' }}>{error}</p>
-             : hint ? <p className="text-[12.5px] mt-0.5" style={{ color: 'var(--text3)' }}>{hint}</p> : null}
+      {error ? <p className="text-[length:calc(12.5px*var(--fz))] mt-0.5" style={{ color: 'var(--danger)' }}>{error}</p>
+             : hint ? <p className="text-[length:calc(12.5px*var(--fz))] mt-0.5" style={{ color: 'var(--text3)' }}>{hint}</p> : null}
     </label>
   )
 }
 
 const Input = (props) => (
-  <input {...props} className="w-full px-3 py-2 rounded-lg border text-[12.5px] outline-none"
+  <input {...props} className="w-full px-3 py-2 rounded-lg border text-[length:calc(12.5px*var(--fz))] outline-none"
          style={{ background: 'var(--bg2)', borderColor: 'var(--border)', color: 'var(--text)' }} />
 )

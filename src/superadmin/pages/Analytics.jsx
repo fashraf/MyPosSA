@@ -186,8 +186,8 @@ function Insight({ tone, title, body }) {
          style={{ ...CARD, borderInlineStart: `2px solid ${colour}` }}>
       <Icon className="w-4 h-4 mt-0.5 shrink-0" style={{ color: colour }} />
       <div>
-        <p className="text-[12.5px] font-medium" style={{ color: 'var(--text)' }}>{title}</p>
-        <p className="text-[12.5px] mt-0.5" style={{ color: 'var(--text2)' }}>{body}</p>
+        <p className="text-[length:calc(12.5px*var(--fz))] font-medium" style={{ color: 'var(--text)' }}>{title}</p>
+        <p className="text-[length:calc(12.5px*var(--fz))] mt-0.5" style={{ color: 'var(--text2)' }}>{body}</p>
       </div>
     </div>
   )
@@ -210,12 +210,12 @@ function ByType({ clients }) {
       {rows.map(([type, value]) => (
         <div key={type}>
           <div className="flex items-baseline gap-2">
-            <span className="text-[12.5px] shrink-0" style={{ color: 'var(--text2)' }}>{type}</span>
+            <span className="text-[length:calc(12.5px*var(--fz))] shrink-0" style={{ color: 'var(--text2)' }}>{type}</span>
             <span className="flex-1 border-b border-dotted" style={{ borderColor: 'var(--border)' }} />
-            <span className="font-mono text-[12.5px] shrink-0" style={{ color: 'var(--text)' }}>
+            <span className="font-mono text-[length:calc(12.5px*var(--fz))] shrink-0" style={{ color: 'var(--text)' }}>
               {sar(value)}
             </span>
-            <span className="font-mono text-[12.5px] shrink-0 w-9 text-right"
+            <span className="font-mono text-[length:calc(12.5px*var(--fz))] shrink-0 w-9 text-right"
                   style={{ color: 'var(--text3)' }}>
               {Math.round((value / all) * 100)}%
             </span>
@@ -277,9 +277,9 @@ function Panel({ title, subtitle, children }) {
   return (
     <div className="rounded-xl border" style={CARD}>
       <div className="px-5 py-3.5" style={{ borderBottom: '1px solid var(--border)' }}>
-        <h3 className="text-[12.5px] font-bold uppercase tracking-widest"
+        <h3 className="text-[length:calc(12.5px*var(--fz))] font-bold uppercase tracking-widest"
             style={{ color: 'var(--text)' }}>{title}</h3>
-        {subtitle && <p className="text-[12.5px] mt-0.5" style={{ color: 'var(--text3)' }}>{subtitle}</p>}
+        {subtitle && <p className="text-[length:calc(12.5px*var(--fz))] mt-0.5" style={{ color: 'var(--text3)' }}>{subtitle}</p>}
       </div>
       <div className="p-4">{children}</div>
     </div>

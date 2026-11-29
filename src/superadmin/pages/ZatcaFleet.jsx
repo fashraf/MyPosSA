@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Pager, usePaged } from '../ayn'
 import {
   Building2, CheckCircle2, Cpu, FileCheck2, KeyRound, ScrollText, ShieldCheck,
   Signal, SignalZero, X,
@@ -19,7 +20,7 @@ const CARD = { background: 'var(--card)', borderColor: 'var(--border)' }
 const Env = ({ value }) => {
   const e = ENVIRONMENTS[value] ?? { label: value, tone: 'var(--text3)' }
   return (
-    <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-[12.5px]"
+    <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-[length:calc(12.5px*var(--fz))]"
           style={{ color: 'var(--text2)' }}>
       <span className="w-1.5 h-1.5 rounded-full" style={{ background: e.tone }} />
       {e.label}
@@ -30,7 +31,7 @@ const Env = ({ value }) => {
 const Onboarding = ({ value }) => {
   const s = ONBOARDING_STATE[value] ?? { label: value, tone: 'var(--text3)' }
   return (
-    <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-[12.5px]"
+    <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-[length:calc(12.5px*var(--fz))]"
           style={{ color: 'var(--text2)' }} title={s.meaning}>
       <span className="w-1.5 h-1.5 rounded-full" style={{ background: s.tone }} />
       {s.label}
@@ -119,11 +120,11 @@ function MerchantSheet({ merchant: m, onClose }) {
       <Section title="ZATCA">
         <Facts rows={[
           ['Environment', <Env value={m.environment} />],
-          ['Gateway', <span className="font-mono text-[11.5px]">{ENVIRONMENTS[m.environment]?.base}</span>],
+          ['Gateway', <span className="font-mono text-[length:calc(11.5px*var(--fz))]">{ENVIRONMENTS[m.environment]?.base}</span>],
           ['Onboarding state', <Onboarding value={m.onboarding} />],
           ['Certificate expires', m.notAfter ? onDate(m.notAfter) : 'No production certificate yet'],
         ]} />
-        <p className="text-[12.5px] mt-2" style={{ color: 'var(--text3)' }}>
+        <p className="text-[length:calc(12.5px*var(--fz))] mt-2" style={{ color: 'var(--text3)' }}>
           CSIDs and private keys are not readable from this console. The device key is generated
           inside the terminal and cannot be exported; the CSID secret is held by Central,
           encrypted under its KEK.
@@ -142,13 +143,13 @@ function MerchantSheet({ merchant: m, onClose }) {
                   ? <Signal className="w-4 h-4 shrink-0" style={{ color: 'var(--success)' }} />
                   : <SignalZero className="w-4 h-4 shrink-0" style={{ color: 'var(--danger)' }} />}
                 <div className="min-w-0 flex-1">
-                  <p className="text-[12.5px] truncate" style={{ color: 'var(--text)' }}>{d.name}</p>
-                  <p className="text-[12.5px] truncate font-mono" style={{ color: 'var(--text3)' }}>
+                  <p className="text-[length:calc(12.5px*var(--fz))] truncate" style={{ color: 'var(--text)' }}>{d.name}</p>
+                  <p className="text-[length:calc(12.5px*var(--fz))] truncate font-mono" style={{ color: 'var(--text3)' }}>
                     {d.serial} · ICV {num(d.icv)}
                   </p>
                 </div>
                 {d.onDevice > 0 && (
-                  <span className="font-mono text-[12.5px]" style={{ color: 'var(--warning)' }}>
+                  <span className="font-mono text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--warning)' }}>
                     {num(d.onDevice)} held
                   </span>
                 )}
@@ -257,7 +258,7 @@ function DeviceSheet({ device: d, onClose }) {
             const done = step > i
             const here = step === i
             return (
-              <li key={s.key} className="px-2.5 py-1.5 rounded-lg border text-[12.5px]"
+              <li key={s.key} className="px-2.5 py-1.5 rounded-lg border text-[length:calc(12.5px*var(--fz))]"
                   style={here
                     ? { borderColor: ONBOARDING_STATE[d.onboarding]?.tone,
                         background: 'var(--card2)', color: 'var(--text)' }
@@ -271,7 +272,7 @@ function DeviceSheet({ device: d, onClose }) {
         <div className="mt-2">
           <Onboarding value={d.onboarding} />
           {ONBOARDING_STATE[d.onboarding]?.meaning && (
-            <p className="text-[12.5px] mt-1" style={{ color: 'var(--text3)' }}>
+            <p className="text-[length:calc(12.5px*var(--fz))] mt-1" style={{ color: 'var(--text3)' }}>
               {ONBOARDING_STATE[d.onboarding].meaning}
             </p>
           )}
@@ -299,7 +300,7 @@ function DeviceSheet({ device: d, onClose }) {
           ['Last upload', d.lastUploadAt ? when(d.lastUploadAt) : 'never'],
           ['Last contact', d.lastContactAt ? `${when(d.lastContactAt)} (${ago(d.lastContactAt)} ago)` : 'never'],
         ]} />
-        <p className="text-[12.5px] mt-2" style={{ color: 'var(--text3)' }}>
+        <p className="text-[length:calc(12.5px*var(--fz))] mt-2" style={{ color: 'var(--text3)' }}>
           PIH on the terminal is base64(hex(sha256)) — 88 characters. The declared invoice hash is
           base64 of the raw digest — 44. They are compared as the raw 32 bytes, never as strings.
         </p>
@@ -310,14 +311,14 @@ function DeviceSheet({ device: d, onClose }) {
           <div className="rounded-lg border px-3 py-2"
                style={{ background: d.online ? 'var(--card2)' : 'var(--danger-light)',
                         borderColor: d.online ? 'var(--border)' : 'var(--danger)' }}>
-            <p className="text-[12.5px]" style={{ color: 'var(--text)' }}>
+            <p className="text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--text)' }}>
               <strong>{num(d.onDevice)}</strong> signed document(s) held on this terminal
               {d.online
                 ? ', waiting for its next upload poll.'
                 : ' — and it is not reachable.'}
             </p>
             {d.blockedBy && (
-              <p className="text-[12.5px] mt-1" style={{ color: 'var(--danger)' }}>{d.blockedBy}</p>
+              <p className="text-[length:calc(12.5px*var(--fz))] mt-1" style={{ color: 'var(--danger)' }}>{d.blockedBy}</p>
             )}
           </div>
         </Section>
@@ -326,7 +327,7 @@ function DeviceSheet({ device: d, onClose }) {
       <Section title="Compliance samples">
         <ul className="space-y-1">
           {SAMPLES.map((s) => (
-            <li key={s.id} className="flex items-center gap-2 text-[12.5px]"
+            <li key={s.id} className="flex items-center gap-2 text-[length:calc(12.5px*var(--fz))]"
                 style={{ color: 'var(--text2)' }}>
               <ShieldCheck className="w-3.5 h-3.5 shrink-0"
                            style={{ color: d.onboarding === 'ACTIVE' ? 'var(--success)' : 'var(--text3)' }} />
@@ -334,7 +335,7 @@ function DeviceSheet({ device: d, onClose }) {
             </li>
           ))}
         </ul>
-        <p className="text-[12.5px] mt-2" style={{ color: 'var(--text3)' }}>
+        <p className="text-[length:calc(12.5px*var(--fz))] mt-2" style={{ color: 'var(--text3)' }}>
           Simplified documents only. Standard B2B clearance is not implemented — an upload carrying
           clearance flags is refused with <span className="font-mono">422 clearance_not_supported</span>.
         </p>
@@ -413,7 +414,7 @@ function DocumentSheet({ doc: d, onClose }) {
         {d.onDevice ? (
           <div className="rounded-lg border px-3 py-2"
                style={{ background: 'var(--warning-light)', borderColor: 'var(--warning)' }}>
-            <p className="text-[12.5px]" style={{ color: 'var(--text)' }}>
+            <p className="text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--text)' }}>
               Central has never seen this document. It is signed and sitting on the terminal, which
               holds its own durable queue and deadline countdown. Nothing here can report it.
             </p>
@@ -444,11 +445,11 @@ function DocumentSheet({ doc: d, onClose }) {
               <li key={i} className="rounded-lg border px-3 py-2"
                   style={{ background: 'var(--card2)',
                            borderColor: m.type === 'ERROR' ? 'var(--danger)' : 'var(--border)' }}>
-                <p className="text-[12.5px] font-mono" style={{
+                <p className="text-[length:calc(12.5px*var(--fz))] font-mono" style={{
                   color: m.type === 'ERROR' ? 'var(--danger)' : 'var(--warning)' }}>
                   {m.code} · {m.category}
                 </p>
-                <p className="text-[12.5px] mt-0.5" style={{ color: 'var(--text2)' }}>{m.message}</p>
+                <p className="text-[length:calc(12.5px*var(--fz))] mt-0.5" style={{ color: 'var(--text2)' }}>{m.message}</p>
               </li>
             ))}
           </ul>
@@ -457,7 +458,7 @@ function DocumentSheet({ doc: d, onClose }) {
 
       {d.state === 'REJECTED' && (
         <Section title="What happens now">
-          <p className="text-[12.5px]" style={{ color: 'var(--text2)' }}>
+          <p className="text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--text2)' }}>
             Rejected is final. Central never sends this document again and no operator transition
             exists for it. The terminal issues a corrective credit note (381) or debit note (383)
             referencing it, as a new document with the next ICV.
@@ -482,6 +483,7 @@ export function ZatcaLogs() {
 
   const tone = (s) => (s >= 500 ? 'var(--danger)' : s >= 400 ? 'var(--warning)' : 'var(--success)')
 
+  const pg = usePaged((rows.data ?? []))
   return (
     <div>
       <PageHeader title="Diagnostics" icon={ScrollText}
@@ -496,7 +498,7 @@ export function ZatcaLogs() {
                  empty={(rows.data ?? []).length === 0}
                  emptyProps={{ title: 'No calls recorded', icon: CheckCircle2 }}>
             <div className="overflow-x-auto">
-              <table className="w-full text-[12.5px]">
+              <table className="w-full text-[length:calc(12.5px*var(--fz))]">
                 <thead>
                   <tr style={{ color: 'var(--text3)' }}>
                     <Th>When</Th><Th>Merchant</Th><Th>Terminal</Th><Th>Operation</Th>
@@ -504,7 +506,7 @@ export function ZatcaLogs() {
                   </tr>
                 </thead>
                 <tbody>
-                  {(rows.data ?? []).map((l) => (
+                  {pg.rows.map((l) => (
                     <tr key={l.id} style={{ borderTop: '1px solid var(--border)' }}>
                       <Td>{when(l.at)}</Td>
                       <Td>{l.merchantName}</Td>
@@ -519,12 +521,13 @@ export function ZatcaLogs() {
                   ))}
                 </tbody>
               </table>
+              <Pager p={pg} />
             </div>
           </Async>
         </ChartCard>
 
         <div className="rounded-xl border px-4 py-3 mt-3" style={CARD}>
-          <p className="text-[12.5px] font-bold mb-1.5" style={{ color: 'var(--text)' }}>
+          <p className="text-[length:calc(12.5px*var(--fz))] font-bold mb-1.5" style={{ color: 'var(--text)' }}>
             <KeyRound className="w-3.5 h-3.5 inline me-1.5" style={{ color: 'var(--primary)' }} />
             Codes worth recognising
           </p>
@@ -539,7 +542,7 @@ export function ZatcaLogs() {
               ['credential_not_active', 'The credential is blocked, retired or revoked.'],
               ['zatca_vault_unavailable', 'Central cannot read its KEK file. Nothing was stored.'],
             ].map(([code, text]) => (
-              <li key={code} className="text-[12.5px]" style={{ color: 'var(--text3)' }}>
+              <li key={code} className="text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--text3)' }}>
                 <span className="font-mono" style={{ color: 'var(--text2)' }}>{code}</span> — {text}
               </li>
             ))}
@@ -562,10 +565,10 @@ function Sheet({ title, subtitle, children, onClose }) {
         <header className="px-5 py-3.5 flex items-start justify-between gap-3 sticky top-0"
                 style={{ background: 'var(--card)', borderBottom: '1px solid var(--border)' }}>
           <div className="min-w-0">
-            <h3 className="text-[12.5px] font-bold uppercase tracking-widest truncate"
+            <h3 className="text-[length:calc(12.5px*var(--fz))] font-bold uppercase tracking-widest truncate"
                 style={{ color: 'var(--text)' }}>{title}</h3>
             {subtitle && (
-              <p className="text-[12.5px] mt-0.5 truncate" style={{ color: 'var(--text3)' }}>{subtitle}</p>
+              <p className="text-[length:calc(12.5px*var(--fz))] mt-0.5 truncate" style={{ color: 'var(--text3)' }}>{subtitle}</p>
             )}
           </div>
           <button onClick={onClose} style={{ color: 'var(--text3)' }}><X className="w-4 h-4" /></button>
@@ -578,7 +581,7 @@ function Sheet({ title, subtitle, children, onClose }) {
 
 const Section = ({ title, children }) => (
   <section>
-    <h4 className="text-[12.5px] font-bold uppercase tracking-widest mb-2"
+    <h4 className="text-[length:calc(12.5px*var(--fz))] font-bold uppercase tracking-widest mb-2"
         style={{ color: 'var(--text3)' }}>{title}</h4>
     {children}
   </section>
@@ -589,8 +592,8 @@ const Facts = ({ rows }) => (
     {rows.map(([k, v], i) => (
       <div key={i} className="flex items-start gap-3 py-1.5"
            style={{ borderBottom: '1px solid var(--border)' }}>
-        <dt className="text-[12.5px] w-[170px] shrink-0" style={{ color: 'var(--text3)' }}>{k}</dt>
-        <dd className="text-[12.5px] min-w-0 flex-1" style={{ color: 'var(--text2)' }}>{v}</dd>
+        <dt className="text-[length:calc(12.5px*var(--fz))] w-[170px] shrink-0" style={{ color: 'var(--text3)' }}>{k}</dt>
+        <dd className="text-[length:calc(12.5px*var(--fz))] min-w-0 flex-1" style={{ color: 'var(--text2)' }}>{v}</dd>
       </div>
     ))}
   </dl>

@@ -180,3 +180,14 @@ export const when = (iso) =>
 
 export const dateOnly = (iso) =>
   iso ? new Date(iso).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : '—'
+
+/** Fetch an image that needs the admin token; returns an object URL or null. Cached per path for the session. */
+const imgCache = new Map()
+export function authedImage(path) {
+  if (DEMO_ON || !token) return Promise.resolve(null)
+  if (!imgCache.has(path)) {
+    imgCache.set(path, fetch(path, { headers: { Authorization: `Bearer ${token}` } })
+      .then((r) => (r.status === 200 ? r.blob().then((b) => URL.createObjectURL(b)) : null)).catch(() => null))
+  }
+  return imgCache.get(path)
+}
