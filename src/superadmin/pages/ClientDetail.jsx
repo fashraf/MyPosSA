@@ -81,7 +81,7 @@ export default function ClientDetail() {
       {c && (
         <div className="space-y-5">
           <PageHeader
-            title={<ClientBadge id={c.id} name={c.name} size={40} />}
+            title={<ClientBadge id={c.id} name={c.name} nameAr={c.nameAr} size={40} />}
             description={
               <span className="flex flex-wrap items-center gap-3">
                 <span className="font-mono">Client ID: <Copyable value={c.id} /></span>
