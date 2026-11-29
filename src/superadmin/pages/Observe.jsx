@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { ClientBadge } from '../components/ClientLogo'
 import { Link } from 'react-router-dom'
 import { markFetched, onRefresh } from '../fresh'
 import {
@@ -185,7 +186,7 @@ function HealthDrawer({ open, onClose, d }) {
           <BigChart title="Queries per hour" data={d.database.queriesByHour} color="var(--success)" kind="bars" />
           <Panel title="Client databases" pad={false}>
             <Table rows={d.database.clients} columns={[
-              ['Client', (c) => <Link to={`/superadmin/clients/${c.id}`} className="hover:underline" style={{ color: 'var(--text)' }}>{c.name}</Link>],
+              ['Client', (c) => <Link to={`/superadmin/clients/${c.id}`} className="hover:underline"><ClientBadge id={c.id} name={c.name} size={28} /></Link>],
               ['Size', (c) => bytes(c.bytes), { align: 'right' }],
               ['Answered in', (c) => `${c.ms} ms`, { align: 'right' }],
             ]} />

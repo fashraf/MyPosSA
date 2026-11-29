@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { ClientBadge } from '../components/ClientLogo'
 import { Link, useNavigate } from 'react-router-dom'
 import { AlertTriangle, CheckCircle2, Clock, Gauge as GaugeIcon, LogIn, ShoppingBag, Users2 } from 'lucide-react'
 import { clientService, observability } from '../services'
@@ -67,7 +68,7 @@ export default function Overview() {
                right={<Link to="/superadmin/clients" className="text-[length:calc(12px*var(--fz))] hover:underline" style={{ color: 'var(--text2)' }}>All clients →</Link>}>
           <Table rows={(attention.data ?? []).filter((c) => !clientId || c.id === clientId)} empty="No client needs attention." onRow={(c) => navigate(`/superadmin/clients/${c.id}`)}
             columns={[
-              ['Client', (c) => <Link to={`/superadmin/clients/${c.id}`} className="font-medium hover:underline" style={{ color: 'var(--text)' }}>{c.name}</Link>],
+              ['Client', (c) => <Link to={`/superadmin/clients/${c.id}`} className="hover:underline"><ClientBadge id={c.id} name={c.name} size={28} nameClass="font-medium" /></Link>],
               ['Why', (c) => <span title={c.otherIssues?.join('\n') || undefined}>{c.issue}{c.otherIssues?.length ? ` (+${c.otherIssues.length})` : ''}</span>],
               ['Priority', (c) => <Pill tone={c.priority === 'high' ? 'bad' : 'warn'}>{c.priority}</Pill>],
             ]} />

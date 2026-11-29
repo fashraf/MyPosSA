@@ -6,7 +6,7 @@ import {
   Ban, Building2, CalendarClock, CheckCircle2, Plus, SlidersHorizontal, Sparkles,
 } from 'lucide-react'
 import { clientService, observability } from './../services'
-import ClientLogo from '../components/ClientLogo'
+import { ClientBadge } from '../components/ClientLogo'
 import { ShoppingBag, Clock3, LogIn, AlertOctagon } from 'lucide-react'
 import { Async, PageHeader, Skeleton, StatusBadge } from '../components'
 import SearchSelect from '../components/SearchSelect'
@@ -147,14 +147,8 @@ export default function Clients() {
                         { key: 'devices', label: 'Min devices', type: 'min' }]}
               columns={[
                 { key: 'name', label: 'Client', render: (c) => (
-                  <div className="flex items-center gap-2.5">
-                  <ClientLogo id={c.id} name={c.name} />
-                  <div>
-                    <p style={{ color: 'var(--text)' }}>{c.name}</p>
-                    <p className="text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--text3)' }}>
-                      <Copyable value={c.id} /> · {c.businessType}
-                    </p>
-                  </div></div>) },
+                  <ClientBadge id={c.id} name={c.name}
+                    sub={<span className="text-[length:calc(11.5px*var(--fz))]" style={{ color: 'var(--text3)' }}><Copyable value={c.id} /> · {c.businessType}</span>} />) },
                 { key: 'today', label: 'Today', sortable: false, render: (c) => <TodayIcons t={c.today} /> },
                 { key: 'plan', label: 'Plan', render: (c) => (
                   <span className="inline-flex items-center gap-1.5">

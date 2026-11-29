@@ -18,7 +18,7 @@ import { Drawer as Window } from '../ayn'
 import { Async, KpiSkeleton, PageHeader, Skeleton, StatusBadge } from '../components'
 import HorizontalTimeline from '../components/Timeline'
 import BigConfirm from '../components/BigConfirm'
-import ClientLogo from '../components/ClientLogo'
+import { ClientBadge } from '../components/ClientLogo'
 import { LIFECYCLE } from '../services/devices'
 
 import { ago, ConfirmDialog, Meter, num, onDate, sar, usePanel, when } from '../lib'
@@ -81,7 +81,7 @@ export default function ClientDetail() {
       {c && (
         <div className="space-y-5">
           <PageHeader
-            title={<span className="inline-flex items-center gap-3"><ClientLogo id={c.id} name={c.name} size={40} />{c.name}</span>}
+            title={<ClientBadge id={c.id} name={c.name} size={40} />}
             description={
               <span className="flex flex-wrap items-center gap-3">
                 <span className="font-mono">Client ID: <Copyable value={c.id} /></span>
