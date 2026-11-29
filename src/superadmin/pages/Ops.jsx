@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { ClientBadge } from '../components/ClientLogo'
 import { markFetched, onRefresh } from '../fresh'
 import { Link, useSearchParams } from 'react-router-dom'
 import {
@@ -194,7 +195,7 @@ function TrendWindow({ k, d, onClose, fmt }) {
       </Panel>
       <Panel title="By client · today" pad={false}>
         <Table rows={d.perClient} empty="No clients." columns={[
-          ['Client', (r) => <Link to={`/superadmin/clients/${r.id}`} className="hover:underline" style={{ color: 'var(--text)' }}>{r.name}</Link>],
+          ['Client', (r) => <Link to={`/superadmin/clients/${r.id}`} className="hover:underline"><ClientBadge id={r.id} name={r.name} size={28} /></Link>],
           ['Orders today', (r) => num(r.ordersToday), { align: 'right' }],
           ['Yesterday', (r) => num(r.ordersYesterday), { align: 'right' }],
           ['Change', (r) => <Change now={r.ordersToday} before={r.ordersYesterday} label="" />, { align: 'right' }],
@@ -514,7 +515,7 @@ export function Revenue() {
           </div>
           <Panel title="Renewals due" subtitle={`${r.renewalsDue.in30} within 30 days (${sar(r.renewalsDue.valueIn30H)}) · ${r.renewalsDue.in60} within 60 · ${r.renewalsDue.in90} within 90`} pad={false}>
             <Table rows={r.renewalsDue.list.map((x) => ({ ...x, id: x.clientId }))} empty="Nothing due in 90 days." columns={[
-              ['Client', (x) => <Link to={`/superadmin/clients/${x.clientId}`} className="hover:underline" style={{ color: 'var(--text)' }}>{x.client}</Link>],
+              ['Client', (x) => <Link to={`/superadmin/clients/${x.clientId}`} className="hover:underline"><ClientBadge id={x.clientId} name={x.client} size={28} /></Link>],
               ['Plan', (x) => x.plan ?? '—'], ['Cycle', (x) => x.cycle ?? '—'], ['Ends', (x) => x.endsOn],
               ['Days left', (x) => <Pill tone={x.days <= 7 ? 'bad' : x.days <= 30 ? 'warn' : 'neutral'}>{x.days}</Pill>, { align: 'right' }],
               ['MRR', (x) => sar(x.mrrH), { align: 'right' }],

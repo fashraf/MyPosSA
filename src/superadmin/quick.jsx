@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { ClientBadge } from './components/ClientLogo'
 import { useNavigate } from 'react-router-dom'
 import { createPortal } from 'react-dom'
 import {
@@ -132,7 +133,7 @@ export function PulseOrb() {
             </div>
             <Panel title="Clients today" subtitle="Active = took an order or someone signed in today · click a client to open it" pad={false}>
               <Table rows={d.clients} onRow={(c) => { setOpen(false); navigate(`/superadmin/clients/${c.id}`) }} columns={[
-                ['Client', (c) => <span className="font-medium" style={{ color: 'var(--text)' }}>{c.name}</span>],
+                ['Client', (c) => <ClientBadge id={c.id} name={c.name} size={28} nameClass="font-medium" />],
                 ['Status', (c) => <Pill tone={c.active ? 'ok' : 'neutral'}>{c.active ? 'Active' : 'Quiet'}</Pill>],
                 ['Orders', (c) => num(c.ordersToday), { align: 'right' }], ['Takings', (c) => sar(c.salesTodayH), { align: 'right' }],
                 ['Signed in', (c) => num(c.signedInToday), { align: 'right' }], ['Open sessions', (c) => num(c.openSessions), { align: 'right' }],
