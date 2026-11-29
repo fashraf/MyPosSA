@@ -2,7 +2,7 @@
 
 /* The reading size for the whole console. Set once here rather than repeated
    on every element, so it can be raised in one place. */
-:root { --fz: 1.16; --base-size: calc(12.5px * var(--fz)); }  /* --fz is set by the A−/A+ control; 1.16 = 14.5px */
+:root { --fz: 1.08; --base-size: calc(12.5px * var(--fz)); }  /* --fz is set by the A−/A+ control; 1.08 = 13.5px */
 html { font-size: 100%; }
 body { font-size: var(--base-size); line-height: 1.55; }
 input, select, textarea, button, table { font-size: var(--base-size); }
@@ -250,7 +250,7 @@ body { background: var(--bg); color: var(--text); }
 /* Big, clear tooltip (replaces the browser's tiny one). */
 .ayn-tooltip {
   position: fixed; z-index: 300; max-width: 340px; pointer-events: none;
-  padding: 8px 11px; border-radius: 10px; font-size: 13px; line-height: 1.45;
+  padding: 8px 11px; border-radius: 10px; font-size: calc(12.5px * var(--fz)); line-height: 1.55; white-space: pre-line;
   background: #18181B; color: #FAFAFA; box-shadow: 0 10px 30px -8px rgba(0,0,0,.35);
   white-space: pre-line; overflow-wrap: anywhere; animation: ayn-fade .12s ease-out;
 }

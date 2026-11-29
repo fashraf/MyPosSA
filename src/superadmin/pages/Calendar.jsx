@@ -6,6 +6,13 @@ import { observability } from '../services'
 import { sar, usePanel } from '../lib'
 import { Drawer, Note, Segmented } from '../ayn'
 
+const tip = (date, d, mode) => [
+  new Date(date).toLocaleDateString('en-GB', { weekday: 'long', day: '2-digit', month: 'long', year: 'numeric' }),
+  ...(mode === 'sales'
+    ? [`Sales: ${sar(d.salesH)}`, `Orders: ${d.orders}`, `Average order: ${d.orders ? sar(Math.round(d.salesH / d.orders)) : '—'}`, `Voids: ${d.voids}`, `Sign-ins: ${d.logins}`]
+    : [`Errors: ${d.errors}`, `Failed sign-ins: ${d.failedLogins}`, `Failed API calls: ${d.apiFailures}`, `Orders: ${d.orders} · ${sar(d.salesH)}`]),
+  'Click to open this day',
+].join('\n')
 const monthKey = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
 const DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 const todayKey = () => { const d = new Date(Date.now() + (3 * 60 + new Date().getTimezoneOffset()) * 60000); return d.toISOString().slice(0, 10) }
@@ -52,7 +59,7 @@ export function MonthCalendar({ clientId, mode = 'sales', onDay }) {
           const future = date > today
           const issues = d ? [['E', d.errors], ['S', d.failedLogins], ['A', d.apiFailures]].filter(([, n]) => n) : []
           return (
-            <button key={date} disabled={future || !d} onClick={() => onDay?.(date, d)}
+            <button key={date} disabled={future || !d} onClick={() => onDay?.(date, d)} title={d && !future ? tip(date, d, mode) : undefined}
                     className="relative rounded-lg border p-1.5 sm:p-2 text-start min-h-[58px] sm:min-h-[76px] disabled:opacity-40 hover:shadow-sm transition-shadow"
                     style={{ borderColor: date === today ? 'var(--primary)' : 'var(--border)', background: v ? `color-mix(in srgb, ${tone} ${Math.round(6 + 26 * v / max)}%, var(--card))` : 'var(--card)' }}>
               <span className="block text-[length:calc(11px*var(--fz))] font-semibold" style={{ color: 'var(--text)' }}>{Number(date.slice(8))}</span>

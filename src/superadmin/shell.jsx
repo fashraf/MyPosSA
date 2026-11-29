@@ -33,15 +33,15 @@ export function FreshBar() {
   )
 }
 
-const SIZES = [12.5, 13.5, 14.5, 15.5, 16.5, 18]
-/** A− / A+ text size, remembered on this device. Default 14.5px. */
+const SIZES = [12, 12.5, 13, 13.5, 14, 14.5, 15, 16, 17, 18]
+/** A− / A+ text size, remembered on this device. Default 13.5px. */
 export function FontSize() {
   const [open, setOpen] = useState(false)
-  const [size, setSize] = useState(() => { try { return Number(localStorage.getItem('ayn.fs')) || 14.5 } catch { return 14.5 } })
+  const [size, setSize] = useState(() => { try { return Number(localStorage.getItem('ayn.fs2')) || 13.5 } catch { return 13.5 } })
   const box = useRef(null)
   useEffect(() => {
     document.documentElement.style.setProperty('--fz', String(size / 12.5))
-    try { localStorage.setItem('ayn.fs', String(size)); localStorage.setItem('ayn.fz', String(size / 12.5)) } catch { /* private mode */ }
+    try { localStorage.setItem('ayn.fs2', String(size)); localStorage.setItem('ayn.fz2', String(size / 12.5)) } catch { /* private mode */ }
   }, [size])
   useEffect(() => {
     const away = (e) => { if (box.current && !box.current.contains(e.target)) setOpen(false) }
@@ -49,7 +49,7 @@ export function FontSize() {
     document.addEventListener('mousedown', away); document.addEventListener('keydown', esc)
     return () => { document.removeEventListener('mousedown', away); document.removeEventListener('keydown', esc) }
   }, [])
-  const step = (d) => setSize((s) => SIZES[Math.min(SIZES.length - 1, Math.max(0, SIZES.indexOf(s) + d))] ?? 14.5)
+  const step = (d) => setSize((s) => SIZES[Math.min(SIZES.length - 1, Math.max(0, SIZES.indexOf(s) + d))] ?? 13.5)
   const btn = 'h-8 min-w-8 px-2 rounded-lg border grid place-items-center font-semibold'
   const st = { borderColor: 'var(--border)', background: 'var(--card)', color: 'var(--text)' }
   return (
@@ -65,13 +65,7 @@ export function FontSize() {
             <span className="flex-1 text-center tabular-nums" style={{ color: 'var(--text)' }}>{size}px</span>
             <button className={btn} style={st} onClick={() => step(1)} aria-label="Larger">A+</button>
           </div>
-          <div className="mt-2 flex gap-1">
-            {SIZES.map((s) => (
-              <button key={s} onClick={() => setSize(s)} className="flex-1 h-6 rounded-md text-[length:calc(10.5px*var(--fz))] tabular-nums"
-                      style={{ background: s === size ? 'var(--primary)' : 'var(--bg3)', color: s === size ? 'var(--primary-fg)' : 'var(--text2)' }}>{s}</button>
-            ))}
-          </div>
-          <button onClick={() => setSize(14.5)} className="mt-2 w-full text-[length:calc(11.5px*var(--fz))] underline" style={{ color: 'var(--text3)' }}>Reset to 14.5px</button>
+          <button onClick={() => setSize(13.5)} className="mt-2 w-full text-[length:calc(11.5px*var(--fz))] underline" style={{ color: 'var(--text3)' }}>Reset to 13.5px</button>
         </div>
       )}
     </div>
