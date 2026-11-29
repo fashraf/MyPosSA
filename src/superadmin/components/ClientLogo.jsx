@@ -16,12 +16,14 @@ export default function ClientLogo({ id, name, size = 32 }) {
 }
 
 /** Logo, then the name with "Powered by Nazad" (8.5px) beneath it — how a client is shown everywhere in Ayn. */
-export function ClientBadge({ id, name, size = 32, sub, nameClass = '' }) {
+const clip = (t, n = 12) => (t && t.length > n ? `${t.slice(0, n).trimEnd()}…` : t)
+export function ClientBadge({ id, name, nameAr, size = 32, sub, nameClass = '' }) {
+  const tip = [name, nameAr && nameAr !== name ? nameAr : null].filter(Boolean).join('\n')
   return (
     <span className="inline-flex items-center gap-2.5 min-w-0">
       <ClientLogo id={id} name={name} size={size} />
       <span className="min-w-0">
-        <span className={`block truncate ${nameClass}`} style={{ color: 'var(--text)' }}>{name}</span>
+        <span className={`block whitespace-nowrap ${nameClass}`} style={{ color: 'var(--text)' }} title={tip}>{clip(name)}</span>
         <span className="block leading-none whitespace-nowrap" style={{ fontSize: '8.5px', color: 'var(--text3)' }}>Powered by Nazad</span>
         {sub && <span className="block mt-0.5">{sub}</span>}
       </span>
