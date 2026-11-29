@@ -217,10 +217,10 @@ export function Health() {
                             borderInlineStart: `2px solid ${tone}`,
                             boxShadow: on ? `0 0 0 1px ${tone}` : undefined,
                           }}>
-                    <span className="flex items-center gap-1.5 text-[12.5px]" style={{ color: 'var(--text3)' }}>
+                    <span className="flex items-center gap-1.5 text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--text3)' }}>
                       <Icon className="w-3.5 h-3.5" style={{ color: tone }} /> {label}
                     </span>
-                    <span className="block font-mono font-bold text-[15px] mt-0.5"
+                    <span className="block font-mono font-bold text-[length:calc(15px*var(--fz))] mt-0.5"
                           style={{ color: value > 0 && (key === 'down' || key === 'degraded')
                                      ? tone : 'var(--text)' }}>
                       {num(value)}
@@ -244,7 +244,7 @@ export function Health() {
                 <tr style={{ background: 'var(--bg2)' }}>
                   {['Service', 'Status', 'Uptime', 'Latency', 'Error rate'].map((c2, i) => (
                     <th key={c2}
-                        className={`px-4 py-2.5 text-[12.5px] font-bold uppercase tracking-widest ${i > 1 ? 'text-end' : 'text-start'}`}
+                        className={`px-4 py-2.5 text-[length:calc(12.5px*var(--fz))] font-bold uppercase tracking-widest ${i > 1 ? 'text-end' : 'text-start'}`}
                         style={{ color: 'var(--text3)' }}>{c2}</th>
                   ))}
                 </tr>
@@ -252,17 +252,17 @@ export function Health() {
               <tbody>
                 {shown.map((sv) => (
                   <tr key={sv.key} style={{ borderTop: '1px solid var(--border)' }}>
-                    <td className="px-4 py-2.5 text-[12.5px]" style={{ color: 'var(--text)' }}>{sv.label}</td>
+                    <td className="px-4 py-2.5 text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--text)' }}>{sv.label}</td>
                     <td className="px-4 py-2.5"><StatusBadge status={sv.status} /></td>
-                    <td className="px-4 py-2.5 text-end font-mono text-[12.5px]"
+                    <td className="px-4 py-2.5 text-end font-mono text-[length:calc(12.5px*var(--fz))]"
                         style={{ color: sv.uptime < 99.9 ? 'var(--warning)' : 'var(--text2)' }}>
                       {sv.uptime}%
                     </td>
-                    <td className="px-4 py-2.5 text-end font-mono text-[12.5px]"
+                    <td className="px-4 py-2.5 text-end font-mono text-[length:calc(12.5px*var(--fz))]"
                         style={{ color: (sv.latencyMs ?? 0) > 150 ? 'var(--warning)' : 'var(--text2)' }}>
                       {sv.latencyMs == null ? '—' : `${sv.latencyMs} ms`}
                     </td>
-                    <td className="px-4 py-2.5 text-end font-mono text-[12.5px]"
+                    <td className="px-4 py-2.5 text-end font-mono text-[length:calc(12.5px*var(--fz))]"
                         style={{ color: sv.errorRate > 1 ? 'var(--warning)' : 'var(--text2)' }}>
                       {sv.errorRate}%
                     </td>
@@ -293,14 +293,14 @@ export function Health() {
 function Block({ title, rows }) {
   return (
     <div className="rounded-xl border p-4" style={{ background: 'var(--card)', borderColor: 'var(--border)' }}>
-      <p className="text-[12.5px] font-bold uppercase tracking-widest mb-3"
+      <p className="text-[length:calc(12.5px*var(--fz))] font-bold uppercase tracking-widest mb-3"
          style={{ color: 'var(--text3)' }}>{title}</p>
       <dl className="space-y-1.5">
         {rows.map(([k, v]) => (
           <div key={k} className="flex items-baseline gap-2">
-            <dt className="text-[12.5px] shrink-0" style={{ color: 'var(--text3)' }}>{k}</dt>
+            <dt className="text-[length:calc(12.5px*var(--fz))] shrink-0" style={{ color: 'var(--text3)' }}>{k}</dt>
             <span className="flex-1 border-b border-dotted" style={{ borderColor: 'var(--border)' }} />
-            <dd className="font-mono text-[12.5px] shrink-0" style={{ color: 'var(--text)' }}>{v}</dd>
+            <dd className="font-mono text-[length:calc(12.5px*var(--fz))] shrink-0" style={{ color: 'var(--text)' }}>{v}</dd>
           </div>
         ))}
       </dl>

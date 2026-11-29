@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { markFetched, onRefresh } from '../fresh'
 import { Link, useSearchParams } from 'react-router-dom'
 import {
   AlertTriangle, Ban, CalendarClock, CheckCircle2, Clock, Cpu, CreditCard, Database, FileCheck2, Gauge as GaugeIcon, HardDrive, KeyRound,
@@ -20,17 +21,18 @@ function useData(load, deps = [], every = 0) {
   const [busy, setBusy] = useState(false)
   const run = useCallback(() => {
     setBusy(true)
-    return load().then((d) => { setData(d); setError('') }).catch((e) => setError(e.message)).finally(() => setBusy(false))
+    return load().then((d) => { setData(d); setError(''); markFetched() }).catch((e) => setError(e.message)).finally(() => setBusy(false))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, deps)
   useEffect(() => { run() }, [run])
+  useEffect(() => onRefresh(run), [run])
   useEffect(() => { if (!every) return; const t = setInterval(run, every); return () => clearInterval(t) }, [run, every])
   return { data, error, busy, reload: run }
 }
 
 export function Refresh({ busy, onClick }) {
   return (
-    <button onClick={onClick} title="Read the figures again now" className="h-8 px-2.5 rounded-lg border inline-flex items-center gap-1.5 text-[12px] shrink-0"
+    <button onClick={onClick} title="Read the figures again now" className="h-8 px-2.5 rounded-lg border inline-flex items-center gap-1.5 text-[length:calc(12px*var(--fz))] shrink-0"
             style={{ borderColor: 'var(--border)', background: 'var(--card)', color: 'var(--text2)' }}>
       <RefreshCw className={`w-3.5 h-3.5 ${busy ? 'animate-spin' : ''}`} /> Refresh
     </button>
@@ -68,7 +70,7 @@ export function ServerLoad() {
       <Problems error={error} />
       {d && (
         <>
-          <p className="text-[12px]" style={{ color: 'var(--text3)' }}>{n.machine ?? ''} · {n.os ?? ''} · {n.cores ?? '—'} cores · read {ago(n.at)}</p>
+          <p className="text-[length:calc(12px*var(--fz))]" style={{ color: 'var(--text3)' }}>{n.machine ?? ''} · {n.os ?? ''} · {n.cores ?? '—'} cores · read {ago(n.at)}</p>
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
             <LoadCard title="CPU" note="used by the API, share of all cores" gauge={<Gauge label="" value={n.cpuPct} size={150} />}
               rows={[['Average today', pct(s.today?.cpuAvg)], ['Yesterday', pct(s.yesterday?.cpuAvg)], ['Same day last week', pct(s.lastWeek?.cpuAvg)], ['Peak today', pct(s.today?.cpuMax)], ['Threads / busy workers', `${n.threads ?? '—'} / ${n.threadPoolBusy ?? 0}`]]} />
@@ -85,8 +87,8 @@ export function ServerLoad() {
               <div key={key} className="ayn-card p-4">
                 <Section title={`${label} · today`}>
                   <div className="flex items-end gap-6">
-                    <p className="text-[26px] font-semibold tabular-nums" style={{ color: key === 'errors' && s.today?.errors ? 'var(--danger)' : 'var(--text)' }}>{num(s.today?.[key] ?? 0)}</p>
-                    <div className="text-[12px] space-y-0.5 pb-1.5">
+                    <p className="text-[length:calc(26px*var(--fz))] font-semibold tabular-nums" style={{ color: key === 'errors' && s.today?.errors ? 'var(--danger)' : 'var(--text)' }}>{num(s.today?.[key] ?? 0)}</p>
+                    <div className="text-[length:calc(12px*var(--fz))] space-y-0.5 pb-1.5">
                       <p><Change now={s.today?.[key] ?? 0} before={s.yesterday?.[key]} invert={invert} /> <span style={{ color: 'var(--text3)' }}>({num(s.yesterday?.[key] ?? 0)})</span></p>
                       <p><Change now={s.today?.[key] ?? 0} before={s.lastWeek?.[key]} invert={invert} label="vs last week" /> <span style={{ color: 'var(--text3)' }}>({num(s.lastWeek?.[key] ?? 0)})</span></p>
                     </div>
@@ -112,9 +114,9 @@ const pct = (v) => (v == null ? '—' : `${v}%`)
 function LoadCard({ title, note, gauge, rows, alert }) {
   return (
     <div className="ayn-card p-4 flex flex-col">
-      <Section title={title}><p className="text-[11.5px] -mt-1" style={{ color: 'var(--text3)' }}>{note}</p></Section>
+      <Section title={title}><p className="text-[length:calc(11.5px*var(--fz))] -mt-1" style={{ color: 'var(--text3)' }}>{note}</p></Section>
       <div className="flex justify-center py-2">{gauge}</div>
-      <dl className="text-[12px] space-y-1 mt-auto">
+      <dl className="text-[length:calc(12px*var(--fz))] space-y-1 mt-auto">
         {rows.map(([k, v]) => (
           <div key={k} className="flex items-baseline gap-2"><dt style={{ color: 'var(--text3)' }}>{k}</dt><span className="flex-1 border-b border-dotted" style={{ borderColor: 'var(--border2)' }} /><dd className="tabular-nums" style={{ color: 'var(--text)' }}>{v}</dd></div>
         ))}
@@ -144,8 +146,8 @@ export function TrendCards({ clientId }) {
   return (
     <div className="space-y-3">
       <div className="flex items-center gap-2">
-        <h3 className="text-[13px] font-semibold" style={{ color: 'var(--text)' }}>Today at a glance</h3>
-        <span className="text-[11.5px]" style={{ color: 'var(--text3)' }}>compared with the same time yesterday · click a card for detail</span>
+        <h3 className="text-[length:calc(13px*var(--fz))] font-semibold" style={{ color: 'var(--text)' }}>Today at a glance</h3>
+        <span className="text-[length:calc(11.5px*var(--fz))]" style={{ color: 'var(--text3)' }}>compared with the same time yesterday · click a card for detail</span>
         <span className="ms-auto"><Refresh busy={busy} onClick={reload} /></span>
       </div>
       <Problems error={error} unreachable={d?.unreachable} />
@@ -188,7 +190,7 @@ function TrendWindow({ k, d, onClose, fmt }) {
                            style={{ height: `${Math.max(2, (x.value / max) * 100)}%`, background: color, opacity: day?.date === x.date ? 1 : 0.55 }} />
           })}
         </div>
-        <div className="flex justify-between text-[11px] mt-1" style={{ color: 'var(--text3)' }}><span>{m.daily[0]?.label}</span><span>{m.daily.at(-1)?.label}</span></div>
+        <div className="flex justify-between text-[length:calc(11px*var(--fz))] mt-1" style={{ color: 'var(--text3)' }}><span>{m.daily[0]?.label}</span><span>{m.daily.at(-1)?.label}</span></div>
       </Panel>
       <Panel title="By client · today" pad={false}>
         <Table rows={d.perClient} empty="No clients." columns={[
@@ -240,9 +242,9 @@ export function OrderSpeed({ clientId, embedded }) {
                 const st = d.stages?.[k] ?? {}
                 return (
                   <div key={k} className="rounded-xl border p-3" style={{ borderColor: 'var(--border)' }} title={hint}>
-                    <div className="flex items-center gap-1.5 text-[11.5px]" style={{ color: 'var(--text3)' }}><Icon className="w-3.5 h-3.5" />{label}</div>
-                    <div className="text-[18px] font-semibold tabular-nums mt-1" style={{ color: slow(k, st.median) ?? 'var(--text)' }}>{dur(st.median)}</div>
-                    <div className="text-[11.5px] mt-0.5 flex gap-3" style={{ color: 'var(--text3)' }}>
+                    <div className="flex items-center gap-1.5 text-[length:calc(11.5px*var(--fz))]" style={{ color: 'var(--text3)' }}><Icon className="w-3.5 h-3.5" />{label}</div>
+                    <div className="text-[length:calc(18px*var(--fz))] font-semibold tabular-nums mt-1" style={{ color: slow(k, st.median) ?? 'var(--text)' }}>{dur(st.median)}</div>
+                    <div className="text-[length:calc(11.5px*var(--fz))] mt-0.5 flex gap-3" style={{ color: 'var(--text3)' }}>
                       <span>90%: {dur(st.p90)}</span><span>max {dur(st.max)}</span><span>{num(st.count ?? 0)} orders</span>
                     </div>
                   </div>
@@ -283,19 +285,19 @@ function OrderTimeline({ o }) {
           <li key={label} className="flex items-start">
             <div className="text-center min-w-[110px]">
               <div className="mx-auto w-2.5 h-2.5 rounded-full" style={{ background: i === steps.length - 1 ? 'var(--success)' : 'var(--primary)' }} />
-              <p className="text-[12px] font-medium mt-1" style={{ color: 'var(--text)' }}>{label}</p>
-              <p className="text-[11.5px] font-mono" style={{ color: 'var(--text3)' }}>{stamp(at)}</p>
+              <p className="text-[length:calc(12px*var(--fz))] font-medium mt-1" style={{ color: 'var(--text)' }}>{label}</p>
+              <p className="text-[length:calc(11.5px*var(--fz))] font-mono" style={{ color: 'var(--text3)' }}>{stamp(at)}</p>
             </div>
             {i < steps.length - 1 && (
               <div className="pt-0.5 px-1 text-center">
                 <div className="w-16 border-t border-dotted mt-[5px]" style={{ borderColor: 'var(--border2)' }} />
-                <p className="text-[11px] mt-0.5" style={{ color: 'var(--text2)' }}>+{dur((new Date(steps[i + 1][1]) - new Date(at)) / 1000)}</p>
+                <p className="text-[length:calc(11px*var(--fz))] mt-0.5" style={{ color: 'var(--text2)' }}>+{dur((new Date(steps[i + 1][1]) - new Date(at)) / 1000)}</p>
               </div>
             )}
           </li>
         ))}
       </ol>
-      <p className="text-[11.5px] mt-2" style={{ color: 'var(--text3)' }}>{o.items} items · {o.type ?? '—'} · {o.prints} print{o.prints === 1 ? '' : 's'} · by {o.cashier ?? '—'}</p>
+      <p className="text-[length:calc(11.5px*var(--fz))] mt-2" style={{ color: 'var(--text3)' }}>{o.items} items · {o.type ?? '—'} · {o.prints} print{o.prints === 1 ? '' : 's'} · by {o.cashier ?? '—'}</p>
     </div>
   )
 }
@@ -324,9 +326,9 @@ export function Sessions({ clientId, embedded }) {
         <Table rows={rows.map((s) => ({ ...s, id: `${s.clientId}-${s.sessionNo}` }))} empty="No sessions in this period."
           expand={(s) => (
             <div className="grid gap-3 md:grid-cols-3">
-              <div className="ayn-card p-3"><Section title="Opened"><p className="text-[12.5px]">{when(s.openedAt)} by <b>{s.openedBy ?? '—'}</b><br />Float {sar(s.openingH)}</p></Section></div>
-              <div className="ayn-card p-3"><Section title="Closed">{s.closedAt ? <p className="text-[12.5px]">{when(s.closedAt)} by <b>{s.closedBy ?? '—'}</b><br />Expected {sar(s.expectedH)} · counted {sar(s.countedH)}</p> : <p className="text-[12.5px]">Still open ({dur(s.minutesOpen * 60)})</p>}</Section></div>
-              <div className="ayn-card p-3"><Section title="Trading"><p className="text-[12.5px]">{num(s.orders)} orders · {num(s.voids)} voids · {sar(s.salesH)}{s.reopened ? <><br />Reopened {s.reopened}×</> : null}{s.discrepancyReason ? <><br />Reason: {s.discrepancyReason}</> : null}</p></Section></div>
+              <div className="ayn-card p-3"><Section title="Opened"><p className="text-[length:calc(12.5px*var(--fz))]">{when(s.openedAt)} by <b>{s.openedBy ?? '—'}</b><br />Float {sar(s.openingH)}</p></Section></div>
+              <div className="ayn-card p-3"><Section title="Closed">{s.closedAt ? <p className="text-[length:calc(12.5px*var(--fz))]">{when(s.closedAt)} by <b>{s.closedBy ?? '—'}</b><br />Expected {sar(s.expectedH)} · counted {sar(s.countedH)}</p> : <p className="text-[length:calc(12.5px*var(--fz))]">Still open ({dur(s.minutesOpen * 60)})</p>}</Section></div>
+              <div className="ayn-card p-3"><Section title="Trading"><p className="text-[length:calc(12.5px*var(--fz))]">{num(s.orders)} orders · {num(s.voids)} voids · {sar(s.salesH)}{s.reopened ? <><br />Reopened {s.reopened}×</> : null}{s.discrepancyReason ? <><br />Reason: {s.discrepancyReason}</> : null}</p></Section></div>
             </div>
           )}
           columns={[
@@ -368,7 +370,7 @@ export function ClientFailures({ clientId }) {
         <Table rows={groups.map((g) => ({ ...g, id: g.key }))} empty="Nothing failed in this period."
           expand={(g) => <FailureDetail g={g} />}
           columns={[
-            ['API', (g) => <span className="font-mono text-[12px]" style={{ color: 'var(--text)' }}>{g.method} {g.api}</span>, { max: 320 }],
+            ['API', (g) => <span className="font-mono text-[length:calc(12px*var(--fz))]" style={{ color: 'var(--text)' }}>{g.method} {g.api}</span>, { max: 320 }],
             ['Answer', (g) => <Pill tone={KIND_TONE[g.kind]}>{g.status}</Pill>],
             ['Why', (g) => <span className="line-clamp-2">{g.why}</span>, { max: 360 }],
             ['Times', (g) => <b>{num(g.occurrences)}</b>, { align: 'right' }],
@@ -390,15 +392,15 @@ export function ClientFailures({ clientId }) {
         </Panel>
         <Panel title="Why orders are voided">
           <div className="space-y-2.5">
-            {(d?.voidReasons ?? []).length === 0 && <p className="text-[12.5px]" style={{ color: 'var(--text3)' }}>No voids.</p>}
+            {(d?.voidReasons ?? []).length === 0 && <p className="text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--text3)' }}>No voids.</p>}
             {(d?.voidReasons ?? []).map((r) => (
               <div key={r.reason} title={`${r.times} voids · ${sar(r.totalH)}`}>
-                <div className="flex justify-between text-[12px] mb-1"><span style={{ color: 'var(--text)' }}>{r.reason}</span><span style={{ color: 'var(--text3)' }}>{r.times} · {sar(r.totalH)}</span></div>
+                <div className="flex justify-between text-[length:calc(12px*var(--fz))] mb-1"><span style={{ color: 'var(--text)' }}>{r.reason}</span><span style={{ color: 'var(--text3)' }}>{r.times} · {sar(r.totalH)}</span></div>
                 <Meter value={r.times} max={d.voidReasons[0].times} height={5} color="var(--warning)" />
               </div>
             ))}
             {(d?.voidsBy ?? []).length > 0 && (
-              <Section title="Voided by">{d.voidsBy.map((v) => <p key={v.who} className="text-[12.5px] flex justify-between"><span>{v.who}</span><span style={{ color: 'var(--text3)' }}>{v.times} · {sar(v.totalH)}</span></p>)}</Section>
+              <Section title="Voided by">{d.voidsBy.map((v) => <p key={v.who} className="text-[length:calc(12.5px*var(--fz))] flex justify-between"><span>{v.who}</span><span style={{ color: 'var(--text3)' }}>{v.times} · {sar(v.totalH)}</span></p>)}</Section>
             )}
           </div>
         </Panel>
@@ -413,36 +415,36 @@ function FailureDetail({ g }) {
     <div className="grid gap-3 lg:grid-cols-2">
       <div className="ayn-card p-3 space-y-3">
         <Section title="The scenario (latest time it failed)">
-          <dl className="text-[12.5px] grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
+          <dl className="text-[length:calc(12.5px*var(--fz))] grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
             {[['When', when(s.at)], ['Who', s.user ?? 'not signed in'], ['On page', s.page ?? '—'], ['Came from', s.previousPage ?? '—'],
               ['Doing', [s.action, s.module].filter(Boolean).join(' · ') || '—'], ['Record', s.on || '—'], ['Request', `${g.method} ${s.path}`], ['Request id', s.requestId]].map(([k, v]) => (
               <><dt key={k} style={{ color: 'var(--text3)' }}>{k}</dt><dd className="break-all" style={{ color: 'var(--text)' }}>{v}</dd></>
             ))}
           </dl>
-          {s.detail && <pre className="mt-2 text-[11.5px] font-mono whitespace-pre-wrap break-words max-h-40 overflow-auto" style={{ color: 'var(--text2)' }}>{s.detail}</pre>}
+          {s.detail && <pre className="mt-2 text-[length:calc(11.5px*var(--fz))] font-mono whitespace-pre-wrap break-words max-h-40 overflow-auto" style={{ color: 'var(--text2)' }}>{s.detail}</pre>}
         </Section>
         <Section title="How often">
-          <p className="text-[12.5px]" style={{ color: 'var(--text2)' }}>{num(g.occurrences)} times since {when(g.firstAt)} · about {g.perDay} a day · {g.perHourWhenHappening} an hour while it happens · {g.users} user(s)</p>
+          <p className="text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--text2)' }}>{num(g.occurrences)} times since {when(g.firstAt)} · about {g.perDay} a day · {g.perHourWhenHappening} an hour while it happens · {g.users} user(s)</p>
           <Bars data={g.byHour.map((v, i) => ({ label: `${HOURS[i]} Saudi time`, value: v }))} color="var(--danger)" height={34} />
-          <div className="flex justify-between text-[10.5px]" style={{ color: 'var(--text3)' }}><span>00:00</span><span>12:00</span><span>23:00</span></div>
+          <div className="flex justify-between text-[length:calc(10.5px*var(--fz))]" style={{ color: 'var(--text3)' }}><span>00:00</span><span>12:00</span><span>23:00</span></div>
         </Section>
       </div>
       <div className="ayn-card p-3 space-y-3">
         <Section title={`Pages where it happens (${g.pagesAffected})`}>
-          {g.pages.length === 0 ? <p className="text-[12.5px]" style={{ color: 'var(--text3)' }}>Page not reported.</p>
-            : g.pages.map((p) => <p key={p.page} className="text-[12.5px] flex justify-between"><span className="font-mono">{p.page}</span><span style={{ color: 'var(--text3)' }}>{p.times}×</span></p>)}
+          {g.pages.length === 0 ? <p className="text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--text3)' }}>Page not reported.</p>
+            : g.pages.map((p) => <p key={p.page} className="text-[length:calc(12.5px*var(--fz))] flex justify-between"><span className="font-mono">{p.page}</span><span style={{ color: 'var(--text3)' }}>{p.times}×</span></p>)}
         </Section>
         <Section title={`Queries it ran (${g.queries.length}) · took ${ms(g.avgMs)}, database ${ms(g.avgDbMs)}`}>
-          {g.queries.length === 0 ? <p className="text-[12.5px]" style={{ color: 'var(--text3)' }}>It failed before reaching the database.</p>
+          {g.queries.length === 0 ? <p className="text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--text3)' }}>It failed before reaching the database.</p>
             : g.queries.map((q) => (
-              <div key={q.seq} className="text-[11.5px] border-b border-dotted pb-1.5" style={{ borderColor: 'var(--border)' }}>
+              <div key={q.seq} className="text-[length:calc(11.5px*var(--fz))] border-b border-dotted pb-1.5" style={{ borderColor: 'var(--border)' }}>
                 <span className="font-mono" style={{ color: 'var(--text)' }}>{q.sql}</span>
                 <span className="ms-2" style={{ color: q.ms >= 200 ? 'var(--danger)' : 'var(--text3)' }}>{ms(q.ms)}{q.rows >= 0 ? ` · ${q.rows} rows` : ''}</span>
               </div>
             ))}
         </Section>
         <Section title="Recent occurrences">
-          {g.recent.map((r) => <p key={r.requestId} className="text-[12px] flex justify-between gap-2"><span>{when(r.at)} · {r.user ?? '—'} · {r.page ?? '—'}</span><span style={{ color: 'var(--text3)' }}>{ms(r.ms)}</span></p>)}
+          {g.recent.map((r) => <p key={r.requestId} className="text-[length:calc(12px*var(--fz))] flex justify-between gap-2"><span>{when(r.at)} · {r.user ?? '—'} · {r.page ?? '—'}</span><span style={{ color: 'var(--text3)' }}>{ms(r.ms)}</span></p>)}
         </Section>
       </div>
     </div>
@@ -467,7 +469,7 @@ export function Revenue() {
     <div className="space-y-4">
       <PageHeader icon={TrendingUp} title="Revenue" description="Subscription income, payments received and renewals coming up — from the clients' plans and recorded payments."
                   actions={<><button onClick={() => setForm({ clientId: '', amount: '', method: 'Bank transfer', reference: '', period: '', paidOn: new Date().toISOString().slice(0, 10) })}
-                                     className="h-8 px-3 rounded-lg inline-flex items-center gap-1.5 text-[12.5px] font-medium" style={{ background: 'var(--primary)', color: 'var(--primary-fg)' }}><Plus className="w-3.5 h-3.5" /> Record payment</button>
+                                     className="h-8 px-3 rounded-lg inline-flex items-center gap-1.5 text-[length:calc(12.5px*var(--fz))] font-medium" style={{ background: 'var(--primary)', color: 'var(--primary-fg)' }}><Plus className="w-3.5 h-3.5" /> Record payment</button>
                     <Refresh busy={busy} onClick={() => { reload(); pay.reload() }} /></>} />
       <Problems error={error} />
       {r && (
@@ -491,19 +493,19 @@ export function Revenue() {
                         <div className="flex-1 rounded-t" style={{ height: `${(m.paidH / max) * 100}%`, background: 'var(--cyan)', minHeight: 2 }} />
                         <div className="flex-1 rounded-t" style={{ height: `${(m.mrrH / max) * 100}%`, background: 'var(--success)', opacity: 0.5, minHeight: 2 }} />
                       </div>
-                      <span className="text-[10px]" style={{ color: 'var(--text3)' }}>{m.label.split(' ')[0]}</span>
+                      <span className="text-[length:calc(10px*var(--fz))]" style={{ color: 'var(--text3)' }}>{m.label.split(' ')[0]}</span>
                     </div>
                   )
                 })}
               </div>
-              <div className="flex gap-3 mt-2 text-[11.5px]" style={{ color: 'var(--text2)' }}><span><span style={{ color: 'var(--cyan)' }}>■</span> Paid</span><span><span style={{ color: 'var(--success)' }}>■</span> MRR</span></div>
+              <div className="flex gap-3 mt-2 text-[length:calc(11.5px*var(--fz))]" style={{ color: 'var(--text2)' }}><span><span style={{ color: 'var(--cyan)' }}>■</span> Paid</span><span><span style={{ color: 'var(--success)' }}>■</span> MRR</span></div>
             </Panel>
             <Panel title="Where it comes from" right={<Segmented value={by} onChange={setBy} options={[['byPlan', 'Plan'], ['byCity', 'City'], ['byType', 'Type'], ['byCycle', 'Cycle']]} />}>
               <div className="space-y-2.5">
-                {r[by].length === 0 && <p className="text-[12.5px]" style={{ color: 'var(--text3)' }}>No paying clients yet.</p>}
+                {r[by].length === 0 && <p className="text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--text3)' }}>No paying clients yet.</p>}
                 {r[by].map((x) => (
                   <div key={x.label}>
-                    <div className="flex justify-between text-[12px] mb-1"><span style={{ color: 'var(--text)' }}>{x.label}</span><span style={{ color: 'var(--text3)' }}>{x.clients} · {sar(x.mrrH)}</span></div>
+                    <div className="flex justify-between text-[length:calc(12px*var(--fz))] mb-1"><span style={{ color: 'var(--text)' }}>{x.label}</span><span style={{ color: 'var(--text3)' }}>{x.clients} · {sar(x.mrrH)}</span></div>
                     <Meter value={x.mrrH} max={Math.max(1, r[by][0].mrrH)} height={5} color="var(--success)" />
                   </div>
                 ))}
@@ -532,17 +534,17 @@ export function Revenue() {
 }
 
 function F({ label, children }) {
-  return <label className="block"><span className="text-[12px]" style={{ color: 'var(--text2)' }}>{label}</span><div className="mt-1">{children}</div></label>
+  return <label className="block"><span className="text-[length:calc(12px*var(--fz))]" style={{ color: 'var(--text2)' }}>{label}</span><div className="mt-1">{children}</div></label>
 }
 
 function PaymentForm({ form, setForm, onSave }) {
   const [clients, setClients] = useState([])
   useEffect(() => { clientService.list().then((c) => setClients(c ?? [])).catch(() => setClients([])) }, [])
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.value })
-  const cls = 'w-full h-9 px-3 rounded-lg border bg-transparent text-[12.5px]'
+  const cls = 'w-full h-9 px-3 rounded-lg border bg-transparent text-[length:calc(12.5px*var(--fz))]'
   return (
     <Drawer open onClose={() => setForm(null)} title="Record a payment" subtitle="The client's outstanding balance goes down by the amount"
-            actions={<button onClick={onSave} disabled={!form.clientId || !(Number(form.amount) > 0)} className="h-8 px-3 rounded-lg text-[12.5px] font-medium disabled:opacity-50" style={{ background: 'var(--primary)', color: 'var(--primary-fg)' }}>Save payment</button>}>
+            actions={<button onClick={onSave} disabled={!form.clientId || !(Number(form.amount) > 0)} className="h-8 px-3 rounded-lg text-[length:calc(12.5px*var(--fz))] font-medium disabled:opacity-50" style={{ background: 'var(--primary)', color: 'var(--primary-fg)' }}>Save payment</button>}>
       <div className="ayn-card p-4 grid gap-3 md:grid-cols-2 max-w-3xl">
         <F label="Client"><select value={form.clientId} onChange={set('clientId')} className={cls} style={{ borderColor: 'var(--border)' }}>
           <option value="">Choose…</option>{clients.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></F>
@@ -590,7 +592,7 @@ export function Zatca() {
           ['Progress', (x) => (
             <div className="min-w-[160px]" title={STEP_LABEL[x.step]}>
               <div className="flex gap-1">{[1, 2, 3, 4, 5].map((i) => <span key={i} className="h-1.5 flex-1 rounded-full" style={{ background: i <= x.step ? (x.step === 5 ? 'var(--success)' : 'var(--cyan)') : 'var(--bg3)' }} />)}</div>
-              <span className="text-[11px]" style={{ color: 'var(--text3)' }}>{STEP_LABEL[x.step]}</span>
+              <span className="text-[length:calc(11px*var(--fz))]" style={{ color: 'var(--text3)' }}>{STEP_LABEL[x.step]}</span>
             </div>)],
           ['Environment', (x) => x.environment ?? '—'], ['VAT number', (x) => <span className="font-mono">{x.vatNumber ?? '—'}</span>],
           ['Invoices (30 d)', (x) => num(x.invoices30d), { align: 'right' }],
@@ -624,35 +626,35 @@ function ZatcaClient({ row, onClose }) {
             <div className="space-y-3">
               {s.lastError && <Note tone="bad" title="Last attempt failed">{s.lastError}</Note>}
               <Section title="1–2 · Details, device and environment">
-                <p className="text-[12.5px]" style={{ color: 'var(--text2)' }}>{s.details?.sellerNameEn || '—'} · VAT {s.details?.vatNumber || '—'} · CR {s.details?.crNumber || '—'} · {s.details?.city || '—'} · device {s.details?.deviceName || '—'}</p>
+                <p className="text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--text2)' }}>{s.details?.sellerNameEn || '—'} · VAT {s.details?.vatNumber || '—'} · CR {s.details?.crNumber || '—'} · {s.details?.city || '—'} · device {s.details?.deviceName || '—'}</p>
                 <div className="flex items-center gap-2">
-                  <select value={env ?? s.environment} onChange={(e) => setEnv(e.target.value)} className="h-8 px-2 rounded-lg border text-[12.5px] bg-transparent" style={{ borderColor: 'var(--border)' }}>
+                  <select value={env ?? s.environment} onChange={(e) => setEnv(e.target.value)} className="h-8 px-2 rounded-lg border text-[length:calc(12.5px*var(--fz))] bg-transparent" style={{ borderColor: 'var(--border)' }}>
                     {['sandbox', 'simulation', 'production'].map((x) => <option key={x}>{x}</option>)}
                   </select>
-                  <button onClick={() => run(() => observability.zatcaSave(row.clientId, { environment: env ?? s.environment, details: s.details }), 'Details saved')} className="h-8 px-3 rounded-lg border text-[12.5px]" style={{ borderColor: 'var(--border)' }}>Save details</button>
+                  <button onClick={() => run(() => observability.zatcaSave(row.clientId, { environment: env ?? s.environment, details: s.details }), 'Details saved')} className="h-8 px-3 rounded-lg border text-[length:calc(12.5px*var(--fz))]" style={{ borderColor: 'var(--border)' }}>Save details</button>
                 </div>
-                <p className="text-[11.5px]" style={{ color: 'var(--text3)' }}>Changing the environment or details after a certificate starts the certificate steps again.</p>
+                <p className="text-[length:calc(11.5px*var(--fz))]" style={{ color: 'var(--text3)' }}>Changing the environment or details after a certificate starts the certificate steps again.</p>
               </Section>
               <Section title="3 · Certificate request (CSR)">
-                <button onClick={() => run(() => observability.zatcaCsr(row.clientId), 'Request created')} className="h-8 px-3 rounded-lg border text-[12.5px]" style={{ borderColor: 'var(--border)' }}>{s.status === 'draft' ? 'Create request' : 'Create a new request'}</button>
+                <button onClick={() => run(() => observability.zatcaCsr(row.clientId), 'Request created')} className="h-8 px-3 rounded-lg border text-[length:calc(12.5px*var(--fz))]" style={{ borderColor: 'var(--border)' }}>{s.status === 'draft' ? 'Create request' : 'Create a new request'}</button>
               </Section>
               <Section title="4 · Compliance certificate (OTP from Fatoora)">
                 <div className="flex gap-2">
-                  <input value={otp} onChange={(e) => setOtp(e.target.value.replace(/\D/g, ''))} maxLength={10} placeholder="OTP" className="h-8 w-32 px-3 rounded-lg border text-[12.5px] bg-transparent font-mono" style={{ borderColor: 'var(--border)' }} />
-                  <button disabled={otp.length < 4} onClick={() => run(() => observability.zatcaOnboard(row.clientId, otp), 'Compliance certificate received')} className="h-8 px-3 rounded-lg border text-[12.5px] disabled:opacity-50" style={{ borderColor: 'var(--border)' }}>Connect</button>
+                  <input value={otp} onChange={(e) => setOtp(e.target.value.replace(/\D/g, ''))} maxLength={10} placeholder="OTP" className="h-8 w-32 px-3 rounded-lg border text-[length:calc(12.5px*var(--fz))] bg-transparent font-mono" style={{ borderColor: 'var(--border)' }} />
+                  <button disabled={otp.length < 4} onClick={() => run(() => observability.zatcaOnboard(row.clientId, otp), 'Compliance certificate received')} className="h-8 px-3 rounded-lg border text-[length:calc(12.5px*var(--fz))] disabled:opacity-50" style={{ borderColor: 'var(--border)' }}>Connect</button>
                 </div>
               </Section>
               <Section title="5 · Go live (production certificate)">
-                <button onClick={() => run(() => observability.zatcaProduction(row.clientId), 'Live with ZATCA')} className="h-8 px-3 rounded-lg text-[12.5px] font-medium" style={{ background: 'var(--primary)', color: 'var(--primary-fg)' }}>Get production certificate</button>
+                <button onClick={() => run(() => observability.zatcaProduction(row.clientId), 'Live with ZATCA')} className="h-8 px-3 rounded-lg text-[length:calc(12.5px*var(--fz))] font-medium" style={{ background: 'var(--primary)', color: 'var(--primary-fg)' }}>Get production certificate</button>
               </Section>
-              <Section title="Invoice chain"><p className="text-[12.5px]" style={{ color: 'var(--text2)' }}>{row.chains?.length ? row.chains.map((c) => `${c.device}: ICV ${c.icv}, updated ${ago(c.at)}`).join(' · ') : 'No invoices chained yet.'}</p></Section>
+              <Section title="Invoice chain"><p className="text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--text2)' }}>{row.chains?.length ? row.chains.map((c) => `${c.device}: ICV ${c.icv}, updated ${ago(c.at)}`).join(' · ') : 'No invoices chained yet.'}</p></Section>
             </div>
           </Panel>
           <Panel title="Signed invoices and QR codes" subtitle="Click an invoice for its QR fields" pad={false}
-                 right={<input value={q} onChange={(e) => setQ(e.target.value.replace(/\D/g, ''))} placeholder="Invoice no." className="h-8 w-28 px-2.5 rounded-lg border text-[12px] bg-transparent" style={{ borderColor: 'var(--border)' }} />}>
+                 right={<input value={q} onChange={(e) => setQ(e.target.value.replace(/\D/g, ''))} placeholder="Invoice no." className="h-8 w-28 px-2.5 rounded-lg border text-[length:calc(12px*var(--fz))] bg-transparent" style={{ borderColor: 'var(--border)' }} />}>
             <Table rows={(inv.data?.items ?? []).map((x) => ({ ...x, id: x.invoiceNo }))} empty="No invoices yet."
               expand={(x) => (
-                <div className="ayn-card p-3 grid gap-2 md:grid-cols-2 text-[12px]">
+                <div className="ayn-card p-3 grid gap-2 md:grid-cols-2 text-[length:calc(12px*var(--fz))]">
                   <Section title="QR content (decoded)">
                     {x.qrFields ? (x.qrFields.invalid ? <p style={{ color: 'var(--danger)' }}>The QR is not valid base64 TLV.</p> : (
                       <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5">
@@ -664,7 +666,7 @@ function ZatcaClient({ row, onClose }) {
                     <p className="break-all"><span style={{ color: 'var(--text3)' }}>UUID</span> {x.uuid}</p>
                     <p className="break-all"><span style={{ color: 'var(--text3)' }}>Hash</span> {x.hash}</p>
                     <p className="break-all"><span style={{ color: 'var(--text3)' }}>Previous hash</span> {x.previousHash}</p>
-                    <p className="break-all font-mono text-[11px]" style={{ color: 'var(--text3)' }}>{x.qr}</p>
+                    <p className="break-all font-mono text-[length:calc(11px*var(--fz))]" style={{ color: 'var(--text3)' }}>{x.qr}</p>
                   </Section>
                 </div>
               )}
@@ -718,45 +720,129 @@ export function Administrators() {
   const [form, setForm] = useState(null)
   const [made, setMade] = useState(null)
   const [confirm, setConfirm] = useState(null)
+  const [expiry, setExpiry] = useState(null)
   const create = async () => {
-    try { const r = await observability.createAdmin(form); setMade(r); setForm(null); reload() } catch (e) { toast.error('Could not create', e.message) }
+    try { const r = await observability.createAdmin({ ...form, expiresOn: form.expiresOn || null }); setMade(r); setForm(null); reload() } catch (e) { toast.error('Could not create', e.message) }
   }
   const toggle = async (a, reason) => {
     try { await observability.setAdminStatus(a.id, !a.active, reason); toast.success(a.active ? 'Administrator deactivated' : 'Administrator activated'); setConfirm(null); reload() }
     catch (e) { toast.error('Could not update', e.message) }
   }
-  const cls = 'w-full h-9 px-3 rounded-lg border bg-transparent text-[12.5px]'
+  const cls = 'w-full h-9 px-3 rounded-lg border bg-transparent text-[length:calc(12.5px*var(--fz))]'
   return (
     <div className="space-y-4">
       <PageHeader icon={Users2} title="Administrators" description="The people who can sign in to Ayn. Each signs in with a password and a code."
-                  actions={<><button onClick={() => setForm({ name: '', username: '', email: '', role: 'Super admin' })} className="h-8 px-3 rounded-lg inline-flex items-center gap-1.5 text-[12.5px] font-medium" style={{ background: 'var(--primary)', color: 'var(--primary-fg)' }}><Plus className="w-3.5 h-3.5" /> Add administrator</button><Refresh busy={busy} onClick={reload} /></>} />
+                  actions={<><button onClick={() => setForm({ name: '', username: '', email: '', mobile: '', role: 'Super admin', expiresOn: '' })} className="h-8 px-3 rounded-lg inline-flex items-center gap-1.5 text-[length:calc(12.5px*var(--fz))] font-medium" style={{ background: 'var(--primary)', color: 'var(--primary-fg)' }}><Plus className="w-3.5 h-3.5" /> Add administrator</button><Refresh busy={busy} onClick={reload} /></>} />
       <Problems error={error} />
       {made && <Note tone="ok" title={`Administrator ${made.username} created`}>Temporary password: <code className="font-mono font-semibold">{made.temporaryPassword}</code> — give it to them separately; they must change it at first sign-in. It is not shown again.</Note>}
       <Panel pad={false}>
         <Table rows={data ?? []} empty="No administrators." columns={[
           ['Name', (a) => <span className="font-medium" style={{ color: 'var(--text)' }}>{a.name}</span>], ['Username', (a) => a.username ?? '—'], ['Email', (a) => a.email],
-          ['Role', (a) => a.role], ['Status', (a) => <Pill tone={a.active ? 'ok' : 'neutral'}>{a.active ? 'Active' : 'Deactivated'}</Pill>],
+          ['Role', (a) => a.role], ['Status', (a) => <Pill tone={a.expired ? 'bad' : a.active ? 'ok' : 'neutral'}>{a.expired ? 'Ended' : a.active ? 'Active' : 'Deactivated'}</Pill>],
+          ['Ends', (a) => <button onClick={() => setExpiry(a)} className="hover:underline tabular-nums" style={{ color: a.expired ? 'var(--danger)' : a.expiresOn ? 'var(--text)' : 'var(--text3)' }} title="Change the end date">{a.expiresOn ? fmtDay(a.expiresOn) : 'No end date'}</button>],
           ['Password', (a) => (a.mustChangePassword ? <Pill tone="warn">must change</Pill> : 'set')], ['Last action', (a) => ago(a.lastActionAt)], ['Added', (a) => when(a.createdAt)],
-          ['', (a) => <button onClick={() => setConfirm(a)} className="text-[12px] hover:underline" style={{ color: a.active ? 'var(--danger)' : 'var(--success)' }}>{a.active ? 'Deactivate' : 'Activate'}</button>, { align: 'right' }],
+          ['', (a) => <button onClick={() => setConfirm(a)} className="text-[length:calc(12px*var(--fz))] hover:underline" style={{ color: a.active ? 'var(--danger)' : 'var(--success)' }}>{a.active ? 'Deactivate' : 'Activate'}</button>, { align: 'right' }],
         ]} />
       </Panel>
-      {form && (
-        <Drawer open onClose={() => setForm(null)} title="Add administrator" subtitle="A temporary password is created; they change it at first sign-in"
-                actions={<button onClick={create} className="h-8 px-3 rounded-lg text-[12.5px] font-medium" style={{ background: 'var(--primary)', color: 'var(--primary-fg)' }}>Create</button>}>
-          <div className="ayn-card p-4 grid gap-3 md:grid-cols-2 max-w-3xl">
-            {[['Name', 'name'], ['Username', 'username'], ['Email', 'email'], ['Role', 'role']].map(([label, k]) => (
-              <F key={k} label={label}><input value={form[k]} onChange={(e) => setForm({ ...form, [k]: e.target.value })} className={cls} style={{ borderColor: 'var(--border)' }} /></F>
-            ))}
-          </div>
-        </Drawer>
-      )}
+      {form && <AdminForm form={form} setForm={setForm} onCreate={create} />}
+      {expiry && <ExpiryEditor admin={expiry} onClose={() => setExpiry(null)} onSaved={() => { setExpiry(null); reload() }} />}
       {confirm && (
         <Drawer open onClose={() => setConfirm(null)} title={`${confirm.active ? 'Deactivate' : 'Activate'} ${confirm.name}?`}
-                actions={<button onClick={() => toggle(confirm, confirm.active ? 'Deactivated from Settings' : null)} className="h-8 px-3 rounded-lg text-[12.5px] font-medium" style={{ background: confirm.active ? 'var(--danger)' : 'var(--success)', color: '#fff' }}>{confirm.active ? 'Deactivate' : 'Activate'}</button>}>
+                actions={<button onClick={() => toggle(confirm, confirm.active ? 'Deactivated from Settings' : null)} className="h-8 px-3 rounded-lg text-[length:calc(12.5px*var(--fz))] font-medium" style={{ background: confirm.active ? 'var(--danger)' : 'var(--success)', color: '#fff' }}>{confirm.active ? 'Deactivate' : 'Activate'}</button>}>
           <Note tone={confirm.active ? 'warn' : 'ok'} title="What happens">{confirm.active ? 'They can no longer sign in to Ayn. Their past actions stay in the audit log. You can activate them again later. The last active administrator cannot be deactivated.' : 'They can sign in to Ayn again with their password and code.'}</Note>
         </Drawer>
       )}
     </div>
+  )
+}
+
+const fmtDay = (iso) => { const [y, m, d] = iso.slice(0, 10).split('-'); return `${d}.${m}.${y}` }
+const plusDays = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10) }
+const ROLES = [['Super admin', 'Everything, including administrators and settings'], ['Operations', 'Clients, sessions, devices, support'], ['Finance', 'Subscriptions, revenue and payments'], ['Support', 'Read-only, plus support tickets'], ['Auditor', 'Read-only, everything']]
+const ENDS = [['No end date', ''], ['1 week', 7], ['1 month', 30], ['3 months', 90], ['6 months', 182], ['1 year', 365]]
+
+function EndDatePicker({ value, onChange }) {
+  return (
+    <div>
+      <div className="flex flex-wrap gap-1.5">
+        {ENDS.map(([label, n]) => {
+          const v = n === '' ? '' : plusDays(n)
+          const on = (value || '') === v
+          return <button key={label} type="button" onClick={() => onChange(v)} className="h-8 px-3 rounded-lg border text-[length:calc(12px*var(--fz))]"
+                         style={on ? { background: 'var(--primary)', color: 'var(--primary-fg)', borderColor: 'var(--primary)' } : { borderColor: 'var(--border)', color: 'var(--text2)' }}>{label}</button>
+        })}
+      </div>
+      <div className="mt-2 flex items-center gap-2">
+        <input type="date" value={value || ''} min={plusDays(0)} onChange={(e) => onChange(e.target.value)}
+               className="h-9 px-3 rounded-lg border bg-transparent" style={{ borderColor: 'var(--border)', color: 'var(--text)' }} />
+        <span className="text-[length:calc(11.5px*var(--fz))]" style={{ color: 'var(--text3)' }}>{value ? `Access ends at the end of ${fmtDay(value)}` : 'Access does not end'}</span>
+      </div>
+    </div>
+  )
+}
+
+function AdminForm({ form, setForm, onCreate }) {
+  const [emailState, setEmailState] = useState(null)
+  const [saving, setSaving] = useState(false)
+  const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)
+  useEffect(() => {
+    setEmailState(null)
+    if (!emailOk) return
+    const t = setTimeout(() => observability.emailInUse(form.email).then(setEmailState).catch(() => {}), 400)
+    return () => clearTimeout(t)
+  }, [form.email, emailOk])
+  const set = (k) => (e) => setForm({ ...form, [k]: e.target.value })
+  const ready = form.name.trim() && form.username.trim() && emailOk && !emailState?.inUse
+  const cls = 'w-full h-10 px-3 rounded-lg border bg-transparent outline-none focus:ring-2'
+  const st = (bad) => ({ borderColor: bad ? 'var(--danger)' : 'var(--border)', color: 'var(--text)' })
+  return (
+    <Drawer open size={65} onClose={() => setForm(null)} title="Add administrator" subtitle="They get a temporary password and must change it at first sign-in"
+            actions={<button disabled={!ready || saving} onClick={async () => { setSaving(true); await onCreate(); setSaving(false) }} className="h-9 px-4 rounded-lg font-medium disabled:opacity-40" style={{ background: 'var(--primary)', color: 'var(--primary-fg)' }}>{saving ? 'Creating…' : 'Create administrator'}</button>}>
+      <div className="space-y-4 max-w-3xl">
+        <Section title="Who">
+          <div className="grid gap-3 md:grid-cols-2">
+            <F label="Full name *"><input autoFocus value={form.name} onChange={set('name')} className={cls} style={st()} placeholder="e.g. Sara Al Qahtani" /></F>
+            <F label="Username *"><input value={form.username} onChange={(e) => setForm({ ...form, username: e.target.value.toLowerCase().replace(/[^a-z0-9._-]/g, '') })} className={cls} style={st()} placeholder="sara" /></F>
+            <F label="Email *">
+              <input type="email" value={form.email} onChange={set('email')} className={cls} style={st(emailState?.inUse)} placeholder="sara@company.sa" />
+              <p className="mt-1 text-[length:calc(11.5px*var(--fz))]" style={{ color: emailState?.inUse ? 'var(--danger)' : 'var(--text3)' }}>
+                {emailState?.inUse ? `Already used by ${emailState.where}. Every email must be unique across Ayn and all clients.` : emailState ? '✓ Free to use' : 'Used once across the whole platform'}
+              </p>
+            </F>
+            <F label="Mobile"><input value={form.mobile} onChange={set('mobile')} className={cls} style={st()} placeholder="05x xxx xxxx" inputMode="tel" /></F>
+          </div>
+        </Section>
+        <Section title="Role">
+          <div className="grid gap-2 sm:grid-cols-2">
+            {ROLES.map(([r, what]) => (
+              <button key={r} type="button" onClick={() => setForm({ ...form, role: r })} className="text-start rounded-xl border p-3"
+                      style={form.role === r ? { borderColor: 'var(--primary)', background: 'var(--bg3)' } : { borderColor: 'var(--border)' }}>
+                <span className="block font-semibold" style={{ color: 'var(--text)' }}>{r}</span>
+                <span className="block text-[length:calc(11.5px*var(--fz))]" style={{ color: 'var(--text3)' }}>{what}</span>
+              </button>
+            ))}
+          </div>
+        </Section>
+        <Section title="Access ends">
+          <EndDatePicker value={form.expiresOn} onChange={(v) => setForm({ ...form, expiresOn: v })} />
+        </Section>
+      </div>
+    </Drawer>
+  )
+}
+
+function ExpiryEditor({ admin, onClose, onSaved }) {
+  const toast = useToast()
+  const [v, setV] = useState(admin.expiresOn ?? '')
+  const save = async () => {
+    try { await observability.setAdminExpiry(admin.id, v || null); toast.success(v ? `Access ends ${fmtDay(v)}` : 'End date removed'); onSaved() }
+    catch (e) { toast.error('Could not save', e.message) }
+  }
+  return (
+    <Drawer open size={65} onClose={onClose} title={`End date for ${admin.name}`} subtitle="After this day they can no longer sign in"
+            actions={<button onClick={save} className="h-9 px-4 rounded-lg font-medium" style={{ background: 'var(--primary)', color: 'var(--primary-fg)' }}>Save</button>}>
+      <div className="ayn-card p-4 max-w-2xl"><EndDatePicker value={v} onChange={setV} /></div>
+    </Drawer>
   )
 }
 
@@ -782,12 +868,12 @@ export function FailuresByClient() {
       <PageHeader icon={XCircle} title="Failures by client" description="Which API failed, which query ran, how long it took, why, how often, on which pages — per client." />
       <div className="ayn-card p-2 flex flex-wrap gap-1.5">
         {rows.map((c) => (
-          <button key={c.id} onClick={() => setPick(c.id)} className="h-8 px-3 rounded-lg text-[12.5px] inline-flex items-center gap-2 border"
+          <button key={c.id} onClick={() => setPick(c.id)} className="h-8 px-3 rounded-lg text-[length:calc(12.5px*var(--fz))] inline-flex items-center gap-2 border"
                   style={pick === c.id ? { background: 'var(--primary)', color: 'var(--primary-fg)', borderColor: 'var(--primary)' } : { borderColor: 'var(--border)', color: 'var(--text2)' }}>
             {c.name}{c.failuresToday ? <Pill tone="bad">{c.failuresToday} today</Pill> : null}{c.voidsToday ? <Pill tone="warn">{c.voidsToday} voids</Pill> : null}
           </button>
         ))}
-        {rows.length === 0 && <p className="px-2 py-1.5 text-[12.5px]" style={{ color: 'var(--text3)' }}>{trends.busy ? 'Reading clients…' : 'No clients.'}</p>}
+        {rows.length === 0 && <p className="px-2 py-1.5 text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--text3)' }}>{trends.busy ? 'Reading clients…' : 'No clients.'}</p>}
       </div>
       {pick && <ClientFailures clientId={pick} />}
     </div>
@@ -796,7 +882,9 @@ export function FailuresByClient() {
 
 /*══════════════════════════ Client → Transactions ══*/
 
-export function ClientTransactions({ rows = [], busy, onRefresh }) {
+const saudiDay = (iso) => new Date(new Date(iso).getTime() + 3 * 3600000).toISOString().slice(0, 10)
+export function ClientTransactions({ rows: all = [], busy, onRefresh, day, onClearDay }) {
+  const rows = day ? all.filter((t) => t.at && saudiDay(t.at) === day) : all
   const [status, setStatus] = useState('')
   const [q, setQ] = useState('')
   const [shown, setShown] = useState(25)
@@ -807,6 +895,7 @@ export function ClientTransactions({ rows = [], busy, onRefresh }) {
   const count = (s) => rows.filter((t) => t.status === s).length
   return (
     <div className="space-y-4">
+      {day && <Note tone="info" title={`Showing ${day.split('-').reverse().join('.')} only`}><button onClick={onClearDay} className="underline">Show every day</button></Note>}
       <div className="ayn-grid">
         <StatCard icon={Receipt} label="Transactions" value={num(rows.length)} sub="latest 240" onClick={() => setStatus('')} />
         <StatCard icon={Wallet} label="Taken (net of refunds)" value={sar(net)} sub="the client's money, not Ayn revenue" />
@@ -821,9 +910,9 @@ export function ClientTransactions({ rows = [], busy, onRefresh }) {
         <Table rows={list.slice(0, shown)} empty="No transactions match."
           expand={(t) => (
             <div className="grid gap-3 md:grid-cols-3">
-              <div className="ayn-card p-3"><Section title="Sale"><p className="text-[12.5px]">Invoice <b>{t.invoiceNo}</b> · {t.items} item(s) · {t.customer}<br /><Stamp at={t.at} /></p></Section></div>
-              <div className="ayn-card p-3"><Section title="Money"><p className="text-[12.5px]">Net {sar(t.netH)} · VAT {sar(t.vatH)}<br />Total <b>{sar(t.totalH)}</b> · paid by {t.method}</p></Section></div>
-              <div className="ayn-card p-3"><Section title="Where"><p className="text-[12.5px]">{t.branchName ?? '—'} · cashier {t.cashier ?? '—'}</p></Section></div>
+              <div className="ayn-card p-3"><Section title="Sale"><p className="text-[length:calc(12.5px*var(--fz))]">Invoice <b>{t.invoiceNo}</b> · {t.items} item(s) · {t.customer}<br /><Stamp at={t.at} /></p></Section></div>
+              <div className="ayn-card p-3"><Section title="Money"><p className="text-[length:calc(12.5px*var(--fz))]">Net {sar(t.netH)} · VAT {sar(t.vatH)}<br />Total <b>{sar(t.totalH)}</b> · paid by {t.method}</p></Section></div>
+              <div className="ayn-card p-3"><Section title="Where"><p className="text-[length:calc(12.5px*var(--fz))]">{t.branchName ?? '—'} · cashier {t.cashier ?? '—'}</p></Section></div>
             </div>
           )}
           columns={[
@@ -837,7 +926,7 @@ export function ClientTransactions({ rows = [], busy, onRefresh }) {
             ['Status', (t) => <Pill tone={t.status === 'completed' ? 'ok' : t.status === 'void' ? 'warn' : 'info'}>{t.status}</Pill>],
           ]} />
         {shown < list.length && (
-          <div className="px-4 py-2.5 border-t border-dotted flex justify-between text-[12px]" style={{ borderColor: 'var(--border2)', color: 'var(--text3)' }}>
+          <div className="px-4 py-2.5 border-t border-dotted flex justify-between text-[length:calc(12px*var(--fz))]" style={{ borderColor: 'var(--border2)', color: 'var(--text3)' }}>
             <span>Showing {shown} of {list.length}</span>
             <button onClick={() => setShown(shown + 25)} className="h-7 px-2.5 rounded-lg border" style={{ borderColor: 'var(--border)', color: 'var(--text)' }}>Show 25 more</button>
           </div>

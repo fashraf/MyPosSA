@@ -104,9 +104,9 @@ export function ZatcaOnboardingBoard() {
             {byStep.map((s) => (
               <div key={s.key} className="rounded-xl border p-3" style={CARD}>
                 <div className="flex items-baseline justify-between gap-2">
-                  <p className="text-[12.5px] font-bold uppercase tracking-widest truncate"
+                  <p className="text-[length:calc(12.5px*var(--fz))] font-bold uppercase tracking-widest truncate"
                      style={{ color: 'var(--text3)' }}>{s.label}</p>
-                  <span className="font-mono font-bold text-[15px]" style={{ color: 'var(--text)' }}>
+                  <span className="font-mono font-bold text-[length:calc(15px*var(--fz))]" style={{ color: 'var(--text)' }}>
                     {s.devices.length}
                   </span>
                 </div>
@@ -117,10 +117,10 @@ export function ZatcaOnboardingBoard() {
                       <li key={d.id} className="rounded-lg border px-2 py-1.5"
                           style={{ borderColor: 'var(--border)',
                                    background: RECOVERY[d.onboarding] ? 'var(--bg2)' : undefined }}>
-                        <p className="text-[12.5px] truncate" style={{ color: 'var(--text)' }}>
+                        <p className="text-[length:calc(12.5px*var(--fz))] truncate" style={{ color: 'var(--text)' }}>
                           {d.name}
                         </p>
-                        <p className="text-[12.5px] truncate" style={{ color: 'var(--text3)' }}>
+                        <p className="text-[length:calc(12.5px*var(--fz))] truncate" style={{ color: 'var(--text3)' }}>
                           {d.merchantName}
                         </p>
                         <span className="inline-flex items-center gap-1.5 mt-0.5"
@@ -133,7 +133,7 @@ export function ZatcaOnboardingBoard() {
                     )
                   })}
                   {s.devices.length === 0 && (
-                    <li className="flex items-center gap-1.5 text-[12.5px] py-1"
+                    <li className="flex items-center gap-1.5 text-[length:calc(12.5px*var(--fz))] py-1"
                         style={{ color: 'var(--text3)' }}>
                       <CircleDashed className="w-3.5 h-3.5" /> none
                     </li>
@@ -148,10 +148,10 @@ export function ZatcaOnboardingBoard() {
             {stuck.length === 0 ? (
               <div className="py-12 flex flex-col items-center gap-2 text-center px-6">
                 <CheckCircle2 className="w-5 h-5" style={{ color: 'var(--success)' }} />
-                <p className="text-[12.5px]" style={{ color: 'var(--text2)' }}>
+                <p className="text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--text2)' }}>
                   No terminal is stuck
                 </p>
-                <p className="text-[12.5px]" style={{ color: 'var(--text3)' }}>
+                <p className="text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--text3)' }}>
                   Everything is either moving or already active.
                 </p>
               </div>
@@ -165,7 +165,7 @@ export function ZatcaOnboardingBoard() {
                         style={{ borderBottom: '1px solid var(--border)' }}>
                       <div className="flex flex-wrap items-start justify-between gap-3">
                         <div className="min-w-0">
-                          <p className="text-[12.5px] font-bold flex items-center gap-2"
+                          <p className="text-[length:calc(12.5px*var(--fz))] font-bold flex items-center gap-2"
                              style={{ color: 'var(--text)' }}>
                             <TerminalIcon className="w-3.5 h-3.5 shrink-0"
                                           style={{ color: r.danger ? 'var(--danger)' : 'var(--warning)' }} />
@@ -181,7 +181,7 @@ export function ZatcaOnboardingBoard() {
                             </span>
                           </span>
                         </div>
-                        <span className="px-2 py-1 rounded-lg text-[12.5px] shrink-0"
+                        <span className="px-2 py-1 rounded-lg text-[length:calc(12.5px*var(--fz))] shrink-0"
                               style={{ background: 'var(--bg2)', color: 'var(--text2)' }}>
                           {r.who}
                         </span>
@@ -193,15 +193,15 @@ export function ZatcaOnboardingBoard() {
                           ['What the relay is doing', r.doing],
                           ['What moves it on', r.next]].map(([k, v]) => (
                           <div key={k}>
-                            <dt className="text-[12.5px] font-bold uppercase tracking-widest"
+                            <dt className="text-[length:calc(12.5px*var(--fz))] font-bold uppercase tracking-widest"
                                 style={{ color: 'var(--text3)' }}>{k}</dt>
-                            <dd className="text-[12.5px] mt-0.5" style={{ color: 'var(--text2)' }}>{v}</dd>
+                            <dd className="text-[length:calc(12.5px*var(--fz))] mt-0.5" style={{ color: 'var(--text2)' }}>{v}</dd>
                           </div>
                         ))}
                       </dl>
 
                       {r.to && (
-                        <Link to={r.to} className="inline-block mt-2 text-[12.5px]"
+                        <Link to={r.to} className="inline-block mt-2 text-[length:calc(12.5px*var(--fz))]"
                               style={{ color: 'var(--primary)' }}>
                           Open the decisions queue →
                         </Link>
@@ -213,9 +213,9 @@ export function ZatcaOnboardingBoard() {
             )}
           </ChartCard>
 
-          <p className="text-[12.5px] mt-3" style={{ color: 'var(--text3)' }}>
+          <p className="text-[length:calc(12.5px*var(--fz))] mt-3" style={{ color: 'var(--text3)' }}>
             The OTP itself is entered by the merchant owner in their own dashboard
-            (<span className="font-mono text-[11.5px]">POST /owner/api/devices/{'{deviceId}'}/zatca/activations</span>).
+            (<span className="font-mono text-[length:calc(11.5px*var(--fz))]">POST /owner/api/devices/{'{deviceId}'}/zatca/activations</span>).
             This console watches the outcome; it does not hold merchant OTPs, and should not.
             {' '}{num(rows.length)} terminals tracked.
           </p>

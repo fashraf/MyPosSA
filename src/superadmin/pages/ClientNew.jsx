@@ -4,7 +4,7 @@ import {
   AlertCircle, Building2, Check, CheckCircle2, ChevronLeft, ChevronRight, ClipboardCheck,
   CreditCard, Database, HelpCircle, MapPin, ShieldCheck, SlidersHorizontal, UserPlus,
 } from 'lucide-react'
-import { tenantService, masterService } from '../services'
+import { tenantService, masterService, observability } from '../services'
 import { USE_MOCKS } from '../../lib/env'
 import { request } from '../../lib/api'
 import { PageHeader } from '../components'
@@ -94,6 +94,15 @@ export default function ClientNew() {
   const set = (k) => (e) =>
     setForm({ ...form, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value })
 
+  /* Rule: an email is used once on the whole platform — checked against Ayn and every client as it is typed. */
+  const [emailTaken, setEmailTaken] = useState(null)
+  useEffect(() => {
+    setEmailTaken(null)
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(form.adminEmail)) return
+    const t = setTimeout(() => observability.emailInUse(form.adminEmail).then((r) => setEmailTaken(r.inUse ? r.where : null)).catch(() => {}), 400)
+    return () => clearTimeout(t)
+  }, [form.adminEmail])
+
   const errors = useMemo(() => {
     const e = {}
     if (!form.companyName.trim()) e.companyName = 'A company name is required.'
@@ -106,6 +115,7 @@ export default function ClientNew() {
     if (!form.adminName.trim()) e.adminName = 'The admin needs a name.'
     if (!form.adminEmail.trim()) e.adminEmail = 'The admin needs an email.'
     else if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(form.adminEmail)) e.adminEmail = 'That is not an email address.'
+    else if (emailTaken) e.adminEmail = `Already used by ${emailTaken}. Every email must be unique.`
     if (form.adminPhone && !/^0\d{9}$/.test(form.adminPhone)) e.adminPhone = 'Ten digits starting with 0.'
 
     if (!form.branchName.trim()) e.branchName = 'The first branch needs a name.'
@@ -134,7 +144,7 @@ export default function ClientNew() {
       }
     }
     return e
-  }, [form])
+  }, [form, emailTaken])
 
   /* Which errors belong to which step, so a step is blocked only by its own. */
   const STEP_FIELDS = [
@@ -192,7 +202,7 @@ export default function ClientNew() {
                 disabled={i > step}
                 title={done ? label + ' — done, click to go back'
                      : here ? label + ' — you are here' : label + ' — not yet'}
-                className="flex items-center gap-2 px-3 py-2 rounded-xl border text-[12.5px] font-medium transition-all disabled:cursor-default"
+                className="flex items-center gap-2 px-3 py-2 rounded-xl border text-[length:calc(12.5px*var(--fz))] font-medium transition-all disabled:cursor-default"
                 style={done
                   ? { background: 'var(--success-light)', borderColor: 'var(--success)',
                       color: 'var(--success)' }
@@ -221,7 +231,7 @@ export default function ClientNew() {
              style={{ background: 'var(--bg2)', borderBottom: '2px solid var(--primary)' }}>
           {(() => { const StepIcon = STEP_ICONS[step]
             return <StepIcon className="w-4 h-4" style={{ color: 'var(--primary)' }} /> })()}
-          <p className="text-[12.5px] font-bold uppercase tracking-widest"
+          <p className="text-[length:calc(12.5px*var(--fz))] font-bold uppercase tracking-widest"
              style={{ color: 'var(--primary)' }}>
             Step {step + 1} of {STEPS.length} — {STEPS[step]}
           </p>
@@ -290,12 +300,12 @@ export default function ClientNew() {
               <I type="date" value={form.startsOn} onChange={set('startsOn')} />
             </F>
             <F label="Trial">
-              <label className="flex items-center gap-2 text-[12.5px] py-2" style={{ color: 'var(--text2)' }}>
+              <label className="flex items-center gap-2 text-[length:calc(12.5px*var(--fz))] py-2" style={{ color: 'var(--text2)' }}>
                 <input type="checkbox" checked={form.trial} onChange={set('trial')} />
                 Start as a trial
               </label>
             </F>
-            <div className="sm:col-span-2 rounded-lg border p-3 text-[12.5px]"
+            <div className="sm:col-span-2 rounded-lg border p-3 text-[length:calc(12.5px*var(--fz))]"
                  style={{ background: 'var(--bg2)', borderColor: 'var(--border)', color: 'var(--text2)' }}>
               {planPrice(form.plan) == null
                 ? `${form.plan} is priced per agreement, so no amount is set here.`
@@ -307,7 +317,7 @@ export default function ClientNew() {
 
         {step === 2 && (
           <>
-            <p className="text-[12.5px] mb-4" style={{ color: 'var(--text3)' }}>
+            <p className="text-[length:calc(12.5px*var(--fz))] mb-4" style={{ color: 'var(--text3)' }}>
               This person owns the account inside Nazad. They create everyone else.
             </p>
             <Grid>
@@ -368,7 +378,7 @@ export default function ClientNew() {
                    onBlur={() => setTouched({ ...touched, defaultVat: true })} />
               </F>
               <F label="Prices include VAT">
-                <label className="flex items-center gap-2 text-[12.5px] py-2" style={{ color: 'var(--text2)' }}>
+                <label className="flex items-center gap-2 text-[length:calc(12.5px*var(--fz))] py-2" style={{ color: 'var(--text2)' }}>
                   <input type="checkbox" checked={form.pricesIncludeVat}
                          onChange={(e) => setForm({ ...form, pricesIncludeVat: e.target.checked })} />
                   Shelf prices already include VAT
@@ -383,11 +393,11 @@ export default function ClientNew() {
             </Grid>
 
             <div>
-              <p className="text-[12.5px] font-bold uppercase tracking-widest mb-2"
+              <p className="text-[length:calc(12.5px*var(--fz))] font-bold uppercase tracking-widest mb-2"
                  style={{ color: 'var(--text3)' }}>
                 Payment methods <span style={{ color: 'var(--danger)' }}>*</span>
               </p>
-              <p className="text-[12.5px] mb-3" style={{ color: 'var(--text3)' }}>
+              <p className="text-[length:calc(12.5px*var(--fz))] mb-3" style={{ color: 'var(--text3)' }}>
                 What this client can take at the till. Set per client, because a
                 barber taking only cash and Mada should not see Apple Pay on the
                 screen.
@@ -397,7 +407,7 @@ export default function ClientNew() {
                   const on = form.paymentMethods.includes(m)
                   return (
                     <button key={m} type="button" onClick={() => toggleMethod(m)}
-                            className="px-3 py-2 rounded-xl border text-[12.5px] inline-flex items-center gap-1.5"
+                            className="px-3 py-2 rounded-xl border text-[length:calc(12.5px*var(--fz))] inline-flex items-center gap-1.5"
                             style={on
                               ? { background: 'var(--primary-light)', borderColor: 'var(--primary)',
                                   color: 'var(--primary)' }
@@ -409,7 +419,7 @@ export default function ClientNew() {
                 })}
               </div>
               {show('paymentMethods') && (
-                <p className="text-[12.5px] mt-2 flex items-center gap-1" style={{ color: 'var(--danger)' }}>
+                <p className="text-[length:calc(12.5px*var(--fz))] mt-2 flex items-center gap-1" style={{ color: 'var(--danger)' }}>
                   <AlertCircle className="w-3.5 h-3.5" /> {errors.paymentMethods}
                 </p>
               )}
@@ -425,8 +435,8 @@ export default function ClientNew() {
                 <button key={v} type="button" onClick={() => { setDbTest(null); setForm({ ...form, dbMode: v }) }}
                         className="text-start rounded-xl border p-3.5 transition"
                         style={{ background: form.dbMode === v ? 'var(--primary-light)' : 'var(--card)', borderColor: form.dbMode === v ? 'var(--primary)' : 'var(--border)', borderWidth: form.dbMode === v ? 2 : 1 }}>
-                  <p className="text-[13px] font-semibold" style={{ color: 'var(--text)' }}>{title}</p>
-                  <p className="text-[12px] mt-1" style={{ color: 'var(--text3)' }}>{body}</p>
+                  <p className="text-[length:calc(13px*var(--fz))] font-semibold" style={{ color: 'var(--text)' }}>{title}</p>
+                  <p className="text-[length:calc(12px*var(--fz))] mt-1" style={{ color: 'var(--text3)' }}>{body}</p>
                 </button>
               ))}
             </div>
@@ -456,26 +466,26 @@ export default function ClientNew() {
             )}
             {form.dbMode === 'existing' && <div className="flex items-center gap-3">
               <button type="button" onClick={testDb} disabled={dbTest?.busy || !!errors.db}
-                      className="h-9 px-4 rounded-lg border text-[12.5px] font-medium disabled:opacity-50"
+                      className="h-9 px-4 rounded-lg border text-[length:calc(12.5px*var(--fz))] font-medium disabled:opacity-50"
                       style={{ borderColor: 'var(--border)', color: 'var(--text)' }}>
                 {dbTest?.busy ? 'Testing…' : 'Test connection'}
               </button>
-              {dbTest?.ok && <span className="text-[12.5px]" style={{ color: 'var(--success)' }}>Connected.</span>}
-              {dbTest?.error && <span className="text-[12.5px]" style={{ color: 'var(--danger)' }}>{dbTest.error}</span>}
+              {dbTest?.ok && <span className="text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--success)' }}>Connected.</span>}
+              {dbTest?.error && <span className="text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--danger)' }}>{dbTest.error}</span>}
             </div>}
           </div>
         )}
 
         {step === 5 && USE_MOCKS && (
           <div className="max-w-md space-y-4">
-            <p className="text-[12.5px]" style={{ color: 'var(--text2)' }}>
+            <p className="text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--text2)' }}>
               A code has been sent to <span style={{ color: 'var(--text)' }}>
               {form.adminPhone || form.phone || 'the contact mobile'}</span>.
               This proves the number reaches somebody before an account is made
               against it.
             </p>
 
-            <div className="rounded-xl border p-3 text-[12.5px]"
+            <div className="rounded-xl border p-3 text-[length:calc(12.5px*var(--fz))]"
                  style={{ background: 'var(--warning-light)', borderColor: 'var(--warning)',
                           color: 'var(--warning)' }}>
               Demo mode — the code is <span className="font-mono font-bold">{DEMO_OTP}</span>.
@@ -514,14 +524,14 @@ export default function ClientNew() {
                                  ['Certificate', form.certificate ? 'Provided' : 'Not yet']]],
             ].map(([title, rows]) => (
               <div key={title}>
-                <p className="text-[12.5px] font-bold uppercase tracking-widest mb-2"
+                <p className="text-[length:calc(12.5px*var(--fz))] font-bold uppercase tracking-widest mb-2"
                    style={{ color: 'var(--text3)' }}>{title}</p>
                 <dl className="space-y-1.5">
                   {rows.map(([k, v]) => (
                     <div key={k} className="flex items-baseline gap-2">
-                      <dt className="text-[12.5px] shrink-0" style={{ color: 'var(--text3)' }}>{k}</dt>
+                      <dt className="text-[length:calc(12.5px*var(--fz))] shrink-0" style={{ color: 'var(--text3)' }}>{k}</dt>
                       <span className="flex-1 border-b border-dotted" style={{ borderColor: 'var(--border)' }} />
-                      <dd className="text-[12.5px] shrink-0" style={{ color: 'var(--text)' }}>{v}</dd>
+                      <dd className="text-[length:calc(12.5px*var(--fz))] shrink-0" style={{ color: 'var(--text)' }}>{v}</dd>
                     </div>
                   ))}
                 </dl>
@@ -529,7 +539,7 @@ export default function ClientNew() {
             ))}
 
             <div className="rounded-lg border p-3" style={{ background: 'var(--bg2)', borderColor: 'var(--border)' }}>
-              <p className="text-[12.5px]" style={{ color: 'var(--text2)' }}>
+              <p className="text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--text2)' }}>
                 Creating this client provisions its own database. That is not
                 undone by deleting the client, so the details above are worth a
                 second read.
@@ -537,7 +547,7 @@ export default function ClientNew() {
             </div>
 
             {error && (
-              <p className="text-[12.5px] flex items-center gap-1.5" style={{ color: 'var(--danger)' }}>
+              <p className="text-[length:calc(12.5px*var(--fz))] flex items-center gap-1.5" style={{ color: 'var(--danger)' }}>
                 <AlertCircle className="w-4 h-4" /> {error}
               </p>
             )}
@@ -566,12 +576,12 @@ export default function ClientNew() {
         {/* Named, not counted. "2 fields need attention" makes you hunt for
             which two. */}
         {stepErrors.length ? (
-          <p className="text-[12.5px] flex items-center gap-1.5" style={{ color: 'var(--danger)' }}>
+          <p className="text-[length:calc(12.5px*var(--fz))] flex items-center gap-1.5" style={{ color: 'var(--danger)' }}>
             <AlertCircle className="w-3.5 h-3.5 shrink-0" />
             {stepErrors.map((f2) => errors[f2]).join(' ')}
           </p>
         ) : (
-          <p className="text-[12.5px] flex items-center gap-1.5" style={{ color: 'var(--success)' }}>
+          <p className="text-[length:calc(12.5px*var(--fz))] flex items-center gap-1.5" style={{ color: 'var(--success)' }}>
             <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
             {step === STEPS.length - 1 ? 'Everything checks out — review and create.'
                                        : `${STEPS[step]} looks complete.`}
@@ -581,20 +591,20 @@ export default function ClientNew() {
         <div className="flex gap-2">
           <button onClick={() => (step === 0 ? navigate('/superadmin/clients') : setStep(step - 1))}
                   disabled={busy}
-                  className="px-3.5 py-2 rounded-lg border text-[12.5px] inline-flex items-center gap-1.5"
+                  className="px-3.5 py-2 rounded-lg border text-[length:calc(12.5px*var(--fz))] inline-flex items-center gap-1.5"
                   style={{ background: 'var(--card2)', borderColor: 'var(--border)', color: 'var(--text)' }}>
             <ChevronLeft className="w-4 h-4" /> {step === 0 ? 'Cancel' : 'Back'}
           </button>
 
           {step < STEPS.length - 1 ? (
             <button onClick={next}
-                    className="px-3.5 py-2 rounded-lg border text-[12.5px] font-medium inline-flex items-center gap-1.5"
+                    className="px-3.5 py-2 rounded-lg border text-[length:calc(12.5px*var(--fz))] font-medium inline-flex items-center gap-1.5"
                     style={{ background: 'var(--primary)', borderColor: 'var(--primary)', color: 'var(--primary-fg)' }}>
               Next <ChevronRight className="w-4 h-4" />
             </button>
           ) : (
             <button onClick={submit} disabled={busy || Object.keys(errors).length > 0}
-                    className="px-3.5 py-2 rounded-lg border text-[12.5px] font-medium disabled:opacity-50"
+                    className="px-3.5 py-2 rounded-lg border text-[length:calc(12.5px*var(--fz))] font-medium disabled:opacity-50"
                     style={{ background: 'var(--primary)', borderColor: 'var(--primary)', color: 'var(--primary-fg)' }}>
               {busy ? 'Creating…' : 'Create client'}
             </button>
@@ -621,7 +631,7 @@ const Grid = ({ children }) => (
 function F({ label, required, hint, error, tip, children }) {
   return (
     <label className="block">
-      <span className="text-[12.5px] font-bold uppercase tracking-widest flex items-center gap-1"
+      <span className="text-[length:calc(12.5px*var(--fz))] font-bold uppercase tracking-widest flex items-center gap-1"
             style={{ color: 'var(--text3)' }}>
         {label}
         {required
@@ -637,11 +647,11 @@ function F({ label, required, hint, error, tip, children }) {
       <div className="mt-1">{children}</div>
 
       {error ? (
-        <p className="text-[12.5px] mt-1 flex items-center gap-1" style={{ color: 'var(--danger)' }}>
+        <p className="text-[length:calc(12.5px*var(--fz))] mt-1 flex items-center gap-1" style={{ color: 'var(--danger)' }}>
           <AlertCircle className="w-3.5 h-3.5 shrink-0" /> {error}
         </p>
       ) : hint ? (
-        <p className="text-[12.5px] mt-1" style={{ color: 'var(--text3)' }}>{hint}</p>
+        <p className="text-[length:calc(12.5px*var(--fz))] mt-1" style={{ color: 'var(--text3)' }}>{hint}</p>
       ) : null}
     </label>
   )
@@ -650,20 +660,20 @@ function F({ label, required, hint, error, tip, children }) {
 function OldF({ label, required, hint, error, children }) {
   return (
     <label className="block">
-      <span className="text-[12.5px] font-bold uppercase tracking-widest" style={{ color: 'var(--text3)' }}>
+      <span className="text-[length:calc(12.5px*var(--fz))] font-bold uppercase tracking-widest" style={{ color: 'var(--text3)' }}>
         {label}{required && <span style={{ color: 'var(--danger)' }}> *</span>}
       </span>
       <div className="mt-1">{children}</div>
       {error
-        ? <p className="text-[12.5px] mt-1 flex items-center gap-1" style={{ color: 'var(--danger)' }}>
+        ? <p className="text-[length:calc(12.5px*var(--fz))] mt-1 flex items-center gap-1" style={{ color: 'var(--danger)' }}>
             <AlertCircle className="w-3.5 h-3.5" /> {error}</p>
-        : hint && <p className="text-[12.5px] mt-1" style={{ color: 'var(--text3)' }}>{hint}</p>}
+        : hint && <p className="text-[length:calc(12.5px*var(--fz))] mt-1" style={{ color: 'var(--text3)' }}>{hint}</p>}
     </label>
   )
 }
 
 const I = (props) => (
-  <input {...props} className="w-full px-3 py-2 rounded-lg border text-[12.5px] outline-none"
+  <input {...props} className="w-full px-3 py-2 rounded-lg border text-[length:calc(12.5px*var(--fz))] outline-none"
          style={{ background: 'var(--bg2)', borderColor: 'var(--border)', color: 'var(--text)' }} />
 )
 

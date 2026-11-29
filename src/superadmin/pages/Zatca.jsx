@@ -47,7 +47,7 @@ export function SimulationBanner() {
     <div className="rounded-lg border px-3 py-2 flex items-start gap-2 mb-3"
          style={{ background: 'var(--warning-light)', borderColor: 'var(--warning)' }}>
       <Info className="w-4 h-4 mt-px shrink-0" style={{ color: 'var(--warning)' }} />
-      <p className="text-[12.5px]" style={{ color: 'var(--text)' }}>
+      <p className="text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--text)' }}>
         <strong>Not connected to ZATCA.</strong> These figures come from the console's
         fixture. No document here has been sent to the authority, and no result shown
         is a ZATCA acceptance. Set <span className="font-mono">VITE_DATA_SOURCE=api</span> once
@@ -97,7 +97,7 @@ export function Confirm({
         <header className="px-5 py-3.5 flex items-start gap-2.5"
                 style={{ borderBottom: '1px solid var(--border)' }}>
           <AlertTriangle className="w-4 h-4 mt-px shrink-0" style={{ color: accent }} />
-          <h3 className="text-[12.5px] font-bold uppercase tracking-widest"
+          <h3 className="text-[length:calc(12.5px*var(--fz))] font-bold uppercase tracking-widest"
               style={{ color: 'var(--text)' }}>{title}</h3>
         </header>
 
@@ -107,9 +107,9 @@ export function Confirm({
               {facts.map(([k, v], i) => (
                 <div key={k} className="flex items-start gap-3 px-3 py-1.5"
                      style={{ borderTop: i ? '1px solid var(--border)' : undefined }}>
-                  <dt className="text-[12.5px] w-[130px] shrink-0"
+                  <dt className="text-[length:calc(12.5px*var(--fz))] w-[130px] shrink-0"
                       style={{ color: 'var(--text3)' }}>{k}</dt>
-                  <dd className="text-[12.5px] min-w-0 flex-1"
+                  <dd className="text-[length:calc(12.5px*var(--fz))] min-w-0 flex-1"
                       style={{ color: 'var(--text2)' }}>{v}</dd>
                 </div>
               ))}
@@ -118,11 +118,11 @@ export function Confirm({
 
           {consequences.length > 0 && (
             <div>
-              <p className="text-[12.5px] font-bold uppercase tracking-widest mb-1"
+              <p className="text-[length:calc(12.5px*var(--fz))] font-bold uppercase tracking-widest mb-1"
                  style={{ color: 'var(--text3)' }}>What this does</p>
               <ul className="space-y-1">
                 {consequences.map((c) => (
-                  <li key={c} className="flex gap-2 text-[12.5px]" style={{ color: 'var(--text2)' }}>
+                  <li key={c} className="flex gap-2 text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--text2)' }}>
                     <span style={{ color: accent }}>·</span>{c}
                   </li>
                 ))}
@@ -135,7 +135,7 @@ export function Confirm({
                    style={{ background: 'var(--danger-light)', borderColor: 'var(--danger)' }}>
               <input type="checkbox" checked={armed} onChange={(e) => setArmed(e.target.checked)}
                      className="mt-0.5" disabled={busy} />
-              <span className="text-[12.5px]" style={{ color: 'var(--text)' }}>
+              <span className="text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--text)' }}>
                 <strong>This is the production environment.</strong> Tick to arm the action.
               </span>
             </label>
@@ -143,33 +143,33 @@ export function Confirm({
 
           {requireReason && (
             <label className="block">
-              <span className="text-[12.5px]" style={{ color: 'var(--text2)' }}>
+              <span className="text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--text2)' }}>
                 Reason — at least {MIN_REASON} characters, kept in the audit row
               </span>
               <textarea value={reason} onChange={(e) => setReason(e.target.value)} rows={3}
                         disabled={busy} placeholder="Why this is being done"
-                        className="w-full mt-1 px-3 py-2 rounded-lg border text-[12.5px] outline-none resize-none"
+                        className="w-full mt-1 px-3 py-2 rounded-lg border text-[length:calc(12.5px*var(--fz))] outline-none resize-none"
                         style={{ background: 'var(--bg2)', borderColor: 'var(--border)',
                                  color: 'var(--text)' }} />
-              <span className="text-[12.5px]" style={{ color: 'var(--text3)' }}>
+              <span className="text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--text3)' }}>
                 {reason.trim().length}/{MIN_REASON}
               </span>
             </label>
           )}
 
-          {error && <p className="text-[12.5px]" style={{ color: 'var(--danger)' }}>{error}</p>}
+          {error && <p className="text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--danger)' }}>{error}</p>}
         </div>
 
         <footer className="px-5 py-3 flex items-center justify-end gap-2"
                 style={{ borderTop: '1px solid var(--border)' }}>
           <button onClick={onCancel} disabled={busy}
-                  className="px-3.5 py-2 rounded-lg border text-[12.5px] disabled:opacity-40"
+                  className="px-3.5 py-2 rounded-lg border text-[length:calc(12.5px*var(--fz))] disabled:opacity-40"
                   style={{ background: 'var(--card2)', borderColor: 'var(--border)',
                            color: 'var(--text)' }}>
             Cancel
           </button>
           <button onClick={go} disabled={!ready || busy}
-                  className="px-3.5 py-2 rounded-lg text-[12.5px] font-medium disabled:opacity-40"
+                  className="px-3.5 py-2 rounded-lg text-[length:calc(12.5px*var(--fz))] font-medium disabled:opacity-40"
                   style={{ background: accent, color: '#fff' }}>
             {busy ? 'Working…' : confirmLabel}
           </button>
@@ -313,15 +313,15 @@ export function ZatcaOverview() {
                       ? <Signal className="w-4 h-4 shrink-0" style={{ color: 'var(--success)' }} />
                       : <SignalZero className="w-4 h-4 shrink-0" style={{ color: 'var(--danger)' }} />}
                     <div className="min-w-0 flex-1">
-                      <p className="text-[12.5px] font-medium truncate" style={{ color: 'var(--text)' }}>
+                      <p className="text-[length:calc(12.5px*var(--fz))] font-medium truncate" style={{ color: 'var(--text)' }}>
                         {d.name}
                       </p>
-                      <p className="text-[12.5px] truncate" style={{ color: 'var(--text3)' }}>
+                      <p className="text-[length:calc(12.5px*var(--fz))] truncate" style={{ color: 'var(--text3)' }}>
                         {d.merchantName} · last contact {ago(d.lastContactAt)} ago
                         {d.blockedBy ? ` · ${d.blockedBy}` : ''}
                       </p>
                     </div>
-                    <span className="font-mono font-bold text-[15px] shrink-0"
+                    <span className="font-mono font-bold text-[length:calc(15px*var(--fz))] shrink-0"
                           style={{ color: 'var(--warning)' }}>{num(d.onDevice)}</span>
                   </li>
                 ))}
@@ -332,7 +332,7 @@ export function ZatcaOverview() {
           <ChartCard title="Waiting on an operator"
                      subtitle="Each is settled once, with a reason and an audit row"
                      right={<Link to="/superadmin/zatca/attention"
-                                  className="text-[12.5px]" style={{ color: 'var(--primary)' }}>
+                                  className="text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--primary)' }}>
                               Open the queue
                             </Link>}>
             <Async loading={attention.loading} error={attention.error} onRetry={attention.retry}
@@ -347,10 +347,10 @@ export function ZatcaOverview() {
                       style={{ borderBottom: '1px solid var(--border)' }}>
                     <ShieldAlert className="w-4 h-4 shrink-0" style={{ color: 'var(--warning)' }} />
                     <div className="min-w-0 flex-1">
-                      <p className="text-[12.5px] font-medium truncate" style={{ color: 'var(--text)' }}>
+                      <p className="text-[length:calc(12.5px*var(--fz))] font-medium truncate" style={{ color: 'var(--text)' }}>
                         {d.merchantName} · ICV {num(d.icv)}
                       </p>
-                      <p className="text-[12.5px] truncate" style={{ color: 'var(--text3)' }}>
+                      <p className="text-[length:calc(12.5px*var(--fz))] truncate" style={{ color: 'var(--text3)' }}>
                         {REPORTING_STATE[d.state]?.meaning}
                       </p>
                     </div>
@@ -478,7 +478,7 @@ export function ZatcaSync() {
           <div className="flex flex-wrap items-center gap-2 mb-3">
             {SCOPES.map((s) => (
               <button key={s.key} onClick={() => setScope(s.key)} title={s.hint}
-                      className="px-3 py-1.5 rounded-lg border text-[12.5px]"
+                      className="px-3 py-1.5 rounded-lg border text-[length:calc(12.5px*var(--fz))]"
                       style={scope === s.key
                         ? { background: 'var(--primary)', borderColor: 'var(--primary)', color: 'var(--primary-fg)' }
                         : { background: 'var(--card2)', borderColor: 'var(--border)', color: 'var(--text2)' }}>
@@ -488,7 +488,7 @@ export function ZatcaSync() {
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <p className="text-[12.5px]" style={{ color: 'var(--text2)' }}>
+            <p className="text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--text2)' }}>
               {split.atCentral.length > 0 && (
                 <>Moves <strong>{num(split.atCentral.length)}</strong> to the front of Central's queue</>
               )}
@@ -507,7 +507,7 @@ export function ZatcaSync() {
 
             <button onClick={run}
                     disabled={busy || split.onDevice.length + split.atCentral.length === 0}
-                    className="px-4 py-2 rounded-lg text-[12.5px] font-medium inline-flex items-center gap-2 disabled:opacity-50"
+                    className="px-4 py-2 rounded-lg text-[length:calc(12.5px*var(--fz))] font-medium inline-flex items-center gap-2 disabled:opacity-50"
                     style={{ background: 'var(--primary)', color: 'var(--primary-fg)' }}>
               <RefreshCw className={`w-4 h-4 ${busy ? 'animate-spin' : ''}`} />
               {/* The count is what will be acted on, not what was selected.
@@ -528,7 +528,7 @@ export function ZatcaSync() {
               {[['all', 'All'], ['onDevice', 'On terminal'], ['atCentral', 'At Central'], ['attention', 'Decision']]
                 .map(([k, label]) => (
                 <button key={k} onClick={() => setTier(k)}
-                        className="px-2.5 py-1 rounded-lg text-[12.5px]"
+                        className="px-2.5 py-1 rounded-lg text-[length:calc(12.5px*var(--fz))]"
                         style={tier === k
                           ? { background: 'var(--primary-light)', color: 'var(--primary)' }
                           : { color: 'var(--text3)' }}>
@@ -544,7 +544,7 @@ export function ZatcaSync() {
                                body: 'Every document in this tier has settled.',
                                icon: CheckCircle2 }}>
             <div className="overflow-x-auto">
-              <table className="w-full text-[12.5px]">
+              <table className="w-full text-[length:calc(12.5px*var(--fz))]">
                 <thead>
                   <tr style={{ color: 'var(--text3)' }}>
                     <th className="ps-5 py-2 w-8">
@@ -596,7 +596,7 @@ export function ZatcaSync() {
                 </tbody>
               </table>
               {visible.length > 200 && (
-                <p className="px-5 py-3 text-[12.5px]" style={{ color: 'var(--text3)' }}>
+                <p className="px-5 py-3 text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--text3)' }}>
                   Showing the first 200 of {num(visible.length)}. Narrow by tier or scope to see the rest.
                 </p>
               )}
@@ -613,10 +613,10 @@ function Tier({ icon: Icon, tone, count, title, body }) {
     <div className="flex gap-2.5">
       <Icon className="w-4 h-4 mt-0.5 shrink-0" style={{ color: tone }} />
       <div className="min-w-0">
-        <p className="text-[12.5px] font-bold" style={{ color: 'var(--text)' }}>
+        <p className="text-[length:calc(12.5px*var(--fz))] font-bold" style={{ color: 'var(--text)' }}>
           {title} <span className="font-mono" style={{ color: tone }}>{num(count)}</span>
         </p>
-        <p className="text-[12.5px]" style={{ color: 'var(--text3)' }}>{body}</p>
+        <p className="text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--text3)' }}>{body}</p>
       </div>
     </div>
   )
@@ -633,10 +633,10 @@ function RunReport({ report, onClose }) {
     <div className="rounded-xl border p-4 mb-3" style={CARD}>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-[12.5px] font-bold" style={{ color: 'var(--text)' }}>
+          <p className="text-[length:calc(12.5px*var(--fz))] font-bold" style={{ color: 'var(--text)' }}>
             Run at {when(report.at)}
             {report.simulated && (
-              <span className="ms-2 px-1.5 py-0.5 rounded text-[11.5px]"
+              <span className="ms-2 px-1.5 py-0.5 rounded text-[length:calc(11.5px*var(--fz))]"
                     style={{ background: 'var(--warning-light)', color: 'var(--warning)' }}>
                 simulated
               </span>
@@ -678,7 +678,7 @@ function RunReport({ report, onClose }) {
 }
 
 const Line = ({ icon: Icon, tone, children }) => (
-  <li className="flex gap-2 text-[12.5px]" style={{ color: 'var(--text2)' }}>
+  <li className="flex gap-2 text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--text2)' }}>
     <Icon className="w-3.5 h-3.5 mt-0.5 shrink-0" style={{ color: tone }} />
     <span>{children}</span>
   </li>
@@ -755,16 +755,16 @@ export function ZatcaAttention() {
                     style={{ borderBottom: '1px solid var(--border)' }}>
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div className="min-w-0">
-                      <p className="text-[12.5px] font-bold" style={{ color: 'var(--text)' }}>
+                      <p className="text-[length:calc(12.5px*var(--fz))] font-bold" style={{ color: 'var(--text)' }}>
                         {g.kind === 'credential'
                           ? <>{d.merchantName} · credential {g.credentialId} · {num(held)} document(s) held</>
                           : <>{d.merchantName} · {d.deviceName} · ICV {num(d.icv)}</>}
                       </p>
-                      <p className="text-[12.5px] mt-0.5" style={{ color: 'var(--text3)' }}>
+                      <p className="text-[length:calc(12.5px*var(--fz))] mt-0.5" style={{ color: 'var(--text3)' }}>
                         {REPORTING_STATE[d.state]?.meaning}
                       </p>
                       {d.credentialState === 'REVOKED' && (
-                        <p className="text-[12.5px] mt-0.5" style={{ color: 'var(--danger)' }}>
+                        <p className="text-[length:calc(12.5px*var(--fz))] mt-0.5" style={{ color: 'var(--danger)' }}>
                           Its credential is revoked. ZATCA will not accept this document under any
                           other credential, so it can never go back to the queue.
                         </p>
@@ -773,19 +773,19 @@ export function ZatcaAttention() {
                         <StateChip state={d.state} />
                         <Countdown minutes={soonest} />
                         {g.kind === 'credential'
-                          ? <span className="text-[12.5px]" style={{ color: 'var(--text3)' }}>
+                          ? <span className="text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--text3)' }}>
                               soonest deadline in the group · ICV {num(Math.min(...g.docs.map((x) => x.icv)))}–{num(Math.max(...g.docs.map((x) => x.icv)))}
                             </span>
                           : <Copyable value={d.uuid} label={`UUID ${d.uuid.slice(0, 13)}…`} />}
                         {d.pihGap && (
-                          <span className="text-[12.5px]" style={{ color: 'var(--warning)' }}>
+                          <span className="text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--warning)' }}>
                             PIH gap flagged
                           </span>
                         )}
                       </div>
                     </div>
                     <button onClick={() => setOpen(d)}
-                            className="px-3 py-1.5 rounded-lg border text-[12.5px] shrink-0"
+                            className="px-3 py-1.5 rounded-lg border text-[length:calc(12.5px*var(--fz))] shrink-0"
                             style={{ background: 'var(--card2)', borderColor: 'var(--border)', color: 'var(--text)' }}>
                       {g.kind === 'credential' ? 'Resolve credential' : 'Decide'}
                     </button>
@@ -839,10 +839,10 @@ function DecisionDialog({ doc, onClose, onDone }) {
         <header className="px-5 py-3.5 flex items-start justify-between gap-3"
                 style={{ borderBottom: '1px solid var(--border)' }}>
           <div>
-            <h3 className="text-[12.5px] font-bold uppercase tracking-widest" style={{ color: 'var(--text)' }}>
+            <h3 className="text-[length:calc(12.5px*var(--fz))] font-bold uppercase tracking-widest" style={{ color: 'var(--text)' }}>
               Settle ICV {num(doc.icv)}
             </h3>
-            <p className="text-[12.5px] mt-0.5" style={{ color: 'var(--text3)' }}>
+            <p className="text-[length:calc(12.5px*var(--fz))] mt-0.5" style={{ color: 'var(--text3)' }}>
               {doc.merchantName} · {doc.deviceName} · {doc.credentialId}
             </p>
           </div>
@@ -851,10 +851,10 @@ function DecisionDialog({ doc, onClose, onDone }) {
 
         <div className="p-5 space-y-4">
           <div className="rounded-lg border px-3 py-2" style={{ background: 'var(--bg2)', borderColor: 'var(--border)' }}>
-            <p className="text-[12.5px]" style={{ color: 'var(--text2)' }}>
+            <p className="text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--text2)' }}>
               {REPORTING_STATE[doc.state]?.meaning}
             </p>
-            <p className="text-[12.5px] mt-1" style={{ color: 'var(--text3)' }}>
+            <p className="text-[length:calc(12.5px*var(--fz))] mt-1" style={{ color: 'var(--text3)' }}>
               Look the UUID up in the ZATCA portal before choosing. Central never assumes what a
               409 meant.
             </p>
@@ -868,12 +868,12 @@ function DecisionDialog({ doc, onClose, onDone }) {
                         ? { borderColor: c.danger ? 'var(--danger)' : 'var(--primary)',
                             background: c.danger ? 'var(--danger-light)' : 'var(--primary-light)' }
                         : { borderColor: 'var(--border)', background: 'var(--card2)' }}>
-                <p className="text-[12.5px] font-bold" style={{ color: 'var(--text)' }}>{c.label}</p>
-                <p className="text-[12.5px] mt-0.5" style={{ color: 'var(--text3)' }}>{c.hint}</p>
+                <p className="text-[length:calc(12.5px*var(--fz))] font-bold" style={{ color: 'var(--text)' }}>{c.label}</p>
+                <p className="text-[length:calc(12.5px*var(--fz))] mt-0.5" style={{ color: 'var(--text3)' }}>{c.hint}</p>
               </button>
             ))}
             {choices.length === 0 && (
-              <p className="text-[12.5px]" style={{ color: 'var(--text3)' }}>
+              <p className="text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--text3)' }}>
                 No operator transition exists for this state.
               </p>
             )}
@@ -881,42 +881,42 @@ function DecisionDialog({ doc, onClose, onDone }) {
 
           {picked?.proof && (
             <label className="block">
-              <span className="text-[12.5px]" style={{ color: 'var(--text2)' }}>
+              <span className="text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--text2)' }}>
                 ZATCA portal reference <span style={{ color: 'var(--danger)' }}>required</span>
               </span>
               <input value={proof} onChange={(e) => setProof(e.target.value)}
                      placeholder="Portal reference the screenshot names"
-                     className="w-full mt-1 px-3 py-2 rounded-lg border text-[12.5px] outline-none"
+                     className="w-full mt-1 px-3 py-2 rounded-lg border text-[length:calc(12.5px*var(--fz))] outline-none"
                      style={{ background: 'var(--bg2)', borderColor: 'var(--border)', color: 'var(--text)' }} />
             </label>
           )}
 
           {picked && (
             <label className="block">
-              <span className="text-[12.5px]" style={{ color: 'var(--text2)' }}>
+              <span className="text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--text2)' }}>
                 Reason — at least {MIN_REASON} characters, kept in the audit row
               </span>
               <textarea value={reason} onChange={(e) => setReason(e.target.value)} rows={3}
                         placeholder="What you checked and what it showed"
-                        className="w-full mt-1 px-3 py-2 rounded-lg border text-[12.5px] outline-none resize-none"
+                        className="w-full mt-1 px-3 py-2 rounded-lg border text-[length:calc(12.5px*var(--fz))] outline-none resize-none"
                         style={{ background: 'var(--bg2)', borderColor: 'var(--border)', color: 'var(--text)' }} />
-              <span className="text-[12.5px]" style={{ color: 'var(--text3)' }}>
+              <span className="text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--text3)' }}>
                 {reason.trim().length}/{MIN_REASON}
               </span>
             </label>
           )}
 
-          {error && <p className="text-[12.5px]" style={{ color: 'var(--danger)' }}>{error}</p>}
+          {error && <p className="text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--danger)' }}>{error}</p>}
         </div>
 
         <footer className="px-5 py-3 flex items-center justify-end gap-2"
                 style={{ borderTop: '1px solid var(--border)' }}>
-          <button onClick={onClose} className="px-3.5 py-2 rounded-lg border text-[12.5px]"
+          <button onClick={onClose} className="px-3.5 py-2 rounded-lg border text-[length:calc(12.5px*var(--fz))]"
                   style={{ background: 'var(--card2)', borderColor: 'var(--border)', color: 'var(--text)' }}>
             Cancel
           </button>
           <button onClick={go} disabled={!ready || busy}
-                  className="px-3.5 py-2 rounded-lg text-[12.5px] font-medium disabled:opacity-50"
+                  className="px-3.5 py-2 rounded-lg text-[length:calc(12.5px*var(--fz))] font-medium disabled:opacity-50"
                   style={{ background: picked?.danger ? 'var(--danger)' : 'var(--primary)', color: picked?.danger ? '#fff' : 'var(--primary-fg)' }}>
             {busy ? 'Recording' : 'Record decision'}
           </button>

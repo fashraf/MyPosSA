@@ -146,7 +146,7 @@ export function ZatcaTrial() {
         <div className="rounded-lg border px-3 py-2 flex items-start gap-2 mb-3"
              style={{ background: 'var(--card2)', borderColor: 'var(--border)' }}>
           <ShieldCheck className="w-4 h-4 mt-px shrink-0" style={{ color: 'var(--primary)' }} />
-          <p className="text-[12.5px]" style={{ color: 'var(--text2)' }}>
+          <p className="text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--text2)' }}>
             Nothing here is signed, counted or sent. The document number is <span className="font-mono">TEST-</span>
             prefixed and its ICV is <span className="font-mono">0</span>, so it cannot enter a
             terminal's hash chain. Signing needs the device key, which lives in the Android
@@ -173,7 +173,7 @@ export function ZatcaTrial() {
               </Field>
 
               {device && (
-                <div className="rounded-lg border px-3 py-2 text-[12.5px] space-y-0.5"
+                <div className="rounded-lg border px-3 py-2 text-[length:calc(12.5px*var(--fz))] space-y-0.5"
                      style={{ background: 'var(--bg2)', borderColor: 'var(--border)',
                               color: 'var(--text3)' }}>
                   <p>Environment <span style={{ color: 'var(--text2)' }}>
@@ -218,9 +218,9 @@ export function ZatcaTrial() {
             </Async>
 
             <div>
-              <p className="text-[12.5px] font-bold uppercase tracking-widest mb-1.5"
+              <p className="text-[length:calc(12.5px*var(--fz))] font-bold uppercase tracking-widest mb-1.5"
                  style={{ color: 'var(--text3)' }}>Lines</p>
-              <p className="text-[12.5px] mb-2" style={{ color: 'var(--text3)' }}>
+              <p className="text-[length:calc(12.5px*var(--fz))] mb-2" style={{ color: 'var(--text3)' }}>
                 Prices are VAT-inclusive shelf prices, as a Saudi till quotes them.
               </p>
 
@@ -236,7 +236,7 @@ export function ZatcaTrial() {
                            placeholder="1" mono />
                     <select value={l.category}
                             onChange={(e) => setLine(l.key, { category: e.target.value })}
-                            className="px-1.5 rounded-lg border text-[12.5px] outline-none"
+                            className="px-1.5 rounded-lg border text-[length:calc(12.5px*var(--fz))] outline-none"
                             style={{ background: 'var(--bg2)', borderColor: 'var(--border)',
                                      color: 'var(--text)' }}>
                       {Object.keys(TAX_CATEGORY).map((k) => <option key={k} value={k}>{k}</option>)}
@@ -252,13 +252,13 @@ export function ZatcaTrial() {
               </div>
 
               <button onClick={() => setLines((ls) => [...ls, BLANK()])}
-                      className="mt-2 px-3 py-1.5 rounded-lg border text-[12.5px] inline-flex items-center gap-1.5"
+                      className="mt-2 px-3 py-1.5 rounded-lg border text-[length:calc(12.5px*var(--fz))] inline-flex items-center gap-1.5"
                       style={{ background: 'var(--card2)', borderColor: 'var(--border)',
                                color: 'var(--text)' }}>
                 <Plus className="w-3.5 h-3.5" /> Add line
               </button>
 
-              <p className="text-[12.5px] mt-2" style={{ color: 'var(--text3)' }}>
+              <p className="text-[length:calc(12.5px*var(--fz))] mt-2" style={{ color: 'var(--text3)' }}>
                 Discounts are not offered: the engine refuses them with{' '}
                 <span className="font-mono">DISCOUNT_NOT_SUPPORTED</span> on tax invoices today.
               </p>
@@ -273,8 +273,8 @@ export function ZatcaTrial() {
                   <div key={label} className="flex items-center justify-between px-3 py-1.5"
                        style={{ borderTop: i ? '1px solid var(--border)' : undefined,
                                 background: i === 2 ? 'var(--bg2)' : undefined }}>
-                    <span className="text-[12.5px]" style={{ color: 'var(--text3)' }}>{label}</span>
-                    <span className="text-[12.5px] font-mono font-bold"
+                    <span className="text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--text3)' }}>{label}</span>
+                    <span className="text-[length:calc(12.5px*var(--fz))] font-mono font-bold"
                           style={{ color: 'var(--text)' }}>SAR {amt(v)}</span>
                   </div>
                 ))}
@@ -282,7 +282,7 @@ export function ZatcaTrial() {
             )}
 
             <button onClick={build} disabled={!merchant || !device || !priced}
-                    className="w-full py-2.5 rounded-lg text-[12.5px] font-medium disabled:opacity-50"
+                    className="w-full py-2.5 rounded-lg text-[length:calc(12.5px*var(--fz))] font-medium disabled:opacity-50"
                     style={{ background: 'var(--primary)', color: 'var(--primary-fg)' }}>
               Compose trial document
             </button>
@@ -293,10 +293,10 @@ export function ZatcaTrial() {
             {!built ? (
               <div className="py-16 flex flex-col items-center gap-2 text-center px-6">
                 <FileCode2 className="w-5 h-5" style={{ color: 'var(--text3)' }} />
-                <p className="text-[12.5px]" style={{ color: 'var(--text2)' }}>
+                <p className="text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--text2)' }}>
                   Nothing composed yet
                 </p>
-                <p className="text-[12.5px] max-w-sm" style={{ color: 'var(--text3)' }}>
+                <p className="text-[length:calc(12.5px*var(--fz))] max-w-sm" style={{ color: 'var(--text3)' }}>
                   Pick a merchant and a terminal, enter a line or two, then compose.
                 </p>
               </div>
@@ -308,7 +308,7 @@ export function ZatcaTrial() {
                     {[['receipt', 'Receipt'], ['xml', 'XML'], ['technical', 'Technical']]
                       .map(([k, label]) => (
                       <button key={k} onClick={() => setTab(k)}
-                              className="px-4 py-2.5 text-[12.5px] font-medium"
+                              className="px-4 py-2.5 text-[length:calc(12.5px*var(--fz))] font-medium"
                               style={tab === k
                                 ? { color: 'var(--primary)', borderBottom: '2px solid var(--primary)' }
                                 : { color: 'var(--text3)' }}>
@@ -326,7 +326,7 @@ export function ZatcaTrial() {
                 {tab === 'receipt' && <Receipt built={built} merchant={merchant} device={device} />}
 
                 {tab === 'xml' && (
-                  <pre className="p-4 overflow-auto text-[11.5px] leading-relaxed font-mono"
+                  <pre className="p-4 overflow-auto text-[length:calc(11.5px*var(--fz))] leading-relaxed font-mono"
                        style={{ maxHeight: '64vh', color: 'var(--text2)' }}>{built.xml}</pre>
                 )}
 
@@ -348,7 +348,7 @@ function Receipt({ built, merchant, device }) {
   const t = built.doc
   return (
     <div className="p-5 grid place-items-center" style={{ background: 'var(--bg2)' }}>
-      <div className="w-full max-w-[330px] px-5 py-5 text-[12.5px]"
+      <div className="w-full max-w-[330px] px-5 py-5 text-[length:calc(12.5px*var(--fz))]"
            style={{ background: '#fff', color: '#111', fontFamily: 'ui-monospace, monospace' }}>
         <p className="text-center font-bold">{merchant.name}</p>
         <p className="text-center" dir="rtl">{merchant.nameAr}</p>
@@ -447,8 +447,8 @@ function Technical({ built, device, onCopy }) {
           {facts.map(([k, v]) => (
             <div key={k} className="flex items-start gap-3 py-1.5"
                  style={{ borderBottom: '1px solid var(--border)' }}>
-              <dt className="text-[12.5px] w-[150px] shrink-0" style={{ color: 'var(--text3)' }}>{k}</dt>
-              <dd className="text-[12.5px] font-mono min-w-0 flex-1"
+              <dt className="text-[length:calc(12.5px*var(--fz))] w-[150px] shrink-0" style={{ color: 'var(--text3)' }}>{k}</dt>
+              <dd className="text-[length:calc(12.5px*var(--fz))] font-mono min-w-0 flex-1"
                   style={{ color: 'var(--text2)', wordBreak: 'break-all' }}>{v}</dd>
             </div>
           ))}
@@ -459,15 +459,15 @@ function Technical({ built, device, onCopy }) {
         <H right={<Ghost onClick={() => onCopy(built.qr, 'QR payload')} icon={Copy}>Copy</Ghost>}>
           QR payload
         </H>
-        <p className="text-[12.5px] mb-1.5" style={{ color: 'var(--text3)' }}>
+        <p className="text-[length:calc(12.5px*var(--fz))] mb-1.5" style={{ color: 'var(--text3)' }}>
           BER-TLV, base64. Tags 1 seller, 2 VAT, 3 timestamp, 4 total, 5 VAT amount. Tags 6–9
           (hash, signature, public key, certificate signature) are added by the signer, so this
           payload is incomplete by construction.
         </p>
-        <pre className="p-2.5 rounded-lg text-[11.5px] font-mono overflow-auto"
+        <pre className="p-2.5 rounded-lg text-[length:calc(11.5px*var(--fz))] font-mono overflow-auto"
              style={{ background: 'var(--bg2)', color: 'var(--text2)',
                       whiteSpace: 'pre-wrap', wordBreak: 'break-all' }}>{built.qr}</pre>
-        <p className="text-[12.5px] mt-1" style={{ color: 'var(--text3)' }}>
+        <p className="text-[length:calc(12.5px*var(--fz))] mt-1" style={{ color: 'var(--text3)' }}>
           {built.qr.length} characters. Budget against 700 — the guideline prose and the
           schematron disagree (700 vs 1000), so the smaller holds.
         </p>
@@ -475,7 +475,7 @@ function Technical({ built, device, onCopy }) {
 
       <section>
         <H>Rounding</H>
-        <p className="text-[12.5px] mb-1.5" style={{ color: 'var(--text3)' }}>
+        <p className="text-[length:calc(12.5px*var(--fz))] mb-1.5" style={{ color: 'var(--text3)' }}>
           VAT is extracted once per breakdown from the summed gross, never per line. The figure
           below is what BR-CO-17 / BR-S-09 measure; the tolerance is one halala per line and on
           this path it is proven never to exceed 1 whatever the line count.
@@ -483,10 +483,10 @@ function Technical({ built, device, onCopy }) {
         {built.totals.deviation.map((d) => (
           <div key={d.category} className="flex items-center justify-between px-3 py-1.5 rounded-lg"
                style={{ background: 'var(--bg2)' }}>
-            <span className="text-[12.5px]" style={{ color: 'var(--text3)' }}>
+            <span className="text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--text3)' }}>
               Category {d.category}
             </span>
-            <span className="text-[12.5px] font-mono"
+            <span className="text-[length:calc(12.5px*var(--fz))] font-mono"
                   style={{ color: d.dev <= built.totals.toleranceH ? 'var(--success)' : 'var(--danger)' }}>
               deviation {d.dev} / tolerance {built.totals.toleranceH}
             </span>
@@ -494,10 +494,10 @@ function Technical({ built, device, onCopy }) {
         ))}
         <div className="flex items-center justify-between px-3 py-1.5 mt-1 rounded-lg"
              style={{ background: 'var(--bg2)' }}>
-          <span className="text-[12.5px]" style={{ color: 'var(--text3)' }}>
+          <span className="text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--text3)' }}>
             BT-112 equals the cash collected
           </span>
-          <span className="text-[12.5px] font-mono" style={{ color: 'var(--success)' }}>
+          <span className="text-[length:calc(12.5px*var(--fz))] font-mono" style={{ color: 'var(--success)' }}>
             {amt(built.totals.payableH)} = {amt(built.totals.lines.reduce((n, l) => n + l.grossH, 0n))}
           </span>
         </div>
@@ -505,13 +505,13 @@ function Technical({ built, device, onCopy }) {
 
       <section>
         <H>Engine self-check</H>
-        <p className="text-[12.5px] mb-1.5" style={{ color: 'var(--text3)' }}>
+        <p className="text-[length:calc(12.5px*var(--fz))] mb-1.5" style={{ color: 'var(--text3)' }}>
           The same arithmetic run against the kit's own SDK-validated sample,{' '}
-          <span className="font-mono text-[11.5px]">{built.check.source}</span>.
+          <span className="font-mono text-[length:calc(11.5px*var(--fz))]">{built.check.source}</span>.
         </p>
         <ul className="space-y-0.5">
           {built.check.checks.map((c) => (
-            <li key={c.label} className="flex items-center gap-2 text-[12.5px]">
+            <li key={c.label} className="flex items-center gap-2 text-[length:calc(12.5px*var(--fz))]">
               {c.pass
                 ? <Check className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--success)' }} />
                 : <X className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--danger)' }} />}
@@ -532,7 +532,7 @@ function Technical({ built, device, onCopy }) {
 
 const H = ({ children, right }) => (
   <div className="flex items-center justify-between gap-2 mb-1.5">
-    <h4 className="text-[12.5px] font-bold uppercase tracking-widest"
+    <h4 className="text-[length:calc(12.5px*var(--fz))] font-bold uppercase tracking-widest"
         style={{ color: 'var(--text3)' }}>{children}</h4>
     {right}
   </div>
@@ -540,21 +540,21 @@ const H = ({ children, right }) => (
 
 const Field = ({ label, hint, children }) => (
   <label className="block">
-    <span className="text-[12.5px]" style={{ color: 'var(--text3)' }}>{label}</span>
+    <span className="text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--text3)' }}>{label}</span>
     <div className="mt-1">{children}</div>
-    {hint && <span className="text-[12.5px]" style={{ color: 'var(--warning)' }}>{hint}</span>}
+    {hint && <span className="text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--warning)' }}>{hint}</span>}
   </label>
 )
 
 const Input = ({ value, onChange, placeholder, mono }) => (
   <input value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder}
-         className={`w-full min-w-0 px-2.5 py-1.5 rounded-lg border text-[12.5px] outline-none ${mono ? 'font-mono' : ''}`}
+         className={`w-full min-w-0 px-2.5 py-1.5 rounded-lg border text-[length:calc(12.5px*var(--fz))] outline-none ${mono ? 'font-mono' : ''}`}
          style={{ background: 'var(--bg2)', borderColor: 'var(--border)', color: 'var(--text)' }} />
 )
 
 const Ghost = ({ onClick, icon: Icon, children }) => (
   <button onClick={onClick}
-          className="px-2.5 py-1.5 rounded-lg text-[12.5px] inline-flex items-center gap-1.5"
+          className="px-2.5 py-1.5 rounded-lg text-[length:calc(12.5px*var(--fz))] inline-flex items-center gap-1.5"
           style={{ color: 'var(--text2)' }}>
     <Icon className="w-3.5 h-3.5" />{children}
   </button>
@@ -564,6 +564,6 @@ const Warn = ({ children }) => (
   <div className="rounded-lg border px-3 py-2 flex items-start gap-2"
        style={{ background: 'var(--warning-light)', borderColor: 'var(--warning)' }}>
     <AlertTriangle className="w-3.5 h-3.5 mt-px shrink-0" style={{ color: 'var(--warning)' }} />
-    <p className="text-[12.5px]" style={{ color: 'var(--text2)' }}>{children}</p>
+    <p className="text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--text2)' }}>{children}</p>
   </div>
 )

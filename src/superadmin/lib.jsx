@@ -1,19 +1,21 @@
 import { useCallback, useEffect, useState } from 'react'
+import { markFetched, onRefresh } from './fresh'
 
-/** One hook per panel, so each gets its own loading, error and retry. */
+/** One hook per panel, so each gets its own loading, error and retry. Re-reads silently: old data stays on screen. */
 export function usePanel(fn, deps = []) {
   const [state, setState] = useState({ loading: true, error: null, data: null })
 
-  const run = useCallback(() => {
+  const run = useCallback((silent = false) => {
     let alive = true
-    setState((s) => ({ ...s, loading: true, error: null }))
-    fn().then((data) => alive && setState({ loading: false, error: null, data }))
-        .catch((error) => alive && setState({ loading: false, error, data: null }))
+    if (!silent) setState((s) => ({ ...s, loading: s.data == null, error: null }))
+    fn().then((data) => { if (alive) { setState({ loading: false, error: null, data }); markFetched() } })
+        .catch((error) => alive && setState((s) => (silent && s.data != null ? s : { loading: false, error, data: null })))
     return () => { alive = false }
   }, deps) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => run(), [run])
-  return { ...state, retry: run }
+  useEffect(() => onRefresh(() => run(true)), [run])
+  return { ...state, retry: () => run() }
 }
 
 export const sar = (h) => {
@@ -56,13 +58,13 @@ export function Meter({ label, used, limit, percent, previous, format = num }) {
   return (
     <div>
       <div className="flex items-baseline gap-2">
-        <span className="text-[12.5px] shrink-0" style={{ color: 'var(--text2)' }}>{label}</span>
+        <span className="text-[length:calc(12.5px*var(--fz))] shrink-0" style={{ color: 'var(--text2)' }}>{label}</span>
         <span className="flex-1 border-b border-dotted" style={{ borderColor: 'var(--border)' }} />
-        <span className="font-mono text-[12.5px] shrink-0" style={{ color: 'var(--text)' }}>
+        <span className="font-mono text-[length:calc(12.5px*var(--fz))] shrink-0" style={{ color: 'var(--text)' }}>
           {format(used)}{unlimited ? '' : ` / ${format(limit)}`}
         </span>
         {!unlimited && (
-          <span className="font-mono text-[12.5px] shrink-0 w-10 text-right"
+          <span className="font-mono text-[length:calc(12.5px*var(--fz))] shrink-0 w-10 text-right"
                 style={{ color: percent >= 90 ? 'var(--danger)' : percent >= 75 ? 'var(--warning)' : 'var(--text3)' }}>
             {percent}%
           </span>
@@ -70,7 +72,7 @@ export function Meter({ label, used, limit, percent, previous, format = num }) {
       </div>
 
       {unlimited ? (
-        <p className="text-[12.5px] mt-1" style={{ color: 'var(--text3)' }}>No limit on this plan</p>
+        <p className="text-[length:calc(12.5px*var(--fz))] mt-1" style={{ color: 'var(--text3)' }}>No limit on this plan</p>
       ) : (
         <>
           <div className="h-1.5 rounded-full mt-1.5 overflow-hidden" style={{ background: 'var(--bg3)' }}>
@@ -80,7 +82,7 @@ export function Meter({ label, used, limit, percent, previous, format = num }) {
                                     : percent >= 75 ? 'var(--warning)' : 'var(--primary)' }} />
           </div>
           {previous != null && (
-            <p className="text-[12.5px] mt-1" style={{ color: 'var(--text3)' }}>
+            <p className="text-[length:calc(12.5px*var(--fz))] mt-1" style={{ color: 'var(--text3)' }}>
               {format(previous)} last month
             </p>
           )}
@@ -116,17 +118,17 @@ export function ConfirmDialog({
       <div className="rounded-2xl border w-full max-w-md" onClick={(e) => e.stopPropagation()}
            style={{ background: 'var(--card)', borderColor: 'var(--border)', boxShadow: 'var(--shadow-md)' }}>
         <div className="px-4 py-3" style={{ borderBottom: '1px solid var(--border)' }}>
-          <h3 className="text-[12.5px] font-bold uppercase tracking-widest"
+          <h3 className="text-[length:calc(12.5px*var(--fz))] font-bold uppercase tracking-widest"
               style={{ color: danger ? 'var(--danger)' : 'var(--text)' }}>{title}</h3>
         </div>
 
         <div className="px-4 py-3.5 space-y-3">
-          <p className="text-[12.5px]" style={{ color: 'var(--text2)' }}>{body}</p>
+          <p className="text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--text2)' }}>{body}</p>
 
           {consequences.length > 0 && (
             <ul className="space-y-0.5">
               {consequences.map((c) => (
-                <li key={c} className="text-[12.5px] flex items-start gap-2" style={{ color: 'var(--text2)' }}>
+                <li key={c} className="text-[length:calc(12.5px*var(--fz))] flex items-start gap-2" style={{ color: 'var(--text2)' }}>
                   <span className="mt-1.5 w-1 h-1 rounded-full shrink-0" style={{ background: 'var(--text3)' }} />
                   {c}
                 </li>
@@ -136,28 +138,28 @@ export function ConfirmDialog({
 
           {requireReason && (
             <label className="block">
-              <span className="text-[12.5px] font-bold uppercase tracking-widest"
+              <span className="text-[length:calc(12.5px*var(--fz))] font-bold uppercase tracking-widest"
                     style={{ color: 'var(--text3)' }}>Reason <span style={{ color: 'var(--danger)' }}>*</span></span>
               <textarea value={reason} onChange={(e) => setReason(e.target.value)} rows={2}
-                        className="w-full mt-1 px-3 py-2 rounded-lg border text-[12.5px] outline-none"
+                        className="w-full mt-1 px-3 py-2 rounded-lg border text-[length:calc(12.5px*var(--fz))] outline-none"
                         style={{ background: 'var(--bg2)', borderColor: 'var(--border)', color: 'var(--text)' }} />
-              <span className="text-[12.5px]" style={{ color: 'var(--text3)' }}>
+              <span className="text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--text3)' }}>
                 Recorded in the audit log against your account.
               </span>
             </label>
           )}
 
-          {error && <p className="text-[12.5px]" style={{ color: 'var(--danger)' }}>{error}</p>}
+          {error && <p className="text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--danger)' }}>{error}</p>}
         </div>
 
         <div className="px-4 py-3 flex justify-end gap-2" style={{ borderTop: '1px solid var(--border)' }}>
           <button onClick={onCancel} disabled={busy}
-                  className="px-3.5 py-2 rounded-lg border text-[12.5px]"
+                  className="px-3.5 py-2 rounded-lg border text-[length:calc(12.5px*var(--fz))]"
                   style={{ background: 'var(--card2)', borderColor: 'var(--border)', color: 'var(--text)' }}>
             Cancel
           </button>
           <button onClick={go} disabled={busy || (requireReason && !reason.trim())}
-                  className="px-3.5 py-2 rounded-lg border text-[12.5px] font-medium disabled:opacity-50"
+                  className="px-3.5 py-2 rounded-lg border text-[length:calc(12.5px*var(--fz))] font-medium disabled:opacity-50"
                   style={danger
                     ? { background: 'var(--danger)', borderColor: 'var(--danger)', color: '#fff' }
                     : { background: 'var(--primary)', borderColor: 'var(--primary)', color: 'var(--primary-fg)' }}>

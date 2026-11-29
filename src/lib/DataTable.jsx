@@ -11,7 +11,7 @@ import SearchSelect from '../superadmin/components/SearchSelect'
  * drifting apart — and the page-size dropdown would work differently on each.
  */
 export default function DataTable({
-  columns, rows, searchKeys, filters = [], initialSort, pageSize: initial = 10, empty = 'Nothing to show.',
+  columns, rows, searchKeys, filters = [], initialSort, pageSize: initial = 25, empty = 'Nothing to show.',
   onRowClick, toolbar,
 }) {
   const [q, setQ] = useState('')
@@ -71,7 +71,7 @@ export default function DataTable({
           <Search className="w-4 h-4 shrink-0" style={{ color: 'var(--text3)' }} />
           <input value={q} onChange={(e) => { setQ(e.target.value); setPage(1) }}
                  placeholder="Search"
-                 className="w-full py-1 bg-transparent outline-none text-[12.5px]"
+                 className="w-full py-1 bg-transparent outline-none text-[length:calc(12.5px*var(--fz))]"
                  style={{ color: 'var(--text)' }} />
         </div>
 
@@ -116,7 +116,7 @@ export default function DataTable({
               {columns.map((c) => (
                 <th key={c.key}
                     onClick={() => c.sortable !== false && toggleSort(c.key)}
-                    className={`px-4 py-3 text-[12.5px] font-bold uppercase tracking-widest whitespace-nowrap select-none ${c.align === 'right' ? 'text-right' : 'text-left'} ${c.sortable !== false ? 'cursor-pointer' : ''}`}
+                    className={`px-4 py-3 text-[length:calc(12.5px*var(--fz))] font-bold uppercase tracking-widest whitespace-nowrap select-none ${c.align === 'right' ? 'text-right' : 'text-left'} ${c.sortable !== false ? 'cursor-pointer' : ''}`}
                     style={{ color: 'var(--text3)', background: 'var(--bg2)',
                              boxShadow: 'inset 0 -1px 0 var(--border)' }}>
                   <span className="inline-flex items-center gap-1">
@@ -137,7 +137,7 @@ export default function DataTable({
                   style={{ borderTop: '1px solid var(--border)' }}>
                 {columns.map((c) => (
                   <td key={c.key}
-                      className={`px-4 py-3 text-[12.5px] ${c.align === 'right' ? 'text-right font-mono' : ''}`}
+                      className={`px-4 py-3 text-[length:calc(12.5px*var(--fz))] ${c.align === 'right' ? 'text-right font-mono' : ''}`}
                       style={{ color: c.dim ? 'var(--text2)' : 'var(--text)' }}>
                     {c.render ? c.render(r) : String(r[c.key] ?? '—')}
                   </td>
@@ -150,18 +150,18 @@ export default function DataTable({
                     filter can be cleared, an empty dataset cannot. */}
                 {rows.length > 0 ? (
                   <span className="flex flex-col items-center gap-2">
-                    <span className="text-[12.5px]" style={{ color: 'var(--text2)' }}>
+                    <span className="text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--text2)' }}>
                       Nothing matches those filters
                     </span>
                     <button onClick={() => { setQ(''); setAdv({}); setPage(1) }}
-                            className="px-3 py-1.5 rounded-lg border text-[12.5px]"
+                            className="px-3 py-1.5 rounded-lg border text-[length:calc(12.5px*var(--fz))]"
                             style={{ background: 'var(--card2)', borderColor: 'var(--border)',
                                      color: 'var(--text)' }}>
                       Clear filters
                     </button>
                   </span>
                 ) : (
-                  <span className="text-[12.5px]" style={{ color: 'var(--text3)' }}>{empty}</span>
+                  <span className="text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--text3)' }}>{empty}</span>
                 )}
               </td></tr>
             )}
@@ -171,7 +171,7 @@ export default function DataTable({
 
       <div className="px-4 py-3 flex items-center justify-between gap-3"
            style={{ borderTop: '1px solid var(--border)' }}>
-        <p className="text-[12.5px]" style={{ color: 'var(--text3)' }}>
+        <p className="text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--text3)' }}>
           {sorted.length === 0 ? 'No rows' :
             `${(safePage - 1) * size + 1}–${Math.min(safePage * size, sorted.length)} of ${sorted.length}`}
           {filtered.length !== rows.length && ` (filtered from ${rows.length})`}
@@ -181,7 +181,7 @@ export default function DataTable({
           <Button onClick={() => setPage(safePage - 1)} disabled={safePage <= 1}>
             <ChevronLeft className="w-4 h-4" />
           </Button>
-          <span className="font-mono text-[12.5px] px-2" style={{ color: 'var(--text2)' }}>
+          <span className="font-mono text-[length:calc(12.5px*var(--fz))] px-2" style={{ color: 'var(--text2)' }}>
             {safePage} / {pages}
           </span>
           <Button onClick={() => setPage(safePage + 1)} disabled={safePage >= pages}>

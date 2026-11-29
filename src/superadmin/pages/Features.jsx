@@ -72,11 +72,11 @@ export function TypeFeatures() {
         <div className="flex items-center gap-2 px-3 rounded-xl border flex-1" style={{ ...CARD, maxWidth: 280 }}>
           <Search className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--text3)' }} />
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Find a feature"
-                 className="w-full py-2 bg-transparent outline-none text-[12.5px]"
+                 className="w-full py-2 bg-transparent outline-none text-[length:calc(12.5px*var(--fz))]"
                  style={{ color: 'var(--text)' }} />
         </div>
 
-        <span className="text-[12.5px] ms-auto" style={{ color: 'var(--text3)' }}>
+        <span className="text-[length:calc(12.5px*var(--fz))] ms-auto" style={{ color: 'var(--text3)' }}>
           {selected.size} of {catalogue.data?.length ?? 0} enabled for {type}
         </span>
       </div>
@@ -105,14 +105,14 @@ export function TypeFeatures() {
 
                   <span className="min-w-0 flex-1">
                     <span className="flex items-center gap-1.5">
-                      <span className="text-[12.5px] font-medium"
+                      <span className="text-[length:calc(12.5px*var(--fz))] font-medium"
                             style={{ color: on ? 'var(--primary)' : 'var(--text)' }}>{f.label}</span>
                       {f.core && (
-                        <span className="text-[12.5px] px-1.5 rounded-md"
+                        <span className="text-[length:calc(12.5px*var(--fz))] px-1.5 rounded-md"
                               style={{ background: 'var(--bg3)', color: 'var(--text3)' }}>always</span>
                       )}
                     </span>
-                    <span className="block text-[12.5px] mt-0.5" style={{ color: 'var(--text2)' }}>
+                    <span className="block text-[length:calc(12.5px*var(--fz))] mt-0.5" style={{ color: 'var(--text2)' }}>
                       {f.blurb}
                     </span>
                   </span>
@@ -181,7 +181,7 @@ export function PlanFeatures() {
                         onChange={(v) => setPlan(v ?? plan)}
                         options={plans.map((p) => ({ value: p, label: p }))} />
         </div>
-        <span className="text-[12.5px] ms-auto" style={{ color: 'var(--text3)' }}>
+        <span className="text-[length:calc(12.5px*var(--fz))] ms-auto" style={{ color: 'var(--text3)' }}>
           {included.size} of {applicable.length} applicable features included
         </span>
       </div>
@@ -190,7 +190,7 @@ export function PlanFeatures() {
         <div className="rounded-xl border px-3.5 py-2.5 flex items-start gap-2"
              style={{ background: 'var(--warning-light)', borderColor: 'var(--warning)' }}>
           <AlertTriangle className="w-4 h-4 mt-0.5 shrink-0" style={{ color: 'var(--warning)' }} />
-          <p className="text-[12.5px]" style={{ color: 'var(--warning)' }}>
+          <p className="text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--warning)' }}>
             This plan includes {orphans.length} feature{orphans.length === 1 ? '' : 's'} that
             {' '}{type} no longer allows: {orphans.map((o) => featureLabel(catalogue.data, o)).join(', ')}.
             Clients on it are paying for something they cannot see.
@@ -222,16 +222,16 @@ export function PlanFeatures() {
                   </span>
                   <Glyph name={f.icon} className="w-3.5 h-3.5 shrink-0"
                          style={{ color: on ? 'var(--primary)' : 'var(--text3)' }} />
-                  <span className="text-[12.5px] font-medium shrink-0" style={{ width: 130,
+                  <span className="text-[length:calc(12.5px*var(--fz))] font-medium shrink-0" style={{ width: 130,
                         color: on ? 'var(--primary)' : 'var(--text)' }}>{f.label}</span>
-                  <span className="text-[12.5px] truncate" style={{ color: 'var(--text2)' }}>{f.blurb}</span>
+                  <span className="text-[length:calc(12.5px*var(--fz))] truncate" style={{ color: 'var(--text2)' }}>{f.blurb}</span>
                 </button>
               )
             })}
           </div>
 
           <div className="rounded-xl border p-4 space-y-3 self-start" style={CARD}>
-            <p className="text-[12.5px] font-bold uppercase tracking-widest"
+            <p className="text-[length:calc(12.5px*var(--fz))] font-bold uppercase tracking-widest"
                style={{ color: 'var(--text3)' }}>Limits and billing</p>
 
             {cfg && (
@@ -248,7 +248,7 @@ export function PlanFeatures() {
                     <Num label="Duration" value={cfg.duration} onChange={(v) => set({ duration: v })} />
                   </div>
                   <div style={{ width: 110 }}>
-                    <span className="text-[12.5px]" style={{ color: 'var(--text3)' }}>Unit</span>
+                    <span className="text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--text3)' }}>Unit</span>
                     <div className="mt-1">
                       <SearchSelect value={cfg.durationUnit} clearable={false}
                                     onChange={(v) => set({ durationUnit: v })}
@@ -264,7 +264,7 @@ export function PlanFeatures() {
                          hint={cfg.amountH == null ? 'Priced per agreement' : sar(cfg.amountH)} />
                   </div>
                   <div style={{ width: 90 }}>
-                    <span className="text-[12.5px]" style={{ color: 'var(--text3)' }}>Currency</span>
+                    <span className="text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--text3)' }}>Currency</span>
                     <div className="mt-1">
                       <SearchSelect value={cfg.currency} clearable={false}
                                     onChange={(v) => set({ currency: v })}
@@ -287,7 +287,7 @@ export function PlanFeatures() {
 
                 <button onClick={() => toast.success(`${plan} for ${type} saved`,
                                         'Held for this session until the endpoints are behind this screen.')}
-                        className="w-full py-2 rounded-xl border text-[12.5px] font-medium"
+                        className="w-full py-2 rounded-xl border text-[length:calc(12.5px*var(--fz))] font-medium"
                         style={{ background: 'var(--primary)', borderColor: 'var(--primary)', color: 'var(--primary-fg)' }}>
                   Save this combination
                 </button>
@@ -357,8 +357,8 @@ export function FeatureLookup() {
       {f && (
         <div className="rounded-xl border px-3.5 py-2.5 flex items-center gap-2.5" style={CARD}>
           <Glyph name={f.icon} className="w-4 h-4 shrink-0" style={{ color: 'var(--primary)' }} />
-          <span className="text-[12.5px] font-medium" style={{ color: 'var(--text)' }}>{f.label}</span>
-          <span className="text-[12.5px]" style={{ color: 'var(--text2)' }}>{f.blurb}</span>
+          <span className="text-[length:calc(12.5px*var(--fz))] font-medium" style={{ color: 'var(--text)' }}>{f.label}</span>
+          <span className="text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--text2)' }}>{f.blurb}</span>
         </div>
       )}
 
@@ -373,7 +373,7 @@ export function FeatureLookup() {
                 {['Business type', 'Plan', 'Allowed', 'Included', 'Users', 'Devices',
                   'Duration', 'Price', 'Status'].map((h, i) => (
                   <th key={h}
-                      className={`px-3 py-2 text-[12.5px] font-bold uppercase tracking-widest ${i >= 4 ? 'text-end' : 'text-start'}`}
+                      className={`px-3 py-2 text-[length:calc(12.5px*var(--fz))] font-bold uppercase tracking-widest ${i >= 4 ? 'text-end' : 'text-start'}`}
                       style={{ color: 'var(--text3)' }}>{h}</th>
                 ))}
               </tr>
@@ -381,8 +381,8 @@ export function FeatureLookup() {
             <tbody>
               {rows.map((r) => (
                 <tr key={`${r.type}-${r.plan}`} style={{ borderTop: '1px solid var(--border)' }}>
-                  <td className="px-3 py-2 text-[12.5px]" style={{ color: 'var(--text)' }}>{r.type}</td>
-                  <td className="px-3 py-2 text-[12.5px]" style={{ color: 'var(--text2)' }}>{r.plan}</td>
+                  <td className="px-3 py-2 text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--text)' }}>{r.type}</td>
+                  <td className="px-3 py-2 text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--text2)' }}>{r.plan}</td>
                   <td className="px-3 py-2">
                     <StatusBadge status={r.applicable ? 'healthy' : 'inactive'}
                                  label={r.applicable ? 'yes' : 'no'} />
@@ -395,16 +395,16 @@ export function FeatureLookup() {
                             : r.included ? 'critical' : 'inactive'}
                       label={r.included && !r.applicable ? 'orphaned' : r.included ? 'yes' : 'no'} />
                   </td>
-                  <td className="px-3 py-2 text-end font-mono text-[12.5px]" style={{ color: 'var(--text2)' }}>
+                  <td className="px-3 py-2 text-end font-mono text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--text2)' }}>
                     {r.users == null ? '∞' : num(r.users)}
                   </td>
-                  <td className="px-3 py-2 text-end font-mono text-[12.5px]" style={{ color: 'var(--text2)' }}>
+                  <td className="px-3 py-2 text-end font-mono text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--text2)' }}>
                     {r.devices == null ? '∞' : num(r.devices)}
                   </td>
-                  <td className="px-3 py-2 text-end text-[12.5px]" style={{ color: 'var(--text2)' }}>
+                  <td className="px-3 py-2 text-end text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--text2)' }}>
                     {r.duration} {r.durationUnit}
                   </td>
-                  <td className="px-3 py-2 text-end font-mono text-[12.5px]" style={{ color: 'var(--text)' }}>
+                  <td className="px-3 py-2 text-end font-mono text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--text)' }}>
                     {r.amountH == null ? 'agreement' : sar(r.amountH)}
                   </td>
                   <td className="px-3 py-2 text-end">
@@ -430,7 +430,7 @@ function Frame({ title, description, children }) {
     <div className="space-y-3">
       <PageHeader icon={Layers} title="Maintenance" description={description} />
       <div className="rounded-xl border" style={CARD}><SubNav items={MAINT_NAV} /></div>
-      <h2 className="text-[12.5px] font-bold uppercase tracking-widest"
+      <h2 className="text-[length:calc(12.5px*var(--fz))] font-bold uppercase tracking-widest"
           style={{ color: 'var(--text)' }}>{title}</h2>
       {children}
     </div>
@@ -440,12 +440,12 @@ function Frame({ title, description, children }) {
 function Num({ label, value, onChange, hint }) {
   return (
     <label className="block">
-      <span className="text-[12.5px]" style={{ color: 'var(--text3)' }}>{label}</span>
+      <span className="text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--text3)' }}>{label}</span>
       <input type="number" value={value ?? ''} placeholder="unlimited"
              onChange={(e) => onChange(e.target.value === '' ? null : Number(e.target.value))}
-             className="w-full mt-1 px-3 py-1.5 rounded-lg border text-[12.5px] outline-none font-mono"
+             className="w-full mt-1 px-3 py-1.5 rounded-lg border text-[length:calc(12.5px*var(--fz))] outline-none font-mono"
              style={{ background: 'var(--bg2)', borderColor: 'var(--border)', color: 'var(--text)' }} />
-      {hint && <span className="text-[12.5px]" style={{ color: 'var(--text3)' }}>{hint}</span>}
+      {hint && <span className="text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--text3)' }}>{hint}</span>}
     </label>
   )
 }
@@ -454,8 +454,8 @@ function Toggle({ label, on, onChange, hint }) {
   return (
     <div className="flex items-center gap-3">
       <div className="flex-1 min-w-0">
-        <p className="text-[12.5px]" style={{ color: 'var(--text)' }}>{label}</p>
-        {hint && <p className="text-[12.5px]" style={{ color: 'var(--text3)' }}>{hint}</p>}
+        <p className="text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--text)' }}>{label}</p>
+        {hint && <p className="text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--text3)' }}>{hint}</p>}
       </div>
       <button onClick={() => onChange(!on)} aria-pressed={on} title={label}
               className="w-10 h-5.5 rounded-full shrink-0 relative transition-colors"
@@ -468,7 +468,7 @@ function Toggle({ label, on, onChange, hint }) {
 }
 
 const Note = () => (
-  <p className="text-[12.5px] flex items-center gap-1.5" style={{ color: 'var(--text3)' }}>
+  <p className="text-[length:calc(12.5px*var(--fz))] flex items-center gap-1.5" style={{ color: 'var(--text3)' }}>
     <Info className="w-3.5 h-3.5" />
     Changes are held for this session until the configuration endpoints are behind these screens.
   </p>

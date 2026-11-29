@@ -53,11 +53,11 @@ export function Plans() {
            style={{ ...CARD, borderInlineStart: '2px solid var(--cyan)' }}>
         <span className="flex items-center gap-2">
           <Sparkles className="w-4 h-4" style={{ color: 'var(--cyan)' }} />
-          <span className="text-[12.5px] font-bold uppercase tracking-widest"
+          <span className="text-[length:calc(12.5px*var(--fz))] font-bold uppercase tracking-widest"
                 style={{ color: 'var(--text)' }}>Free plan</span>
         </span>
 
-        <span className="text-[12.5px]" style={{ color: 'var(--text2)' }}>
+        <span className="text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--text2)' }}>
           Full functionality, then it stops. No card is taken.
         </span>
 
@@ -65,28 +65,28 @@ export function Plans() {
           <span className="flex items-center gap-2 ms-auto">
             <input type="number" min={1} max={90} value={trialDays}
                    onChange={(e) => setTrialDays(Number(e.target.value))}
-                   className="w-20 px-2 py-1.5 rounded-lg border text-[12.5px] outline-none font-mono"
+                   className="w-20 px-2 py-1.5 rounded-lg border text-[length:calc(12.5px*var(--fz))] outline-none font-mono"
                    style={{ background: 'var(--bg2)', borderColor: 'var(--border)', color: 'var(--text)' }} />
-            <span className="text-[12.5px]" style={{ color: 'var(--text3)' }}>days</span>
+            <span className="text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--text3)' }}>days</span>
             <button onClick={() => {
                       setEditing(false)
                       toast.success(`Trial set to ${trialDays} days`,
                                     'Applies to clients created from now on, not to trials already running.')
                     }}
-                    className="px-3 py-1.5 rounded-lg border text-[12.5px] font-medium"
+                    className="px-3 py-1.5 rounded-lg border text-[length:calc(12.5px*var(--fz))] font-medium"
                     style={{ background: 'var(--primary)', borderColor: 'var(--primary)', color: 'var(--primary-fg)' }}>
               Save
             </button>
-            <button onClick={() => setEditing(false)} className="text-[12.5px]"
+            <button onClick={() => setEditing(false)} className="text-[length:calc(12.5px*var(--fz))]"
                     style={{ color: 'var(--text3)' }}>Cancel</button>
           </span>
         ) : (
           <span className="flex items-center gap-3 ms-auto">
-            <span className="font-mono font-bold text-[15px]" style={{ color: 'var(--cyan)' }}>
+            <span className="font-mono font-bold text-[length:calc(15px*var(--fz))]" style={{ color: 'var(--cyan)' }}>
               {trialDays} days
             </span>
             <button onClick={() => setEditing(true)} title="Change the trial length"
-                    className="px-3 py-1.5 rounded-lg border text-[12.5px] inline-flex items-center gap-1.5"
+                    className="px-3 py-1.5 rounded-lg border text-[length:calc(12.5px*var(--fz))] inline-flex items-center gap-1.5"
                     style={{ background: 'var(--card2)', borderColor: 'var(--border)', color: 'var(--text2)' }}>
               <Pencil className="w-3.5 h-3.5" /> Change
             </button>
@@ -107,11 +107,11 @@ export function Plans() {
                    style={{ ...CARD,
                             borderColor: trial ? 'var(--cyan)' : 'var(--border)' }}>
                 <div className="flex items-baseline justify-between gap-2">
-                  <p className="text-[12.5px] font-bold uppercase tracking-widest inline-flex items-center gap-1.5"
+                  <p className="text-[length:calc(12.5px*var(--fz))] font-bold uppercase tracking-widest inline-flex items-center gap-1.5"
                      style={{ color: trial ? 'var(--cyan)' : 'var(--text)' }}>
                     {trial && <Sparkles className="w-3.5 h-3.5" />}{p2.label ?? p2.key}
                   </p>
-                  <p className="font-mono text-[12.5px]"
+                  <p className="font-mono text-[length:calc(12.5px*var(--fz))]"
                      style={{ color: trial ? 'var(--cyan)' : 'var(--primary)' }}>
                     {trial ? `${trialDays} days free`
                       : p2.monthlyH == null ? 'On agreement' : `${sar(p2.monthlyH)}/mo`}
@@ -119,7 +119,7 @@ export function Plans() {
                 </div>
 
                 {p2.annualH != null && !trial && (
-                  <p className="text-[12.5px] mt-1" style={{ color: 'var(--text3)' }}>
+                  <p className="text-[length:calc(12.5px*var(--fz))] mt-1" style={{ color: 'var(--text3)' }}>
                     {sar(p2.annualH)}/yr — two months free
                   </p>
                 )}
@@ -128,9 +128,9 @@ export function Plans() {
                   {[['Branches', p2.branches], ['POS devices', p2.devices], ['Users', p2.users],
                     ['Transactions/mo', p2.transactions], ['Storage', p2.storageGb]].map(([k, v]) => (
                     <div key={k} className="flex items-baseline gap-2">
-                      <dt className="text-[12.5px] shrink-0" style={{ color: 'var(--text3)' }}>{k}</dt>
+                      <dt className="text-[length:calc(12.5px*var(--fz))] shrink-0" style={{ color: 'var(--text3)' }}>{k}</dt>
                       <span className="flex-1 border-b border-dotted" style={{ borderColor: 'var(--border)' }} />
-                      <dd className="font-mono text-[12.5px] shrink-0" style={{ color: 'var(--text2)' }}>
+                      <dd className="font-mono text-[length:calc(12.5px*var(--fz))] shrink-0" style={{ color: 'var(--text2)' }}>
                         {v == null ? 'Unlimited' : k === 'Storage' ? `${v} GB` : num(v)}
                       </dd>
                     </div>
@@ -139,15 +139,15 @@ export function Plans() {
 
                 <ul className="mt-3 space-y-0.5">
                   {p2.features.map((fe) => (
-                    <li key={fe} className="text-[12.5px]" style={{ color: 'var(--text2)' }}>— {fe}</li>
+                    <li key={fe} className="text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--text2)' }}>— {fe}</li>
                   ))}
                 </ul>
 
                 <div className="mt-3 pt-3 flex items-baseline gap-2"
                      style={{ borderTop: '1px solid var(--border)' }}>
-                  <span className="text-[12.5px]" style={{ color: 'var(--text3)' }}>On this plan</span>
+                  <span className="text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--text3)' }}>On this plan</span>
                   <span className="flex-1 border-b border-dotted" style={{ borderColor: 'var(--border)' }} />
-                  <span className="font-mono text-[12.5px]" style={{ color: 'var(--text)' }}>
+                  <span className="font-mono text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--text)' }}>
                     {num(on.length)}{!trial && ` · ${sar(mrrH)}`}
                   </span>
                 </div>
@@ -314,7 +314,7 @@ export function Revenue() {
 
             <div className="grid gap-4 mt-5" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))' }}>
               <div className="rounded-xl border p-4" style={CARD}>
-                <p className="text-[12.5px] font-bold uppercase tracking-widest mb-3"
+                <p className="text-[length:calc(12.5px*var(--fz))] font-bold uppercase tracking-widest mb-3"
                    style={{ color: 'var(--text)' }}>MRR by plan</p>
                 <ResponsiveContainer width="100%" height={180}>
                   <BarChart data={r.byPlan}>
@@ -330,16 +330,16 @@ export function Revenue() {
               </div>
 
               <div className="rounded-xl border p-4" style={CARD}>
-                <p className="text-[12.5px] font-bold uppercase tracking-widest mb-3"
+                <p className="text-[length:calc(12.5px*var(--fz))] font-bold uppercase tracking-widest mb-3"
                    style={{ color: 'var(--text)' }}>Largest clients by MRR</p>
                 <dl className="space-y-1.5">
                   {r.byClient.slice(0, 8).map((s) => (
                     <div key={s.id} className="flex items-baseline gap-2">
-                      <dt className="text-[12.5px] shrink-0 truncate" style={{ color: 'var(--text2)', maxWidth: 180 }}>
+                      <dt className="text-[length:calc(12.5px*var(--fz))] shrink-0 truncate" style={{ color: 'var(--text2)', maxWidth: 180 }}>
                         {s.clientName}
                       </dt>
                       <span className="flex-1 border-b border-dotted" style={{ borderColor: 'var(--border)' }} />
-                      <dd className="font-mono text-[12.5px] shrink-0" style={{ color: 'var(--text)' }}>
+                      <dd className="font-mono text-[length:calc(12.5px*var(--fz))] shrink-0" style={{ color: 'var(--text)' }}>
                         {sar(s.mrrH)}
                       </dd>
                     </div>
@@ -472,17 +472,17 @@ export function Audit() {
             </div>
             <input type="date" value={from} onChange={(e) => setFrom(e.target.value)}
                    title="From this date"
-                   className="px-3 py-2 rounded-xl border text-[12.5px] outline-none"
+                   className="px-3 py-2 rounded-xl border text-[length:calc(12.5px*var(--fz))] outline-none"
                    style={{ background: 'var(--bg2)', borderColor: 'var(--border)', color: 'var(--text)' }} />
             <input type="date" value={to} onChange={(e) => setTo(e.target.value)}
                    title="Up to this date"
-                   className="px-3 py-2 rounded-xl border text-[12.5px] outline-none"
+                   className="px-3 py-2 rounded-xl border text-[length:calc(12.5px*var(--fz))] outline-none"
                    style={{ background: 'var(--bg2)', borderColor: 'var(--border)', color: 'var(--text)' }} />
 
             {/* Slow calls are the reason anyone opens this page twice. */}
             <button onClick={() => setSlowOnly(!slowOnly)}
                     title="Show only calls over 200 ms"
-                    className="px-3 py-2 rounded-xl border text-[12.5px] inline-flex items-center gap-1.5"
+                    className="px-3 py-2 rounded-xl border text-[length:calc(12.5px*var(--fz))] inline-flex items-center gap-1.5"
                     style={slowOnly
                       ? { background: 'var(--warning-light)', borderColor: 'var(--warning)',
                           color: 'var(--warning)' }
@@ -504,7 +504,7 @@ export function Audit() {
                 {['', 'When', 'Operation', 'Action', 'Client', 'User', 'Table', 'Time', 'Result']
                   .map((h, i) => (
                   <th key={h || i}
-                      className={`px-3 py-2.5 text-[12.5px] font-bold uppercase tracking-widest ${i >= 7 ? 'text-right' : 'text-left'}`}
+                      className={`px-3 py-2.5 text-[length:calc(12.5px*var(--fz))] font-bold uppercase tracking-widest ${i >= 7 ? 'text-right' : 'text-left'}`}
                       style={{ color: 'var(--text3)' }}>{h}</th>
                 ))}
               </tr>
@@ -522,14 +522,14 @@ export function Audit() {
                         {expanded ? <ChevronDown className="w-3.5 h-3.5" style={{ color: 'var(--text3)' }} />
                                   : <ChevronRight className="w-3.5 h-3.5" style={{ color: 'var(--text3)' }} />}
                       </td>
-                      <td className="px-3 py-2.5 text-[12.5px]" style={{ color: 'var(--text2)' }}>{when(a.at)}</td>
-                      <td className="px-3 py-2.5 text-[12.5px] font-bold"
+                      <td className="px-3 py-2.5 text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--text2)' }}>{when(a.at)}</td>
+                      <td className="px-3 py-2.5 text-[length:calc(12.5px*var(--fz))] font-bold"
                           style={{ color: OP_TONE[a.operation] }}>{a.operation}</td>
-                      <td className="px-3 py-2.5 text-[12.5px]" style={{ color: 'var(--text)' }}>{a.label}</td>
-                      <td className="px-3 py-2.5 text-[12.5px]" style={{ color: 'var(--text2)' }}>{a.clientName}</td>
-                      <td className="px-3 py-2.5 text-[12.5px]" style={{ color: 'var(--text2)' }}>{a.admin}</td>
-                      <td className="px-3 py-2.5 font-mono text-[12.5px]" style={{ color: 'var(--text2)' }}>{a.table}</td>
-                      <td className="px-3 py-2.5 text-right font-mono text-[12.5px]"
+                      <td className="px-3 py-2.5 text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--text)' }}>{a.label}</td>
+                      <td className="px-3 py-2.5 text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--text2)' }}>{a.clientName}</td>
+                      <td className="px-3 py-2.5 text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--text2)' }}>{a.admin}</td>
+                      <td className="px-3 py-2.5 font-mono text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--text2)' }}>{a.table}</td>
+                      <td className="px-3 py-2.5 text-right font-mono text-[length:calc(12.5px*var(--fz))]"
                           style={{ color: a.durationMs > 200 ? 'var(--warning)' : 'var(--text3)' }}>
                         {a.durationMs} ms
                       </td>
@@ -550,24 +550,24 @@ export function Audit() {
                               ['User', a.admin], ['Client', a.clientName],
                               ['From', a.ip], ['When', when(a.at)], ['Reference', a.id]]} />
                             <div>
-                              <p className="text-[12.5px] font-bold uppercase tracking-widest mb-2"
+                              <p className="text-[length:calc(12.5px*var(--fz))] font-bold uppercase tracking-widest mb-2"
                                  style={{ color: 'var(--text3)' }}>What changed</p>
                               {a.before == null && a.after == null ? (
-                                <p className="text-[12.5px]" style={{ color: 'var(--text3)' }}>
+                                <p className="text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--text3)' }}>
                                   Nothing — this was a read.
                                 </p>
                               ) : (
                                 <div className="grid gap-2" style={{ gridTemplateColumns: '1fr 1fr' }}>
                                   <div className="rounded-lg border p-2.5"
                                        style={{ background: 'var(--danger-light)', borderColor: 'var(--danger)' }}>
-                                    <p className="text-[12.5px]" style={{ color: 'var(--danger)' }}>Before</p>
-                                    <p className="font-mono text-[12.5px] mt-1"
+                                    <p className="text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--danger)' }}>Before</p>
+                                    <p className="font-mono text-[length:calc(12.5px*var(--fz))] mt-1"
                                        style={{ color: 'var(--text)' }}>{a.before ?? '—'}</p>
                                   </div>
                                   <div className="rounded-lg border p-2.5"
                                        style={{ background: 'var(--success-light)', borderColor: 'var(--success)' }}>
-                                    <p className="text-[12.5px]" style={{ color: 'var(--success)' }}>After</p>
-                                    <p className="font-mono text-[12.5px] mt-1"
+                                    <p className="text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--success)' }}>After</p>
+                                    <p className="font-mono text-[length:calc(12.5px*var(--fz))] mt-1"
                                        style={{ color: 'var(--text)' }}>{a.after ?? '—'}</p>
                                   </div>
                                 </div>
@@ -583,7 +583,7 @@ export function Audit() {
             </tbody>
           </table>
 
-          <p className="px-4 py-2.5 text-[12.5px]"
+          <p className="px-4 py-2.5 text-[length:calc(12.5px*var(--fz))]"
              style={{ borderTop: '1px solid var(--border)', color: 'var(--text3)' }}>
             Showing {Math.min(60, rows.length)} of {num(rows.length)}
             {rows.length !== (audit.data ?? []).length && ` (filtered from ${num((audit.data ?? []).length)})`}
@@ -602,14 +602,14 @@ const OP_TONE = {
 function AuditFacts({ title, rows, mono }) {
   return (
     <div>
-      <p className="text-[12.5px] font-bold uppercase tracking-widest mb-2"
+      <p className="text-[length:calc(12.5px*var(--fz))] font-bold uppercase tracking-widest mb-2"
          style={{ color: 'var(--text3)' }}>{title}</p>
       <dl className="space-y-1">
         {rows.map(([k, v]) => (
           <div key={k} className="flex items-baseline gap-2">
-            <dt className="text-[12.5px] shrink-0" style={{ color: 'var(--text3)' }}>{k}</dt>
+            <dt className="text-[length:calc(12.5px*var(--fz))] shrink-0" style={{ color: 'var(--text3)' }}>{k}</dt>
             <span className="flex-1 border-b border-dotted" style={{ borderColor: 'var(--border)' }} />
-            <dd className={`text-[12.5px] shrink-0 truncate ${mono ? 'font-mono' : ''}`}
+            <dd className={`text-[length:calc(12.5px*var(--fz))] shrink-0 truncate ${mono ? 'font-mono' : ''}`}
                 style={{ color: 'var(--text)', maxWidth: 200 }} title={String(v ?? '')}>{v ?? '—'}</dd>
           </div>
         ))}

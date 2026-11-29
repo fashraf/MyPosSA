@@ -21,7 +21,11 @@ const server = (path) => path.replace(/^\/api\/superadmin\//, '/api/sa/')
 const wait = (ms = 260) => new Promise((r) => setTimeout(r, ms))
 
 /* Sensitive actions go through here, so every one is recorded the same way. */
+/* Identical reads in flight at the same moment share one request (many panels ask for the same list on first load),
+   and a result is reused for 5 seconds so opening a page right after another does not ask again. */
+const inflight = new Map()
 async function write(path, body, mockFn) {
+  inflight.clear()
   if (USE_MOCKS) {
     await wait(320)
     /* Read-only personas (Support) may look but not change, except what their
@@ -59,8 +63,13 @@ function audited(action, clientId, label, before, after, reason) {
 
 async function call(path, mockFn) {
   if (USE_MOCKS) { await wait(); return mockFn() }
-
-  return request('GET', server(path))
+  const url = server(path)
+  const hit = inflight.get(url)
+  if (hit && Date.now() - hit.at < 5000) return hit.p
+  const p = request('GET', url)
+  inflight.set(url, { p, at: Date.now() })
+  p.catch(() => inflight.delete(url))
+  return p
 }
 
 /** Cities, services, payment methods, reasons and plans. */
@@ -440,3 +449,12 @@ Object.assign(observability, {
 Object.assign(observability, {
   pulse: (clientId) => call(`/api/superadmin/pulse${clientId ? `?clientId=${clientId}` : ''}`, () => ({ at: new Date().toISOString(), load: { cpuPct: 0, memoryPct: 0, diskUsedPct: 0 }, ordersToday: 0, salesTodayH: 0, usersSignedInToday: 0, failedSignInsToday: 0, openSessions: 0, critical: [], clients: [] })),
 })
+
+Object.assign(observability, {
+  setAdminExpiry: (id, expiresOn) => write(`/api/superadmin/admins/${id}/expiry`, { expiresOn }, () => ({ ok: true })),
+  emailInUse: (email) => call(`/api/superadmin/emails/check?email=${encodeURIComponent(email)}`, () => ({ inUse: false })),
+  checkup: () => call('/api/superadmin/checkup', () => ({ at: new Date().toISOString(), totals: { pass: 0, warn: 0, fail: 0 }, checks: [] })),
+  calendar: (month, clientId) => call(`/api/superadmin/calendar?${qs({ month, clientId })}`, () => ({ month, days: [] })),
+})
+/** The client's logo as an image address (served with the admin token by the API). */
+export const clientLogoUrl = (id) => `/api/sa/clients/${id}/logo`

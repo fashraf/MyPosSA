@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { markFetched, onRefresh } from '../fresh'
 import {
   Activity, AlertTriangle, Bug, CheckCircle2, Clock, Database, Eye, Globe, HardDrive, HeartPulse, KeyRound, LogIn, MonitorSmartphone,
   PencilLine, RefreshCw, Server, Timer, Users2, Wifi, Zap,
@@ -19,17 +20,18 @@ function useData(load, deps = [], every = 0) {
   const [busy, setBusy] = useState(false)
   const run = useCallback(() => {
     setBusy(true)
-    return load().then((d) => { setData(d); setError('') }).catch((e) => setError(e.message)).finally(() => setBusy(false))
+    return load().then((d) => { setData(d); setError(''); markFetched() }).catch((e) => setError(e.message)).finally(() => setBusy(false))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, deps)
   useEffect(() => { run() }, [run])
+  useEffect(() => onRefresh(run), [run])
   useEffect(() => { if (!every) return; const t = setInterval(run, every); return () => clearInterval(t) }, [run, every])
   return { data, error, busy, reload: run }
 }
 
 function Refresh({ busy, onClick, at }) {
   return (
-    <button onClick={onClick} className="h-8 px-2.5 rounded-lg border inline-flex items-center gap-1.5 text-[12px]"
+    <button onClick={onClick} className="h-8 px-2.5 rounded-lg border inline-flex items-center gap-1.5 text-[length:calc(12px*var(--fz))]"
             style={{ borderColor: 'var(--border)', background: 'var(--card)', color: 'var(--text2)' }} title="Read the figures again now">
       <RefreshCw className={`w-3.5 h-3.5 ${busy ? 'animate-spin' : ''}`} /> {at ? `Read ${ago(at)}` : 'Refresh'}
     </button>
@@ -99,7 +101,7 @@ export function SystemHealth() {
 
           <div className="grid gap-3 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
             <Panel title="Who signed in" subtitle="Latest sign-ins across every client" pad={false}
-                   right={<Link to="/superadmin/analytics/activity" className="text-[12px] hover:underline" style={{ color: 'var(--text2)' }}>All activity →</Link>}>
+                   right={<Link to="/superadmin/analytics/activity" className="text-[length:calc(12px*var(--fz))] hover:underline" style={{ color: 'var(--text2)' }}>All activity →</Link>}>
               <Table rows={d.logins.recent} empty="No sign-ins yet." columns={[
                 ['When', (r) => <span title={when(r.at)}>{ago(r.at)}</span>],
                 ['User', (r) => <span className="font-medium" style={{ color: 'var(--text)' }}>{r.user}</span>],
@@ -110,10 +112,10 @@ export function SystemHealth() {
             </Panel>
             <Panel title="Database size by client" subtitle={`Total ${bytes(d.database.totalBytes)}`}>
               <div className="space-y-2.5">
-                {d.database.clients.length === 0 && <p className="text-[12.5px]" style={{ color: 'var(--text3)' }}>No client databases yet.</p>}
+                {d.database.clients.length === 0 && <p className="text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--text3)' }}>No client databases yet.</p>}
                 {d.database.clients.slice(0, 8).map((c) => (
                   <div key={c.id} title={`${c.name}: ${bytes(c.bytes)}, answered in ${c.ms} ms`}>
-                    <div className="flex items-center justify-between text-[12px] mb-1">
+                    <div className="flex items-center justify-between text-[length:calc(12px*var(--fz))] mb-1">
                       <Link to={`/superadmin/clients/${c.id}`} className="truncate hover:underline" style={{ color: 'var(--text)' }}>{c.name}</Link>
                       <span className="tabular-nums shrink-0 ms-2" style={{ color: 'var(--text3)' }}>{bytes(c.bytes)} · {c.ms} ms</span>
                     </div>
@@ -136,7 +138,7 @@ function BigChart({ title, data, color, format = (v) => v, kind = 'line' }) {
   return (
     <Panel title={title} subtitle={`Last 24 hours · highest ${format(max)}`}>
       {kind === 'bars' ? <Bars data={data} color={color} height={80} label={(x) => `${x.hour}: ${format(x.value)}`} /> : <Spark data={data} color={color} height={80} />}
-      <div className="flex justify-between text-[11px] mt-1.5" style={{ color: 'var(--text3)' }}>
+      <div className="flex justify-between text-[length:calc(11px*var(--fz))] mt-1.5" style={{ color: 'var(--text3)' }}>
         <span>{data[0]?.hour}</span><span>{data[12]?.hour}</span><span>{data.at(-1)?.hour}</span>
       </div>
     </Panel>
@@ -149,7 +151,7 @@ function HealthDrawer({ open, onClose, d }) {
     <Drawer open={!!open} onClose={onClose} title={titles[open]} subtitle={`Read ${when(d.readAtUtc)}`}>
       {open === 'app' && (
         <Panel title="Application">
-          <dl className="grid grid-cols-2 gap-x-6 gap-y-2 text-[12.5px]">
+          <dl className="grid grid-cols-2 gap-x-6 gap-y-2 text-[length:calc(12.5px*var(--fz))]">
             {[['Status', statusWord(d.app.status)], ['Environment', d.app.environment], ['Version', d.app.version ?? '—'], ['Started', when(d.app.startedAtUtc)],
               ['Up for', `${Math.floor(d.app.uptimeMinutes / 60)} h ${d.app.uptimeMinutes % 60} min`], ['Memory', `${d.app.memoryMb} MB`], ['Threads', d.app.threads],
               ['Clients', `${d.app.clientsReachable} of ${d.app.clients} reachable`]].map(([k, v]) => (
@@ -169,7 +171,7 @@ function HealthDrawer({ open, onClose, d }) {
           <BigChart title="Requests per hour" data={d.api.requestsByHour} color="var(--cyan)" kind="bars" />
           <BigChart title="Average time per hour" data={d.api.latencyByHour} color="var(--purple)" format={ms} />
           <BigChart title="Server errors per hour" data={d.api.errorsByHour} color="var(--danger)" kind="bars" />
-          <Link to="/superadmin/audit/api" className="inline-block text-[12.5px] hover:underline" style={{ color: 'var(--text)' }}>Every endpoint and the slow requests →</Link>
+          <Link to="/superadmin/audit/api" className="inline-block text-[length:calc(12.5px*var(--fz))] hover:underline" style={{ color: 'var(--text)' }}>Every endpoint and the slow requests →</Link>
         </>
       )}
       {(open === 'db' || open === 'sql') && (
@@ -188,18 +190,18 @@ function HealthDrawer({ open, onClose, d }) {
               ['Answered in', (c) => `${c.ms} ms`, { align: 'right' }],
             ]} />
           </Panel>
-          <Link to="/superadmin/audit/sql" className="inline-block text-[12.5px] hover:underline" style={{ color: 'var(--text)' }}>Which queries are slow →</Link>
+          <Link to="/superadmin/audit/sql" className="inline-block text-[length:calc(12.5px*var(--fz))] hover:underline" style={{ color: 'var(--text)' }}>Which queries are slow →</Link>
         </>
       )}
       {open === 'rw' && (
         <>
           <Panel title="Last read">
-            {d.lastRead ? <p className="text-[12.5px]" style={{ color: 'var(--text2)' }}><b style={{ color: 'var(--text)' }}>{d.lastRead.user ?? 'Anonymous'}</b> at {d.lastRead.client} read <code className="font-mono">{d.lastRead.path}</code> {ago(d.lastRead.at)} ({when(d.lastRead.at)}).</p> : <p style={{ color: 'var(--text3)' }}>Nothing read yet.</p>}
+            {d.lastRead ? <p className="text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--text2)' }}><b style={{ color: 'var(--text)' }}>{d.lastRead.user ?? 'Anonymous'}</b> at {d.lastRead.client} read <code className="font-mono">{d.lastRead.path}</code> {ago(d.lastRead.at)} ({when(d.lastRead.at)}).</p> : <p style={{ color: 'var(--text3)' }}>Nothing read yet.</p>}
           </Panel>
           <Panel title="Last write">
-            {d.lastWrite ? <p className="text-[12.5px]" style={{ color: 'var(--text2)' }}><b style={{ color: 'var(--text)' }}>{d.lastWrite.user ?? '—'}</b> at {d.lastWrite.client}: {d.lastWrite.what}, {ago(d.lastWrite.at)} ({when(d.lastWrite.at)}).</p> : <p style={{ color: 'var(--text3)' }}>Nothing changed yet.</p>}
+            {d.lastWrite ? <p className="text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--text2)' }}><b style={{ color: 'var(--text)' }}>{d.lastWrite.user ?? '—'}</b> at {d.lastWrite.client}: {d.lastWrite.what}, {ago(d.lastWrite.at)} ({when(d.lastWrite.at)}).</p> : <p style={{ color: 'var(--text3)' }}>Nothing changed yet.</p>}
           </Panel>
-          <Link to="/superadmin/audit/activity" className="inline-block text-[12.5px] hover:underline" style={{ color: 'var(--text)' }}>Everything clients did →</Link>
+          <Link to="/superadmin/audit/activity" className="inline-block text-[length:calc(12.5px*var(--fz))] hover:underline" style={{ color: 'var(--text)' }}>Everything clients did →</Link>
         </>
       )}
       {open === 'logins' && (
@@ -229,7 +231,7 @@ function LoginsTable({ clientId }) {
   const who = (r) => (
     <span className="inline-flex flex-col">
       <span className="font-medium" style={{ color: r.known === false && r.user === 'Name not recorded' ? 'var(--text3)' : 'var(--text)' }}>{r.user}</span>
-      {r.login && r.login !== r.user && <span className="text-[11px]" style={{ color: 'var(--text3)' }}>{r.login}</span>}
+      {r.login && r.login !== r.user && <span className="text-[length:calc(11px*var(--fz))]" style={{ color: 'var(--text3)' }}>{r.login}</span>}
     </span>
   )
   const okCount = all.filter((r) => r.ok).length
@@ -239,12 +241,12 @@ function LoginsTable({ clientId }) {
       <div className="px-4 pt-3 flex flex-wrap items-center gap-2">
         <div className="flex gap-1 border-b border-dotted w-full" style={{ borderColor: 'var(--border2)' }}>
           {TABS.map(([k, label]) => (
-            <button key={k} onClick={() => setTab(k)} className="px-3 py-2 text-[12.5px] -mb-px border-b-2"
+            <button key={k} onClick={() => setTab(k)} className="px-3 py-2 text-[length:calc(12.5px*var(--fz))] -mb-px border-b-2"
                     style={{ borderColor: tab === k ? 'var(--primary)' : 'transparent', color: tab === k ? 'var(--text)' : 'var(--text3)', fontWeight: tab === k ? 600 : 400 }}>{label}</button>
           ))}
         </div>
         <label className="flex items-center gap-2 h-8 px-2.5 rounded-lg border w-full sm:w-72 my-1" style={{ borderColor: 'var(--border)' }}>
-          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Find a person, login, address or device" className="w-full bg-transparent outline-none text-[12.5px]" />
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Find a person, login, address or device" className="w-full bg-transparent outline-none text-[length:calc(12.5px*var(--fz))]" />
         </label>
       </div>
       <Failed error={error} unreachable={data?.unreachable} />
@@ -289,7 +291,7 @@ export function ApiPerformance() {
       <PageHeader icon={Timer} title="API performance" description={`How every endpoint performs across all clients. Slow = over ${ms(d?.thresholdMs ?? 1000)}.`} />
       <Toolbar filters={<Segmented value={hours} onChange={setHours} options={[[1, '1 h'], [24, '24 h'], [168, '7 d'], [720, '30 d']]} />}
                search={q} onSearch={setQ} active={onlySlow} onClear={() => { setQ(''); setOnlySlow(false) }} placeholder="Find an endpoint (e.g. /api/sales)"
-               right={<><label className="flex items-center gap-1.5 text-[12px] whitespace-nowrap" style={{ color: 'var(--text2)' }}><input type="checkbox" checked={onlySlow} onChange={(e) => setOnlySlow(e.target.checked)} /> Slow only</label><Refresh busy={busy} onClick={reload} /></>} />
+               right={<><label className="flex items-center gap-1.5 text-[length:calc(12px*var(--fz))] whitespace-nowrap" style={{ color: 'var(--text2)' }}><input type="checkbox" checked={onlySlow} onChange={(e) => setOnlySlow(e.target.checked)} /> Slow only</label><Refresh busy={busy} onClick={reload} /></>} />
       <Failed error={error} unreachable={d?.unreachable} />
       {d?.slow?.length > 0 && (
         <Note tone="bad" title={`${d.slow.length} slow request${d.slow.length === 1 ? '' : 's'} in this period`}>
@@ -298,7 +300,7 @@ export function ApiPerformance() {
       )}
       <Panel title="Endpoints" subtitle="Sorted by p95 (95% of calls were faster)" pad={false}>
         <Table rows={routes} empty="No requests in this period." rowTone={(r) => r.p95Ms >= d.thresholdMs ? 'var(--danger)' : null} columns={[
-          ['Endpoint', (r) => <span className="font-mono text-[12px]" style={{ color: 'var(--text)' }}>{r.route}</span>, { max: 420 }],
+          ['Endpoint', (r) => <span className="font-mono text-[length:calc(12px*var(--fz))]" style={{ color: 'var(--text)' }}>{r.route}</span>, { max: 420 }],
           ['Calls', (r) => num(r.calls), { align: 'right' }],
           ['Avg', (r) => <span style={{ color: slowTone(r.avgMs) }}>{ms(r.avgMs)}</span>, { align: 'right' }],
           ['p95', (r) => <span className="font-semibold" style={{ color: slowTone(r.p95Ms) }}>{ms(r.p95Ms)}</span>, { align: 'right' }],
@@ -314,7 +316,7 @@ export function ApiPerformance() {
           ['When', (r) => <span title={when(r.at)}>{ago(r.at)}</span>],
           ['Client', (r) => r.client],
           ['User', (r) => r.user ?? '—'],
-          ['Request', (r) => <span className="font-mono text-[12px]" title={r.error ?? undefined}>{r.route}</span>, { max: 380 }],
+          ['Request', (r) => <span className="font-mono text-[length:calc(12px*var(--fz))]" title={r.error ?? undefined}>{r.route}</span>, { max: 380 }],
           ['Time', (r) => <b style={{ color: 'var(--danger)' }}>{ms(r.ms)}</b>, { align: 'right' }],
           ['DB', (r) => ms(r.dbMs), { align: 'right' }],
           ['Status', (r) => <Pill tone={r.status >= 500 ? 'bad' : r.status >= 400 ? 'warn' : 'ok'}>{r.status}</Pill>],
@@ -347,7 +349,7 @@ export function SqlPerformance() {
       )}
       <Panel title="Statements" subtitle="Grouped by statement, most total time first" pad={false}>
         <Table rows={rows} onRow={setOpen} empty="No queries in this period." rowTone={(r) => r.p95Ms >= d.thresholdMs ? 'var(--danger)' : null} columns={[
-          ['Statement', (r) => <span className="font-mono text-[11.5px] line-clamp-2" style={{ color: 'var(--text)' }}>{r.sql}</span>, { max: 520 }],
+          ['Statement', (r) => <span className="font-mono text-[length:calc(11.5px*var(--fz))] line-clamp-2" style={{ color: 'var(--text)' }}>{r.sql}</span>, { max: 520 }],
           ['Type', (r) => <Pill tone={r.kind === 'write' ? 'info' : 'neutral'}>{r.kind}</Pill>],
           ['Calls', (r) => num(r.calls), { align: 'right' }],
           ['Avg', (r) => <span style={{ color: slowTone(r.avgMs) }}>{ms(r.avgMs)}</span>, { align: 'right' }],
@@ -361,7 +363,7 @@ export function SqlPerformance() {
         <Table rows={d?.slow} onRow={setOpen} empty="No slow queries. 👌" columns={[
           ['When', (r) => <span title={when(r.at)}>{ago(r.at)}</span>],
           ['Client', (r) => r.client],
-          ['Statement', (r) => <span className="font-mono text-[11.5px] line-clamp-2">{r.sql}</span>, { max: 520 }],
+          ['Statement', (r) => <span className="font-mono text-[length:calc(11.5px*var(--fz))] line-clamp-2">{r.sql}</span>, { max: 520 }],
           ['Rows', (r) => num(r.rows), { align: 'right' }],
           ['Time', (r) => <b style={{ color: 'var(--danger)' }}>{ms(r.ms)}</b>, { align: 'right' }],
         ]} />
@@ -375,7 +377,7 @@ export function SqlPerformance() {
               {open.maxMs != null && <StatCard label="Slowest" value={ms(open.maxMs)} />}
               <StatCard label="Rows" value={num(open.rows)} />
             </div>
-            <Panel title="Statement"><pre className="font-mono text-[12px] whitespace-pre-wrap break-words" style={{ color: 'var(--text)' }}>{open.sql}</pre></Panel>
+            <Panel title="Statement"><pre className="font-mono text-[length:calc(12px*var(--fz))] whitespace-pre-wrap break-words" style={{ color: 'var(--text)' }}>{open.sql}</pre></Panel>
             {(open.p95Ms ?? open.ms) >= d.thresholdMs && (
               <Note tone="info" title="Making it faster">Look for a missing index on the columns in WHERE / JOIN, a query inside a loop (many calls with the same statement), or reading more rows than the screen shows.</Note>
             )}
@@ -453,7 +455,7 @@ export function Errors() {
           ['App', (r) => (r.app === 'ayn' ? 'Ayn' : r.app === 'pos' ? 'POS' : 'API')],
           ['Client', (r) => r.client],
           ['Message', (r) => <span className="line-clamp-2" style={{ color: 'var(--text)' }}>{r.message}</span>, { max: 460 }],
-          ['Where', (r) => <span className="font-mono text-[11.5px] line-clamp-1">{r.method ? `${r.method} ` : ''}{r.url ?? '—'}</span>, { max: 240 }],
+          ['Where', (r) => <span className="font-mono text-[length:calc(11.5px*var(--fz))] line-clamp-1">{r.method ? `${r.method} ` : ''}{r.url ?? '—'}</span>, { max: 240 }],
           ['Times', (r) => <Pill tone={r.occurrences > 10 ? 'bad' : 'neutral'}>{num(r.occurrences)}</Pill>, { align: 'right' }],
         ]} />
       </Panel>
@@ -461,14 +463,14 @@ export function Errors() {
         {open && (
           <>
             <Panel title="Details">
-              <dl className="grid gap-y-2 text-[12.5px]">
+              <dl className="grid gap-y-2 text-[length:calc(12.5px*var(--fz))]">
                 {[['First seen', when(open.firstAt)], ['Last seen', when(open.lastAt)], ['Where', `${open.method ?? ''} ${open.url ?? '—'}`], ['Status', open.status ?? '—'],
                   ['User', open.user ?? '—'], ['Address', open.ip ?? '—'], ['Browser', open.userAgent ?? '—']].map(([k, v]) => (
                   <div key={k} className="flex items-baseline gap-2"><dt className="shrink-0" style={{ color: 'var(--text3)' }}>{k}</dt><span className="flex-1 border-b border-dotted" style={{ borderColor: 'var(--border2)' }} /><dd className="text-end break-all" style={{ color: 'var(--text)' }}>{v}</dd></div>
                 ))}
               </dl>
             </Panel>
-            {open.detail && <Panel title="Technical detail"><pre className="font-mono text-[11.5px] whitespace-pre-wrap break-words max-h-[360px] overflow-auto" style={{ color: 'var(--text2)' }}>{open.detail}</pre></Panel>}
+            {open.detail && <Panel title="Technical detail"><pre className="font-mono text-[length:calc(11.5px*var(--fz))] whitespace-pre-wrap break-words max-h-[360px] overflow-auto" style={{ color: 'var(--text2)' }}>{open.detail}</pre></Panel>}
             {!open.resolved && (
               <button onClick={() => resolve(open)} className="h-9 px-4 rounded-lg font-medium inline-flex items-center gap-2" style={{ background: 'var(--primary)', color: 'var(--primary-fg)' }}>
                 <CheckCircle2 className="w-4 h-4" /> Mark as resolved
@@ -508,7 +510,7 @@ export function RecentActivity({ clientId, embedded = false }) {
           ['On', (r) => <span title={r.page ?? undefined}>{[r.entity, r.entityId].filter(Boolean).join(' #') || '—'}</span>],
           ['Result', (r) => (r.result === 'success' ? <CheckCircle2 className="w-4 h-4" style={{ color: 'var(--success)' }} /> : <span title={r.error ?? undefined} style={{ color: 'var(--danger)' }}>{r.result}</span>)],
         ]} />
-        <div className="px-4 py-2.5 flex items-center justify-between border-t border-dotted text-[12px]" style={{ borderColor: 'var(--border2)', color: 'var(--text3)' }}>
+        <div className="px-4 py-2.5 flex items-center justify-between border-t border-dotted text-[length:calc(12px*var(--fz))]" style={{ borderColor: 'var(--border2)', color: 'var(--text3)' }}>
           <span>Showing {Math.min(shown, rows.length)} of {rows.length}</span>
           {shown < rows.length && <button onClick={() => setShown(shown + 10)} className="h-7 px-2.5 rounded-lg border" style={{ borderColor: 'var(--border)', color: 'var(--text)' }}>Show 10 more</button>}
         </div>
@@ -543,11 +545,11 @@ export function ClientActivityAnalytics() {
             <Panel title="Sign-ins per day" subtitle="Successful (dark) and failed (red)">
               <Bars data={d.daily.map((x) => ({ label: x.label, value: x.logins }))} height={70} label={(x) => `${x.label}: ${x.value} sign-ins`} />
               <div className="mt-1"><Bars data={d.daily.map((x) => ({ label: x.label, value: x.failedLogins }))} color="var(--danger)" height={22} label={(x) => `${x.label}: ${x.value} failed`} /></div>
-              <div className="flex justify-between text-[11px] mt-1" style={{ color: 'var(--text3)' }}><span>{d.daily[0]?.label}</span><span>{d.daily.at(-1)?.label}</span></div>
+              <div className="flex justify-between text-[length:calc(11px*var(--fz))] mt-1" style={{ color: 'var(--text3)' }}><span>{d.daily[0]?.label}</span><span>{d.daily.at(-1)?.label}</span></div>
             </Panel>
             <Panel title="Busiest hours (Saudi time)" subtitle="Sales by hour of day">
               <Bars data={d.hoursOfDay.map((x) => ({ label: x.hour, value: x.sales }))} color="var(--success)" height={70} label={(x) => `${x.label}: ${x.value} sales`} />
-              <div className="flex justify-between text-[11px] mt-1" style={{ color: 'var(--text3)' }}><span>00:00</span><span>12:00</span><span>23:00</span></div>
+              <div className="flex justify-between text-[length:calc(11px*var(--fz))] mt-1" style={{ color: 'var(--text3)' }}><span>00:00</span><span>12:00</span><span>23:00</span></div>
             </Panel>
           </div>
           <Panel title="By client" subtitle="Click a client for its sign-ins" pad={false}>
@@ -572,10 +574,10 @@ export function ClientActivityAnalytics() {
             </Panel>
             <Panel title="What they use most">
               <div className="space-y-2">
-                {d.modules.length === 0 && <p className="text-[12.5px]" style={{ color: 'var(--text3)' }}>No activity yet.</p>}
+                {d.modules.length === 0 && <p className="text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--text3)' }}>No activity yet.</p>}
                 {d.modules.map((m) => (
                   <div key={m.module}>
-                    <div className="flex justify-between text-[12px] mb-1"><span style={{ color: 'var(--text)' }}>{m.module}</span><span style={{ color: 'var(--text3)' }}>{num(m.actions)}</span></div>
+                    <div className="flex justify-between text-[length:calc(12px*var(--fz))] mb-1"><span style={{ color: 'var(--text)' }}>{m.module}</span><span style={{ color: 'var(--text3)' }}>{num(m.actions)}</span></div>
                     <Meter value={m.actions} max={d.modules[0].actions} height={5} color="var(--purple)" />
                   </div>
                 ))}
@@ -606,7 +608,7 @@ function ActivityWindow({ d, days, start, onClose, onClient }) {
     <Drawer open onClose={onClose} size={65} title="Client activity" subtitle={`Last ${days} days`}>
       <div className="flex flex-wrap gap-1 border-b border-dotted" style={{ borderColor: 'var(--border2)' }}>
         {TABS.map(([k, label]) => (
-          <button key={k} onClick={() => { setTab(k); setQ(''); setOnly('') }} className="px-3 py-2 text-[12.5px] -mb-px border-b-2"
+          <button key={k} onClick={() => { setTab(k); setQ(''); setOnly('') }} className="px-3 py-2 text-[length:calc(12.5px*var(--fz))] -mb-px border-b-2"
                   style={{ borderColor: tab === k ? 'var(--primary)' : 'transparent', color: tab === k ? 'var(--text)' : 'var(--text3)', fontWeight: tab === k ? 600 : 400 }}>{label}</button>
         ))}
       </div>
@@ -648,7 +650,7 @@ function ActivityWindow({ d, days, start, onClose, onClient }) {
         <Panel title="Busiest hours (Saudi time)" subtitle="Sales (green) and sign-ins (dark) by hour of day">
           <Bars data={d.hoursOfDay.map((x) => ({ label: x.hour, value: x.sales }))} color="var(--success)" height={110} label={(x) => `${x.label}: ${x.value} sales`} />
           <div className="mt-2"><Bars data={d.hoursOfDay.map((x) => ({ label: x.hour, value: x.logins }))} height={60} label={(x) => `${x.label}: ${x.value} sign-ins`} /></div>
-          <div className="flex justify-between text-[11px] mt-1" style={{ color: 'var(--text3)' }}><span>00:00</span><span>06:00</span><span>12:00</span><span>18:00</span><span>23:00</span></div>
+          <div className="flex justify-between text-[length:calc(11px*var(--fz))] mt-1" style={{ color: 'var(--text3)' }}><span>00:00</span><span>06:00</span><span>12:00</span><span>18:00</span><span>23:00</span></div>
         </Panel>
       )}
     </Drawer>

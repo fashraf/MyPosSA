@@ -107,13 +107,13 @@ export function ZatcaQa() {
         actions={
           <>
             <button onClick={exportCsv} disabled={tally.notRun === tally.total}
-                    className="px-3 py-2 rounded-lg border text-[12.5px] inline-flex items-center gap-1.5 disabled:opacity-40"
+                    className="px-3 py-2 rounded-lg border text-[length:calc(12.5px*var(--fz))] inline-flex items-center gap-1.5 disabled:opacity-40"
                     style={{ background: 'var(--card2)', borderColor: 'var(--border)',
                              color: 'var(--text)' }}>
               <Download className="w-4 h-4" /> Export CSV
             </button>
             <button onClick={() => run(all.map((c) => c.id))} disabled={Boolean(running)}
-                    className="px-3 py-2 rounded-lg text-[12.5px] font-medium inline-flex items-center gap-1.5 disabled:opacity-50"
+                    className="px-3 py-2 rounded-lg text-[length:calc(12.5px*var(--fz))] font-medium inline-flex items-center gap-1.5 disabled:opacity-50"
                     style={{ background: 'var(--primary)', color: 'var(--primary-fg)' }}>
               <Play className="w-4 h-4" />
               {running === 'suite' ? `Running ${progress?.done}/${progress?.total}` : 'Run all'}
@@ -134,8 +134,8 @@ export function ZatcaQa() {
             ['Blocked', tally.blocked, 'var(--warning)'],
             ['Not run', tally.notRun, 'var(--text3)']].map(([label, v, tone]) => (
             <div key={label} className="rounded-xl border px-3 py-2.5" style={CARD}>
-              <p className="text-[12.5px]" style={{ color: 'var(--text3)' }}>{label}</p>
-              <p className="font-mono font-bold text-[19px]" style={{ color: tone }}>{num(v)}</p>
+              <p className="text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--text3)' }}>{label}</p>
+              <p className="font-mono font-bold text-[length:calc(19px*var(--fz))]" style={{ color: tone }}>{num(v)}</p>
             </div>
           ))}
         </div>
@@ -143,7 +143,7 @@ export function ZatcaQa() {
         {tally.passed > 0 && IS_SIMULATED && (
           <div className="rounded-lg border px-3 py-2 mb-3"
                style={{ background: 'var(--warning-light)', borderColor: 'var(--warning)' }}>
-            <p className="text-[12.5px]" style={{ color: 'var(--text)' }}>
+            <p className="text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--text)' }}>
               These passes were asserted against the console's own logic and the fixture.
               <strong> A pass here is not a ZATCA acceptance.</strong> The cases that need a live
               authority are marked blocked, with what blocks them.
@@ -184,15 +184,15 @@ export function ZatcaQa() {
                     <Icon className={`w-4 h-4 mt-0.5 shrink-0 ${running === c.id ? 'animate-pulse' : ''}`}
                           style={{ color: st.tone }} />
                     <div className="min-w-0 flex-1">
-                      <p className="text-[12.5px]" style={{ color: 'var(--text)' }}>
+                      <p className="text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--text)' }}>
                         <span className="font-mono font-bold">{c.id}</span>{' '}
                         {c.scenario}
                       </p>
-                      <p className="text-[12.5px]" style={{ color: 'var(--text3)' }}>
+                      <p className="text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--text3)' }}>
                         {c.cat} · expects: {c.expected}
                       </p>
                       {r && (
-                        <p className="text-[12.5px] mt-0.5"
+                        <p className="text-[length:calc(12.5px*var(--fz))] mt-0.5"
                            style={{ color: r.status === 'failed' ? 'var(--danger)' : 'var(--text2)' }}>
                           {r.actual}
                         </p>
@@ -200,15 +200,15 @@ export function ZatcaQa() {
                     </div>
                     <div className="flex items-center gap-2 shrink-0">
                       {r?.simulated && r.status === 'passed' && (
-                        <span className="px-1.5 py-0.5 rounded text-[11.5px]"
+                        <span className="px-1.5 py-0.5 rounded text-[length:calc(11.5px*var(--fz))]"
                               style={{ background: 'var(--warning-light)', color: 'var(--warning)' }}>
                           fixture
                         </span>
                       )}
-                      {r && <span className="text-[12.5px] font-mono"
+                      {r && <span className="text-[length:calc(12.5px*var(--fz))] font-mono"
                                   style={{ color: 'var(--text3)' }}>{r.ms} ms</span>}
                       <button onClick={() => run([c.id])} disabled={Boolean(running)}
-                              className="px-2.5 py-1 rounded-lg border text-[12.5px] disabled:opacity-40"
+                              className="px-2.5 py-1 rounded-lg border text-[length:calc(12.5px*var(--fz))] disabled:opacity-40"
                               style={{ background: 'var(--card2)', borderColor: 'var(--border)',
                                        color: 'var(--text)' }}>
                         {r ? 'Re-run' : 'Run'}
@@ -227,7 +227,7 @@ export function ZatcaQa() {
                    right={
                      <button onClick={() => run(E2E_STEPS.filter((s) => s.test).map((s) => s.test))}
                              disabled={Boolean(running)}
-                             className="px-2.5 py-1 rounded-lg border text-[12.5px] disabled:opacity-40"
+                             className="px-2.5 py-1 rounded-lg border text-[length:calc(12.5px*var(--fz))] disabled:opacity-40"
                              style={{ background: 'var(--card2)', borderColor: 'var(--border)',
                                       color: 'var(--text)' }}>
                        Run the sequence
@@ -242,19 +242,19 @@ export function ZatcaQa() {
               return (
                 <li key={s.n} className="px-5 py-2 flex items-center gap-3"
                     style={{ borderBottom: '1px solid var(--border)' }}>
-                  <span className="font-mono text-[12.5px] w-6 shrink-0"
+                  <span className="font-mono text-[length:calc(12.5px*var(--fz))] w-6 shrink-0"
                         style={{ color: 'var(--text3)' }}>{s.n}</span>
                   <Icon className="w-3.5 h-3.5 shrink-0" style={{ color: st.tone }} />
-                  <span className="text-[12.5px] flex-1 min-w-0 truncate"
+                  <span className="text-[length:calc(12.5px*var(--fz))] flex-1 min-w-0 truncate"
                         style={{ color: 'var(--text)' }}>{s.label}</span>
                   {s.test && (
-                    <span className="font-mono text-[11.5px] shrink-0"
+                    <span className="font-mono text-[length:calc(11.5px*var(--fz))] shrink-0"
                           style={{ color: 'var(--text3)' }}>{s.test}</span>
                   )}
                   {internal
-                    ? <Link to={s.where} className="text-[12.5px] shrink-0"
+                    ? <Link to={s.where} className="text-[length:calc(12.5px*var(--fz))] shrink-0"
                             style={{ color: 'var(--primary)' }}>open</Link>
-                    : <span className="text-[12.5px] shrink-0" style={{ color: 'var(--text3)' }}>
+                    : <span className="text-[length:calc(12.5px*var(--fz))] shrink-0" style={{ color: 'var(--text3)' }}>
                         {s.where}
                       </span>}
                 </li>
@@ -302,20 +302,20 @@ export function ZatcaConfig() {
                     <input type="radio" name="env" checked={chosen === k}
                            onChange={() => setEnv(k)} className="mt-0.5" />
                     <div className="min-w-0">
-                      <p className="text-[12.5px] font-bold" style={{ color: 'var(--text)' }}>
+                      <p className="text-[length:calc(12.5px*var(--fz))] font-bold" style={{ color: 'var(--text)' }}>
                         {v.label}{v.guarded && ' — guarded'}
                       </p>
-                      <p className="text-[12.5px] font-mono break-all"
+                      <p className="text-[length:calc(12.5px*var(--fz))] font-mono break-all"
                          style={{ color: 'var(--text3)' }}>{v.base}</p>
                     </div>
                   </label>
                 ))}
                 <button onClick={() => setConfirm(true)} disabled={!env || env === c.environment}
-                        className="w-full py-2 rounded-lg text-[12.5px] font-medium disabled:opacity-40"
+                        className="w-full py-2 rounded-lg text-[length:calc(12.5px*var(--fz))] font-medium disabled:opacity-40"
                         style={{ background: 'var(--primary)', color: 'var(--primary-fg)' }}>
                   Change environment
                 </button>
-                <p className="text-[12.5px]" style={{ color: 'var(--text3)' }}>
+                <p className="text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--text3)' }}>
                   Changing this never moves a credential. A credential issued against simulation
                   cannot be used against production, and the reverse.
                 </p>
@@ -341,12 +341,12 @@ export function ZatcaConfig() {
 
             <ChartCard title="Retention" subtitle="Deliberately not implemented">
               <div className="p-4">
-                <p className="text-[12.5px]" style={{ color: 'var(--text2)' }}>
+                <p className="text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--text2)' }}>
                   The brief cites six years, and longer for certain real-estate transactions, and
                   asks for the legal scope to be verified before it is hardcoded. The kit does not
                   settle it, so no retention rule is applied and nothing is deleted on a schedule.
                 </p>
-                <p className="text-[12.5px] mt-2" style={{ color: 'var(--text3)' }}>
+                <p className="text-[length:calc(12.5px*var(--fz))] mt-2" style={{ color: 'var(--text3)' }}>
                   Invoices and audit rows are append-only regardless — neither is deletable from
                   this console under any setting.
                 </p>
@@ -395,8 +395,8 @@ const Rows = ({ rows }) => (
     {rows.map(([k, v], i) => (
       <div key={k} className="flex items-start gap-3 px-5 py-2"
            style={{ borderTop: i ? '1px solid var(--border)' : undefined }}>
-        <dt className="text-[12.5px] w-[150px] shrink-0" style={{ color: 'var(--text3)' }}>{k}</dt>
-        <dd className="text-[12.5px] min-w-0 flex-1" style={{ color: 'var(--text2)' }}>{v}</dd>
+        <dt className="text-[length:calc(12.5px*var(--fz))] w-[150px] shrink-0" style={{ color: 'var(--text3)' }}>{k}</dt>
+        <dd className="text-[length:calc(12.5px*var(--fz))] min-w-0 flex-1" style={{ color: 'var(--text2)' }}>{v}</dd>
       </div>
     ))}
   </dl>
@@ -437,7 +437,7 @@ export function ZatcaAudit() {
                    right={
                      <input value={q} onChange={(e) => setQ(e.target.value)}
                             placeholder="Search action, merchant, reason"
-                            className="px-3 py-1.5 rounded-lg border text-[12.5px] outline-none"
+                            className="px-3 py-1.5 rounded-lg border text-[length:calc(12.5px*var(--fz))] outline-none"
                             style={{ background: 'var(--bg2)', borderColor: 'var(--border)',
                                      color: 'var(--text)', width: 280 }} />
                    }>
@@ -453,7 +453,7 @@ export function ZatcaAudit() {
                                style={{ color: a.result === 'success'
                                  ? 'var(--success)' : 'var(--danger)' }} />
                   <div className="min-w-0 flex-1">
-                    <p className="text-[12.5px]" style={{ color: 'var(--text)' }}>
+                    <p className="text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--text)' }}>
                       <span className="font-mono font-bold">{a.action}</span>
                       {a.before != null && (
                         <span style={{ color: 'var(--text3)' }}>
@@ -461,8 +461,8 @@ export function ZatcaAudit() {
                         </span>
                       )}
                     </p>
-                    <p className="text-[12.5px]" style={{ color: 'var(--text2)' }}>{a.reason}</p>
-                    <p className="text-[12.5px]" style={{ color: 'var(--text3)' }}>
+                    <p className="text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--text2)' }}>{a.reason}</p>
+                    <p className="text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--text3)' }}>
                       {when(a.at)} · {a.actor}
                       {a.merchantId && ` · ${a.merchantId}`}
                       {a.deviceId && ` · ${a.deviceId}`}
@@ -474,7 +474,7 @@ export function ZatcaAudit() {
           </Async>
         </ChartCard>
 
-        <p className="text-[12.5px] mt-3" style={{ color: 'var(--text3)' }}>
+        <p className="text-[length:calc(12.5px*var(--fz))] mt-3" style={{ color: 'var(--text3)' }}>
           Audit rows cannot be edited or deleted from this console, and the relay's own
           <span className="font-mono"> zatca_operator_transitions </span>
           table refuses UPDATE and DELETE at the database.

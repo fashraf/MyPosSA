@@ -24,14 +24,14 @@ export function CardHead({ icon: Icon, title, right }) {
       <div className="flex items-center gap-1.5">
         {Icon && <Icon className="w-4 h-4" style={{ color: 'var(--primary)' }} />}
         <h3
-          className="text-[12.5px] font-bold uppercase tracking-widest"
+          className="text-[length:calc(12.5px*var(--fz))] font-bold uppercase tracking-widest"
           style={{ color: 'var(--text)' }}
         >
           {title}
         </h3>
       </div>
       {right && (
-        <span className="text-[12.5px] font-mono" style={{ color: 'var(--text3)' }}>{right}</span>
+        <span className="text-[length:calc(12.5px*var(--fz))] font-mono" style={{ color: 'var(--text3)' }}>{right}</span>
       )}
     </div>
   )
@@ -49,11 +49,11 @@ export function Kpi({ label, value, sub, accent = 'var(--primary)', onClick, act
         ...(active ? { background: 'var(--bg2)' } : null),
       }}
     >
-      <p className="text-[12.5px] font-bold uppercase tracking-widest" style={{ color: 'var(--text3)' }}>
+      <p className="text-[length:calc(12.5px*var(--fz))] font-bold uppercase tracking-widest" style={{ color: 'var(--text3)' }}>
         {label}
       </p>
       <p className="font-mono font-bold text-2xl mt-1" style={{ color: 'var(--text)' }}>{value}</p>
-      {sub && <p className="text-[12.5px] mt-0.5" style={{ color: 'var(--text2)' }}>{sub}</p>}
+      {sub && <p className="text-[length:calc(12.5px*var(--fz))] mt-0.5" style={{ color: 'var(--text2)' }}>{sub}</p>}
     </div>
   )
 }
@@ -71,7 +71,7 @@ export function Badge({ children, tone = 'pending' }) {
   const [bg, fg] = TONES[tone] ?? TONES.pending
   return (
     <span
-      className="text-[12.5px] font-bold uppercase tracking-widest px-2.5 py-1 rounded-lg whitespace-nowrap"
+      className="text-[length:calc(12.5px*var(--fz))] font-bold uppercase tracking-widest px-2.5 py-1 rounded-lg whitespace-nowrap"
       style={{ background: bg, color: fg }}
     >
       {children}
@@ -115,7 +115,7 @@ export function Modal({ title, subtitle, onClose, children, footer }) {
           <div>
             <h2 className="text-sm font-bold" style={{ color: 'var(--text)' }}>{title}</h2>
             {subtitle && (
-              <p className="text-[12.5px] mt-0.5" style={{ color: 'var(--text3)' }}>{subtitle}</p>
+              <p className="text-[length:calc(12.5px*var(--fz))] mt-0.5" style={{ color: 'var(--text3)' }}>{subtitle}</p>
             )}
           </div>
           <button
@@ -153,7 +153,7 @@ export function Button({ children, variant = 'default', className = '', ...rest 
 
   return (
     <button
-      className={`px-3.5 py-2 rounded-xl border text-[12.5px] font-medium inline-flex items-center gap-1.5 transition-all disabled:opacity-50 ${className}`}
+      className={`px-3.5 py-2 rounded-xl border text-[length:calc(12.5px*var(--fz))] font-medium inline-flex items-center gap-1.5 transition-all disabled:opacity-50 ${className}`}
       style={styles}
       {...rest}
     >
@@ -165,11 +165,11 @@ export function Button({ children, variant = 'default', className = '', ...rest 
 export function Field({ label, hint, children, required }) {
   return (
     <label className="block">
-      <span className="text-[12.5px] font-bold uppercase tracking-widest" style={{ color: 'var(--text3)' }}>
+      <span className="text-[length:calc(12.5px*var(--fz))] font-bold uppercase tracking-widest" style={{ color: 'var(--text3)' }}>
         {label}{required && <span style={{ color: 'var(--danger)' }}> *</span>}
       </span>
       <div className="mt-1">{children}</div>
-      {hint && <p className="text-[12.5px] mt-1" style={{ color: 'var(--text3)' }}>{hint}</p>}
+      {hint && <p className="text-[length:calc(12.5px*var(--fz))] mt-1" style={{ color: 'var(--text3)' }}>{hint}</p>}
     </label>
   )
 }
@@ -178,7 +178,7 @@ export function Input(props) {
   return (
     <input
       {...props}
-      className={`w-full px-3.5 py-2.5 rounded-xl border text-[12.5px] outline-none ${props.className ?? ''}`}
+      className={`w-full px-3.5 py-2.5 rounded-xl border text-[length:calc(12.5px*var(--fz))] outline-none ${props.className ?? ''}`}
       style={{ background: 'var(--bg2)', borderColor: 'var(--border)', color: 'var(--text)' }}
     />
   )
@@ -211,7 +211,7 @@ export function SmartCard({
     >
       <div className="flex items-start justify-between gap-3">
         <div>
-          <p className="text-[12.5px] font-bold uppercase tracking-widest"
+          <p className="text-[length:calc(12.5px*var(--fz))] font-bold uppercase tracking-widest"
              style={{ color: 'var(--text3)' }}>{label}</p>
           <p className="font-mono font-bold text-3xl mt-2"
              style={{ color: empty ? 'var(--warning)' : 'var(--text)' }}>{value}</p>
@@ -229,11 +229,11 @@ export function SmartCard({
         <div className="flex flex-col gap-1.5">
           {rows.map((r, i) => (
             <div key={i} className="flex items-baseline gap-2">
-              <span className="text-[12.5px] shrink-0" style={{ color: 'var(--text3)' }}>{r.label}</span>
+              <span className="text-[length:calc(12.5px*var(--fz))] shrink-0" style={{ color: 'var(--text3)' }}>{r.label}</span>
               {/* A dotted leader, so the eye reaches the number on the right. */}
               <span className="flex-1 border-b border-dotted"
                     style={{ borderColor: 'var(--border)' }} />
-              <span className="font-mono text-[12.5px] shrink-0"
+              <span className="font-mono text-[length:calc(12.5px*var(--fz))] shrink-0"
                     style={{ color: 'var(--text2)' }}>{r.value}</span>
               {r.change !== undefined && <Change value={r.change} invert={r.invert} />}
             </div>
@@ -242,7 +242,7 @@ export function SmartCard({
       )}
 
       {footer && (
-        <p className="text-[12.5px] pt-1" style={{ color: 'var(--text3)' }}>{footer}</p>
+        <p className="text-[length:calc(12.5px*var(--fz))] pt-1" style={{ color: 'var(--text3)' }}>{footer}</p>
       )}
     </div>
   )
@@ -256,7 +256,7 @@ export function SmartCard({
  */
 export function Change({ value, invert = false }) {
   if (value === null || value === undefined || !Number.isFinite(value)) {
-    return <span className="font-mono text-[12.5px]" style={{ color: 'var(--text3)' }}>—</span>
+    return <span className="font-mono text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--text3)' }}>—</span>
   }
 
   const flat = Math.abs(value) < 0.5
@@ -264,7 +264,7 @@ export function Change({ value, invert = false }) {
   const colour = flat ? 'var(--text3)' : good ? 'var(--success)' : 'var(--danger)'
 
   return (
-    <span className="font-mono text-[12.5px] font-bold shrink-0" style={{ color: colour }}>
+    <span className="font-mono text-[length:calc(12.5px*var(--fz))] font-bold shrink-0" style={{ color: colour }}>
       {flat ? '±0%' : `${value > 0 ? '▲' : '▼'}${Math.abs(Math.round(value))}%`}
     </span>
   )
@@ -299,16 +299,16 @@ export function Timeline({ points, progress }) {
                    background: p.done ? p.colour ?? 'var(--primary)' : 'var(--card)',
                    borderColor: p.done ? p.colour ?? 'var(--primary)' : 'var(--border)',
                  }} />
-            <p className="text-[12.5px] font-medium" style={{ color: 'var(--text)' }}>{p.label}</p>
-            <p className="text-[12.5px]" style={{ color: 'var(--text2)' }}>{p.value}</p>
-            {p.note && <p className="text-[12.5px]" style={{ color: 'var(--text3)' }}>{p.note}</p>}
+            <p className="text-[length:calc(12.5px*var(--fz))] font-medium" style={{ color: 'var(--text)' }}>{p.label}</p>
+            <p className="text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--text2)' }}>{p.value}</p>
+            {p.note && <p className="text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--text3)' }}>{p.note}</p>}
           </div>
         ))}
       </div>
 
       {progress && (
         <div className="mt-4">
-          <div className="flex justify-between text-[12.5px] mb-1.5">
+          <div className="flex justify-between text-[length:calc(12.5px*var(--fz))] mb-1.5">
             <span style={{ color: 'var(--text3)' }}>{progress.label}</span>
             <span className="font-mono" style={{ color: 'var(--text2)' }}>{progress.right}</span>
           </div>

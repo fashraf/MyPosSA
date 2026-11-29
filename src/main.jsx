@@ -38,6 +38,8 @@ const Platform = {
 }
 
 const OP = (name) => lazy(() => import('./superadmin/pages/Ops').then((m) => ({ default: m[name] })))
+const SaCheckup = lazy(() => import('./superadmin/pages/Checkup'))
+const SaCalendar = lazy(() => import('./superadmin/pages/Calendar'))
 const O = (name) => lazy(() => import('./superadmin/pages/Observe').then((m) => ({ default: m[name] })))
 const B = (name) => lazy(() => import('./superadmin/pages/Business').then((m) => ({ default: m[name] })))
 const A = (name) => lazy(() => import('./superadmin/pages/Analytics').then((m) => ({ default: m[name] })))
@@ -77,7 +79,7 @@ const Settings = {
 }
 
 const Loading = () => (
-  <p className="text-[12.5px] p-6" style={{ color: 'var(--text3)' }}>Loading…</p>
+  <p className="text-[length:calc(12.5px*var(--fz))] p-6" style={{ color: 'var(--text3)' }}>Loading…</p>
 )
 
 const P = (C) => <Suspense fallback={<Loading />}><C /></Suspense>
@@ -113,6 +115,8 @@ const router = createHashRouter([
       { path: 'analytics/clients', element: P(Analytics.Clients) },
       { path: 'analytics/activity', element: P(O('ClientActivityAnalytics')) },
       { path: 'errors', element: P(O('Errors')) },
+      { path: 'checkup', element: P(SaCheckup) },
+      { path: 'calendar', element: P(SaCalendar) },
 
       /* ZATCA Phase 2. Its own section rather than a tab under Platform: the
          24-hour reporting deadline is a legal obligation, not a device
