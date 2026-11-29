@@ -64,8 +64,15 @@ export function Typewriter({ phrases = AYN_WORDS, every = 10000, speed = 85, cla
 let busy = { reads: 0, writes: 0 }
 const listeners = new Set()
 const emit = () => listeners.forEach((l) => l({ ...busy }))
-export function trackRequest(method) {
-  const write = method !== 'GET'
+/* The eagle screen is only for a change the person just asked for (a click or key in the last 2 seconds).
+   Background calls — staying signed in, quiet re-reads, reports — never show it. */
+let lastAction = 0
+if (typeof window !== 'undefined') {
+  for (const ev of ['pointerdown', 'keydown']) window.addEventListener(ev, () => { lastAction = Date.now() }, true)
+}
+const BACKGROUND = /\/auth\/renew|\/telemetry|\/me$|\/emails\/check/
+export function trackRequest(method, path = '') {
+  const write = method !== 'GET' && !BACKGROUND.test(path) && Date.now() - lastAction < 2000
   busy = write ? { ...busy, writes: busy.writes + 1 } : { ...busy, reads: busy.reads + 1 }
   emit()
   return () => {
@@ -81,7 +88,7 @@ export function BlockUI() {
   /* Shown only when a change takes longer than a blink, so quick saves do not flash. No bar for reading. */
   useEffect(() => {
     if (!state.writes) { setVisible(false); return }
-    const t = setTimeout(() => setVisible(true), 300)
+    const t = setTimeout(() => setVisible(true), 600)
     return () => clearTimeout(t)
   }, [state.writes])
   if (!visible) return null

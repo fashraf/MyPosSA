@@ -40,7 +40,7 @@ const wait = (ms = 200) => new Promise((r) => setTimeout(r, ms))
 export async function request(method, path, body, retried = false) {
   /* Mock-mode firewall: nothing reaches the network while demo data is on. */
   if (DEMO_ON) throw new ApiError(503, `Offline demo: ${method} ${path} has no mock.`)
-  const done = trackRequest(method)
+  const done = trackRequest(method, path)
   const started = performance.now()
   let res
   try {

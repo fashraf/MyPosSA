@@ -79,7 +79,9 @@ const Settings = {
 }
 
 const Loading = () => (
-  <p className="text-[length:calc(12.5px*var(--fz))] p-6" style={{ color: 'var(--text3)' }}>Loading…</p>
+  /* Kept blank and quiet: a page's code arrives in a blink, and a "Loading…" line flashing on every page change
+     reads as the whole site refreshing. */
+  <div className="min-h-[50vh]" aria-busy="true" />
 )
 
 const P = (C) => <Suspense fallback={<Loading />}><C /></Suspense>
