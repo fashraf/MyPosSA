@@ -22,8 +22,10 @@ const matches = (f, kind) => !f || kind === f || (f === 'order' && kind === 'voi
 
 /** Overview → Today: who signed in today (and when), and everything that happened today across the clients. */
 export default function TodayPanels({ clientId }) {
-  const today = useData(() => observability.today(clientId), [clientId], 60000)
+  const today = useData(() => observability.today(clientId), [clientId])
   const [filter, setFilter] = useState('')
+  const [moreLogins, setMoreLogins] = useState(false)
+  const [moreFeed, setMoreFeed] = useState(false)
   const d = today.data
   const t = d?.totals ?? {}
   const chips = [
@@ -54,26 +56,37 @@ export default function TodayPanels({ clientId }) {
 
       <div className="grid gap-3 xl:grid-cols-2">
         <Panel title="Who signed in today" subtitle={d ? `${num(t.people ?? 0)} people · ${d.day}` : 'Reading…'} pad={false}>
-          <Table rows={(d?.logins ?? []).map((l) => ({ ...l, id: `${l.clientId}:${l.login}` }))} empty={today.busy ? 'Reading…' : 'Nobody has signed in today.'}
+          <Table pageSize={25} rows={(d?.logins ?? []).slice(0, moreLogins ? undefined : 10).map((l) => ({ ...l, id: `${l.clientId}:${l.login}` }))} empty={today.busy ? 'Reading…' : 'Nobody has signed in today.'}
             columns={[
               ['Person', (l) => <span className="flex flex-col"><b style={{ color: 'var(--text)' }}>{l.name}</b><span className="text-[length:calc(11.5px*var(--fz))]" style={{ color: 'var(--text3)' }} dir="ltr">{l.login}</span></span>],
               ...(clientId ? [] : [['Client', (l) => <ClientBadge id={l.clientId} name={l.client} size={22} />]]),
               ['Role', (l) => (l.role ?? '—').replace('rol_', '')],
               ['Last sign-in', (l) => <span className="flex flex-col"><Stamp at={l.last} /><span className="text-[length:calc(11.5px*var(--fz))]" style={{ color: 'var(--text3)' }}>{l.count > 1 ? `${num(l.count)} times · first ${clock(l.first)}` : 'Once today'}</span></span>],
             ]} />
+          {(d?.logins?.length ?? 0) > 10 && <ShowMore open={moreLogins} total={(d?.logins?.length ?? 0)} onClick={() => setMoreLogins((v) => !v)} />}
         </Panel>
 
         <Panel title="Today's activity" subtitle="Sign-ins, orders, new users, errors and messages, newest first" pad={false}
                right={<Segmented value={filter} onChange={setFilter} options={FILTERS} />}>
-          <Table rows={feed.map((f, i) => ({ ...f, id: i }))} empty={today.busy ? 'Reading…' : 'Nothing yet today.'}
+          <Table pageSize={25} rows={feed.slice(0, moreFeed ? undefined : 10).map((f, i) => ({ ...f, id: i }))} empty={today.busy ? 'Reading…' : 'Nothing yet today.'}
             columns={[
               ['When', (f) => <Stamp at={f.at} />],
               ['What', (f) => { const k = KIND[f.kind] ?? KIND.message; const Icon = k.icon; return <Pill tone={k.tone}><Icon className="w-3 h-3 inline -mt-0.5 me-1" />{k.label}</Pill> }],
               ['Details', (f) => <span className="flex flex-col"><span style={{ color: 'var(--text)' }}>{f.title}</span>{f.detail && <span className="text-[length:calc(11.5px*var(--fz))] truncate" style={{ color: 'var(--text3)' }}>{f.detail}</span>}</span>, { max: 360 }],
               ...(clientId ? [] : [['Client', (f) => <ClientBadge id={f.clientId} name={f.client} size={22} />]]),
             ]} />
+          {feed.length > 10 && <ShowMore open={moreFeed} total={feed.length} onClick={() => setMoreFeed((v) => !v)} />}
         </Panel>
       </div>
     </div>
+  )
+}
+
+function ShowMore({ open, total, onClick }) {
+  return (
+    <button type="button" onClick={onClick} className="w-full py-2.5 text-[length:calc(12px*var(--fz))] font-medium border-t hover:bg-black/[.02]"
+            style={{ borderColor: 'var(--border)', color: 'var(--text2)' }}>
+      {open ? 'Show the latest 10 only' : `Show more (${total})`}
+    </button>
   )
 }

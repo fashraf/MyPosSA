@@ -2,7 +2,7 @@ import { Fragment, useState } from 'react'
 import Copyable from '../components/Copyable'
 import {
   AtSign, BadgeCheck, Ban, RefreshCw, CheckCircle2, Database, FolderOpen, HardDrive, LifeBuoy,
-  Mail, Pencil, Phone, Rows3, Smartphone, Store, TrendingUp, User, Users,
+  Clock, LogIn, Mail, Pencil, Phone, Rows3, ShoppingBag, Smartphone, Store, TrendingUp, User, Users,
 } from 'lucide-react'
 import { Link, useParams } from 'react-router-dom'
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
@@ -168,11 +168,11 @@ export default function ClientDetail() {
               <div className="p-5 space-y-5">
                 {/* The journey first — it frames everything below it. */}
                 <section>
-                  <p className="text-[length:calc(12.5px*var(--fz))] font-bold uppercase tracking-widest mb-3"
+                  <p className="text-[length:calc(11.5px*var(--fz))] font-bold uppercase tracking-widest mb-2"
                      style={{ color: 'var(--text3)' }}>Client journey</p>
-                  <div className="rounded-xl border p-4"
+                  <div className="rounded-xl border px-3 py-2.5"
                        style={{ background: 'var(--bg2)', borderColor: 'var(--border)' }}>
-                    <HorizontalTimeline points={journey(c)} />
+                    <HorizontalTimeline compact points={journey(c)} />
                   </div>
                 </section>
 
@@ -207,6 +207,9 @@ export default function ClientDetail() {
                   </div>
                 </section>
 
+                {/* Today at this client, in the same shape as the point of contact. */}
+                <ClientToday id={id} />
+
               <div className="grid gap-5" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))' }}>
                 <Facts title="Scale" rows={[
                   ['Branches', num(c.branches)], ['POS devices', num(c.devices)],
@@ -230,10 +233,10 @@ export default function ClientDetail() {
                   ['Business type', c.businessType]]} />
 
                 <Facts title="Activity" rows={[
-                  ['Last login', ago(c.lastLoginAt) + ' ago'],
-                  ['Last transaction', ago(c.lastTransactionAt) + ' ago'],
+                  ['Last login', ago(c.lastLoginAt)],
+                  ['Last transaction', ago(c.lastTransactionAt)],
                   ['Last POS sync', devices.data?.length
-                    ? ago(devices.data.map((d) => d.lastSeenAt).sort().at(-1)) + ' ago' : '—'],
+                    ? ago(devices.data.map((d) => d.lastSeenAt).sort().at(-1)) : '—'],
                   ['API error rate', `${c.apiErrorRate}%`]]} />
 
                 {c.health?.reasons?.length > 0 && (
@@ -344,7 +347,7 @@ export default function ClientDetail() {
                           {LIFECYCLE[d.status]?.label ?? d.status}
                         </span>) },
                       { key: 'lastOnlineAt', label: 'Last online', dim: true,
-                        render: (d) => (d.lastOnlineAt ? `${ago(d.lastOnlineAt)} ago` : '—') },
+                        render: (d) => (d.lastOnlineAt ? ago(d.lastOnlineAt) : '—') },
                       { key: 'warrantyEndsOn', label: 'Warranty', render: (d) => {
                         const left = Math.round((new Date(d.warrantyEndsOn) - Date.now()) / 864e5)
                         return (
@@ -382,7 +385,7 @@ export default function ClientDetail() {
                       { key: 'createdBy', label: 'Created by', dim: true, render: (u) => u.createdBy ?? 'Client' },
                       { key: 'branchName', label: 'Branch', dim: true },
                       { key: 'lastLoginAt', label: 'Last login', dim: true,
-                        render: (u) => ago(u.lastLoginAt) + ' ago' },
+                        render: (u) => ago(u.lastLoginAt) },
                       { key: 'status', label: 'Status',
                         render: (u) => <StatusBadge status={u.status === 'active' ? 'active' : 'suspended'} label={u.status === 'active' ? 'Active' : 'Deactivated'} /> },
                       { key: 'action', label: '', align: 'right',
@@ -805,5 +808,42 @@ function ClientMessaging({ id }) {
       load={() => observability.clientMessaging(id).then((r) => { setHasDefault(r.hasDefault); return r.profile })}
       save={(body) => observability.saveClientMessaging(id, body)}
       test={(body) => observability.testClientMessaging(id, body)} />
+  )
+}
+
+/** Client → Overview → Today: the day's session (when it opened), sign-ins (how many, first and last person), orders. */
+function ClientToday({ id }) {
+  const t = usePanel(() => observability.today(id), [id])
+  const d = t.data
+  const session = d?.sessions?.[0]
+  const logins = d?.logins ?? []
+  const byTime = [...logins].sort((a, b) => new Date(a.first) - new Date(b.first))
+  const first = byTime[0]
+  const last = [...logins].sort((a, b) => new Date(b.last) - new Date(a.last))[0]
+  const clock = (at) => (at ? new Date(at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) : '—')
+  const cells = [
+    [Clock, "Today's session", session ? `#${session.sessionNo} · opened ${clock(session.openedAt)}` : 'Not opened today',
+      session ? `${session.openedBy ?? '—'}${session.closedAt ? ` · closed ${clock(session.closedAt)}` : ' · open now'}` : null],
+    [LogIn, 'Sign-ins today', num(d?.totals?.logins ?? 0), `${num(d?.totals?.people ?? 0)} people`],
+    [User, 'First in', first ? first.name : '—', first ? clock(first.first) : null],
+    [User, 'Last in', last ? last.name : '—', last ? clock(last.last) : null],
+    [ShoppingBag, 'Orders today', num(d?.totals?.orders ?? 0), sar(d?.totals?.salesH ?? 0)],
+  ]
+  return (
+    <section>
+      <p className="text-[length:calc(12.5px*var(--fz))] font-bold uppercase tracking-widest mb-3" style={{ color: 'var(--text3)' }}>
+        Today{d?.day ? ` · ${d.day}` : ''}
+      </p>
+      <div className="rounded-xl border p-4 grid gap-4"
+           style={{ background: 'var(--bg2)', borderColor: 'var(--border)', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))' }}>
+        {t.error ? <p style={{ color: 'var(--danger)' }}>{t.error.message}</p> : cells.map(([Icon, k, v, sub]) => (
+          <div key={k} className="min-w-0">
+            <p className="text-[length:calc(12.5px*var(--fz))] flex items-center gap-1.5" style={{ color: 'var(--text3)' }}><Icon className="w-3.5 h-3.5" /> {k}</p>
+            <p className="text-[length:calc(12.5px*var(--fz))] mt-1 truncate font-medium" style={{ color: 'var(--text)' }} title={String(v)}>{t.loading && !d ? '…' : v}</p>
+            {sub && <p className="text-[length:calc(11.5px*var(--fz))] truncate" style={{ color: 'var(--text3)' }}>{sub}</p>}
+          </div>
+        ))}
+      </div>
+    </section>
   )
 }

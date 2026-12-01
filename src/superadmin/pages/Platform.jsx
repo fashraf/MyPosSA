@@ -122,7 +122,7 @@ export function Users() {
               { key: 'username', label: 'Username', dim: true },
               { key: 'role', label: 'Role', dim: true },
               { key: 'createdBy', label: 'Created by', dim: true },
-              { key: 'lastLoginAt', label: 'Last login', dim: true, render: (u) => (u.lastLoginAt ? ago(u.lastLoginAt) + ' ago' : 'Never') },
+              { key: 'lastLoginAt', label: 'Last login', dim: true, render: (u) => (u.lastLoginAt ? ago(u.lastLoginAt) : 'Never') },
               { key: 'status', label: 'Status',
                 render: (u) => <StatusBadge status={u.status === 'active' ? 'active' : 'suspended'} /> },
             ]} />
@@ -281,7 +281,7 @@ export function Health() {
               <MiniKpi label="Failed jobs" value={h.metrics.failedJobs}
                        previous={h.metrics.failedJobsPrevious} invert format={num} />
               <MiniKpi label="Last backup" value={h.metrics.lastBackupAt}
-                       format={(v) => `${ago(v)} ago`} hint={when(h.metrics.lastBackupAt)} />
+                       format={(v) => ago(v)} hint={when(h.metrics.lastBackupAt)} />
             </div>
           )}
         </>

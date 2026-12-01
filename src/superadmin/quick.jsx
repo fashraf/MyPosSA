@@ -39,7 +39,7 @@ export function PulseOrb() {
     setBusy(true)
     return observability.pulse().then(setD).catch(() => {}).finally(() => setBusy(false))
   }, [])
-  useEffect(() => { load(); const t = setInterval(load, 120000); return () => clearInterval(t) }, [load])
+  useEffect(() => { load() }, [load])
 
   /* Dragging moves it up and down the right edge; a click without movement opens the details. */
   const down = (e) => { drag.current = { start: e.clientY, y, moved: false }; e.currentTarget.setPointerCapture(e.pointerId) }

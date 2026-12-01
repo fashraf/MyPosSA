@@ -317,7 +317,7 @@ export function ZatcaOverview() {
                         {d.name}
                       </p>
                       <p className="text-[length:calc(12.5px*var(--fz))] truncate" style={{ color: 'var(--text3)' }}>
-                        {d.merchantName} · last contact {ago(d.lastContactAt)} ago
+                        {d.merchantName} · last contact {ago(d.lastContactAt)}
                         {d.blockedBy ? ` · ${d.blockedBy}` : ''}
                       </p>
                     </div>

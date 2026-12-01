@@ -44,7 +44,7 @@ function changeRows(a, b, isDefault) {
  * One email (SMTP) + SMS account. For a client it can follow the platform default or have its own.
  * Save asks for confirmation; Test sends a real email/SMS and the result is written to the message log.
  */
-export default function MessagingForm({ load, save, test, isDefault = false, hasDefault = true }) {
+export default function MessagingForm({ load, save, test, isDefault = false, hasDefault = true, loadDefault }) {
   const toast = useToast()
   const [p, setP] = useState(null)
   const [orig, setOrig] = useState(null)
@@ -52,8 +52,21 @@ export default function MessagingForm({ load, save, test, isDefault = false, has
   const [confirm, setConfirm] = useState(false)
   const [to, setTo] = useState({ email: '', mobile: '' })
   const [results, setResults] = useState(null)
-  const reload = () => load().then((r) => { const v = { smtpSecurity: 'ssl', smtpPort: 465, ...r, smtpPassword: '', smsKey: '' }; setP(v); setOrig(v) }).catch((e) => toast.error('Could not load', e.message))
+  const [loadError, setLoadError] = useState(null)
+  const [def, setDef] = useState(null)
+  const reload = () => {
+    setLoadError(null)
+    if (loadDefault) loadDefault().then(setDef).catch(() => setDef(null))
+    return load().then((r) => { const v = { smtpSecurity: 'ssl', smtpPort: 465, ...(r ?? {}), smtpPassword: '', smsKey: '' }; setP(v); setOrig(v) })
+      .catch((e) => setLoadError(e.message || 'The server did not answer.'))
+  }
   useEffect(() => { reload() }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  /* Never stuck on "Reading…": a failed read says why, with Try again. */
+  if (loadError) return (
+    <Note tone="bad" title="Could not read the email and SMS settings">
+      {loadError} <button onClick={reload} className="underline ms-1">Try again</button>
+    </Note>
+  )
   if (!p) return <p style={{ color: 'var(--text3)' }}>Reading…</p>
   const set = (k) => (v) => setP((c) => ({ ...c, [k]: v?.target ? v.target.value : v }))
   const own = isDefault || !p.useDefault
@@ -79,6 +92,7 @@ export default function MessagingForm({ load, save, test, isDefault = false, has
         </div>
       )}
 
+      {!own && <AccountSummary title="The default account this client sends with" a={def} />}
       {own && (
         <div className="grid gap-4 lg:grid-cols-2">
           <div className="ayn-card p-4 space-y-3">
@@ -138,6 +152,41 @@ export default function MessagingForm({ load, save, test, isDefault = false, has
                  : p.useDefault ? 'This client will send with the default account from the next message.' : 'Only this client\'s emails and SMS change, from the next message.'}
                changes={changeRows(orig ?? {}, p, isDefault)} />
       <p className="flex items-center gap-1.5 text-[length:calc(11px*var(--fz))]" style={{ color: 'var(--text3)' }}><ShieldCheck className="w-3.5 h-3.5" /> Passwords and keys are encrypted and never sent back to the browser.</p>
+    </div>
+  )
+}
+
+/** Read-only view of an account (the default one a client follows): what is set and what is missing. */
+function AccountSummary({ title, a }) {
+  if (!a) return <Note tone="warn" title="No default account yet">Nothing is set on Health → Messaging → Default account, so this client cannot send email or SMS until one is saved there, or the client gets its own.</Note>
+  const emailReady = a.emailEnabled && a.smtpHost && a.fromEmail
+  const smsReady = a.smsEnabled && a.smsProvider && a.smsKeySet
+  const Row = ({ k, v }) => (
+    <div className="flex justify-between gap-3 py-1 border-b border-dotted text-[length:calc(12.5px*var(--fz))]" style={{ borderColor: 'var(--border2)' }}>
+      <span style={{ color: 'var(--text3)' }}>{k}</span><span className="truncate" style={{ color: 'var(--text)' }} dir="ltr">{v || '—'}</span>
+    </div>
+  )
+  return (
+    <div className="space-y-2">
+      <p className="text-[length:calc(11px*var(--fz))] font-semibold uppercase tracking-wider" style={{ color: 'var(--text3)' }}>{title}</p>
+      <div className="grid gap-4 lg:grid-cols-2">
+        <div className="ayn-card p-4">
+          <div className="flex items-center gap-2 mb-2"><Mail className="w-4 h-4" /><b style={{ color: 'var(--text)' }}>Email (SMTP)</b><span className="flex-1" />
+            <span className="text-[length:calc(11.5px*var(--fz))] font-medium" style={{ color: emailReady ? 'var(--success)' : 'var(--danger)' }}>{emailReady ? 'Ready' : a.emailEnabled ? 'Incomplete' : 'Off'}</span></div>
+          <Row k="Host" v={a.smtpHost && `${a.smtpHost}:${a.smtpPort ?? ''}`} />
+          <Row k="Security" v={SECURITY[a.smtpSecurity] ?? a.smtpSecurity} />
+          <Row k="Username" v={a.smtpUser} />
+          <Row k="Password" v={a.smtpPasswordSet ? 'Saved (hidden)' : 'Not set'} />
+          <Row k="From" v={a.fromEmail && `${a.fromName ? `${a.fromName} ` : ''}<${a.fromEmail}>`} />
+        </div>
+        <div className="ayn-card p-4">
+          <div className="flex items-center gap-2 mb-2"><MessageSquare className="w-4 h-4" /><b style={{ color: 'var(--text)' }}>SMS</b><span className="flex-1" />
+            <span className="text-[length:calc(11.5px*var(--fz))] font-medium" style={{ color: smsReady ? 'var(--success)' : 'var(--text3)' }}>{smsReady ? 'Ready' : a.smsEnabled ? 'Incomplete' : 'Off'}</span></div>
+          <Row k="Provider" v={a.smsProvider} />
+          <Row k="Sender" v={a.smsSender} />
+          <Row k="Key" v={a.smsKeySet ? 'Saved (hidden)' : 'Not set'} />
+        </div>
+      </div>
     </div>
   )
 }

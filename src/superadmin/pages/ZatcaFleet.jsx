@@ -209,7 +209,7 @@ export function ZatcaDevices() {
       sortValue: (r) => (r.lastContactAt ? new Date(r.lastContactAt).getTime() : 0),
       render: (r) => (
         <span style={{ color: r.online ? 'var(--text2)' : 'var(--danger)' }}>
-          {r.lastContactAt ? `${ago(r.lastContactAt)} ago` : 'never'}
+          {r.lastContactAt ? ago(r.lastContactAt) : 'never'}
         </span>
       ) },
     { key: 'onDevice', label: 'Held', sortValue: (r) => r.onDevice,
@@ -298,7 +298,7 @@ function DeviceSheet({ device: d, onClose }) {
             ? <Copyable value={d.pih} label={`${d.pih.slice(0, 24)}…`} />
             : 'No documents signed yet'],
           ['Last upload', d.lastUploadAt ? when(d.lastUploadAt) : 'never'],
-          ['Last contact', d.lastContactAt ? `${when(d.lastContactAt)} (${ago(d.lastContactAt)} ago)` : 'never'],
+          ['Last contact', d.lastContactAt ? `${when(d.lastContactAt)} (${ago(d.lastContactAt)})` : 'never'],
         ]} />
         <p className="text-[length:calc(12.5px*var(--fz))] mt-2" style={{ color: 'var(--text3)' }}>
           PIH on the terminal is base64(hex(sha256)) — 88 characters. The declared invoice hash is
@@ -386,7 +386,7 @@ export function ZatcaDocuments() {
                        filters={[{ key: 'state', label: 'State' },
                                  { key: 'merchantName', label: 'Merchant' }]}
                        initialSort={{ key: 'issuedAt', dir: 'desc' }}
-                       pageSize={15} onRowClick={setOpen} empty="No documents." />
+                       pageSize={25} onRowClick={setOpen} empty="No documents." />
           </Async>
         </div>
       </div>

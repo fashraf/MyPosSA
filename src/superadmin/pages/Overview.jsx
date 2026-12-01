@@ -69,7 +69,7 @@ export default function Overview() {
       <div className="grid gap-3 xl:grid-cols-2">
         <Panel title="Clients needing attention" subtitle="Each with the reason" pad={false}
                right={<Link to="/superadmin/clients" className="text-[length:calc(12px*var(--fz))] hover:underline" style={{ color: 'var(--text2)' }}>All clients →</Link>}>
-          <Table rows={(attention.data ?? []).filter((c) => !clientId || c.id === clientId)} empty="No client needs attention." onRow={(c) => navigate(`/superadmin/clients/${c.id}`)}
+          <Table pageSize={10} rows={(attention.data ?? []).filter((c) => !clientId || c.id === clientId)} empty="No client needs attention." onRow={(c) => navigate(`/superadmin/clients/${c.id}`)}
             columns={[
               ['Client', (c) => <Link to={`/superadmin/clients/${c.id}`} className="hover:underline"><ClientBadge id={c.id} name={c.name} size={28} nameClass="font-medium" /></Link>],
               ['Why', (c) => <span title={c.otherIssues?.join('\n') || undefined}>{c.issue}{c.otherIssues?.length ? ` (+${c.otherIssues.length})` : ''}</span>],
@@ -78,7 +78,7 @@ export default function Overview() {
         </Panel>
         <Panel title="Recent activity" subtitle="The last 10 things clients did" pad={false}
                right={<Link to="/superadmin/audit/activity" className="text-[length:calc(12px*var(--fz))] hover:underline" style={{ color: 'var(--text2)' }}>All →</Link>}>
-          <Table rows={(activity.data?.items ?? []).slice(0, 10).map((a, i) => ({ ...a, id: i }))} empty="No activity yet."
+          <Table pageSize={10} rows={(activity.data?.items ?? []).slice(0, 10).map((a, i) => ({ ...a, id: i }))} empty="No activity yet."
             columns={[
               ['When', (a) => <span title={a.at}>{ago(a.at)}</span>],
               ['Client', (a) => a.client],

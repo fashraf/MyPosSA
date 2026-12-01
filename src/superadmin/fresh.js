@@ -1,6 +1,5 @@
-/* Silent sync. Every panel re-reads its data in the background (every minute, when the tab comes back, or when the
-   Refresh button is pressed) and keeps showing the old figures until the new ones arrive — nothing blanks or flashes.
-   The top bar shows when data last arrived. */
+/* Refresh on demand. Every panel registers here; the Refresh button re-reads them all and they keep showing the old
+   figures until the new ones arrive. The top bar shows when data last arrived. */
 const subs = new Set()
 let last = null
 let listeners = new Set()
@@ -12,9 +11,5 @@ export function onFetched(f) { listeners.add(f); return () => listeners.delete(f
 export function onRefresh(f) { subs.add(f); return () => subs.delete(f) }
 export function refreshAll() { subs.forEach((f) => f()) }
 
-if (typeof window !== 'undefined') {
-  setInterval(() => { if (document.visibilityState === 'visible') refreshAll() }, SYNC_EVERY)
-  document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible' && last && Date.now() - last > SYNC_EVERY / 2) refreshAll()
-  })
-}
+/* No automatic re-reading: pages read once when opened, and again only when Refresh is pressed (the page
+   re-reading by itself every minute looked like the app was always refreshing). */

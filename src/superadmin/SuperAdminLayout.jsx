@@ -304,7 +304,7 @@ function NazadCredit({ open }) {
     <div className="px-3 pb-2">
       <a href="https://nazadapp.com" target="_blank" rel="noopener noreferrer" title="Powered by Nazad · Proudly made in KSA · Riyadh"
          className={`flex items-center gap-2.5 rounded-xl p-1.5 transition-colors hover:bg-black/[.04] ${open ? '' : 'justify-center'}`}>
-        <img src="/nazad-mark.svg" alt="Nazad" className="shrink-0 rounded-[10px]" style={{ width: open ? 40 : 32, height: open ? 40 : 32 }} />
+        <img src="/nazad-mark.svg" alt="Nazad" className="shrink-0 rounded-[14px]" style={{ width: open ? 60 : 32, height: open ? 60 : 32 }} />
         {open && (
           <span className="min-w-0">
             <span className="block text-[length:calc(12px*var(--fz))] font-medium" style={{ color: 'var(--text2)' }}>Powered by Nazad</span>
