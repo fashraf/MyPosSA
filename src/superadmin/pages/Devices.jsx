@@ -145,7 +145,7 @@ export default function Devices() {
                   {LIFECYCLE[d.status].label}
                 </span>) },
               { key: 'lastOnlineAt', label: 'Last online', dim: true,
-                render: (d) => (d.lastOnlineAt ? `${ago(d.lastOnlineAt)} ago` : '—') },
+                render: (d) => (d.lastOnlineAt ? ago(d.lastOnlineAt) : '—') },
               { key: 'warrantyEndsOn', label: 'Warranty', render: (d) => {
                 const left = Math.round((new Date(d.warrantyEndsOn) - Date.now()) / 864e5)
                 return (
@@ -216,7 +216,7 @@ function DeviceSheet({ device, onClose, onEdit, onMove }) {
               ['Branch', device.branchName ?? '—'],
               ['Terminal', device.terminalId ?? '—'],
               ['Installed', onDate(device.installedOn)],
-              ['Last online', device.lastOnlineAt ? `${ago(device.lastOnlineAt)} ago` : 'never'],
+              ['Last online', device.lastOnlineAt ? ago(device.lastOnlineAt) : 'never'],
               ['Purchased', onDate(device.purchasedOn)],
               ['Warranty', left < 0 ? `expired ${onDate(device.warrantyEndsOn)}`
                                     : `${left} days · ${onDate(device.warrantyEndsOn)}`]]} />

@@ -27,7 +27,8 @@ function useData(load, deps = [], every = 0) {
   }, deps)
   useEffect(() => { run() }, [run])
   useEffect(() => onRefresh(run), [run])
-  useEffect(() => { if (!every) return; const t = setInterval(run, every); return () => clearInterval(t) }, [run, every])
+  /* `every` is kept for callers but no longer polls: data is read on open and on Refresh only. */
+  void every
   return { data, error, busy, reload: run }
 }
 

@@ -21,7 +21,7 @@ export function FreshBar() {
   return (
     <div className="flex items-center gap-2 shrink-0">
       <span className="hidden md:inline text-[length:calc(11.5px*var(--fz))] tabular-nums whitespace-nowrap" style={{ color: 'var(--text3)' }}
-            title="Figures update by themselves every minute without reloading the page">
+            title="Figures are read when a page opens. Press Refresh to read them again.">
         {at ? <>Last fetched {stampOf(at)} · {agoOf(at)}</> : 'Fetching…'}
       </span>
       <button onClick={() => { setSpin(true); refreshAll(); setTimeout(() => setSpin(false), 4000) }}

@@ -166,7 +166,7 @@ export const sar = (h) =>
 
 export const ago = (iso) => {
   if (!iso) return 'never'
-  const m = Math.round((Date.now() - new Date(iso).getTime()) / 60000)
+  const m = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000))
   if (m < 1) return 'just now'
   if (m < 60) return `${m}m ago`
   if (m < 1440) return `${Math.round(m / 60)}h ago`

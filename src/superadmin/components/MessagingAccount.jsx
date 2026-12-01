@@ -14,12 +14,14 @@ const tone = (s) => (s === 'sent' ? 'ok' : s === 'failed' ? 'bad' : 'neutral')
  * Configure (email and SMS side by side, save, test) and Log (what went, to whom, and the result).
  */
 export default function MessagingAccount({ clientId = null, isDefault = false, hasDefault, load, save, test }) {
+  /* A client following the default account sees that account's details (read-only). */
+  const loadDefault = isDefault ? undefined : () => observability.messagingDefault().then((d) => (d && (d.smtpHost || d.smsProvider || d.updatedAt) ? d : null))
   const [tab, setTab] = useState('configure')
   return (
     <div className="space-y-4">
       <Segmented value={tab} onChange={setTab} options={[['configure', 'Configure'], ['log', 'Log']]} />
       {tab === 'configure'
-        ? <MessagingForm isDefault={isDefault} hasDefault={hasDefault} load={load} save={save} test={test} />
+        ? <MessagingForm isDefault={isDefault} hasDefault={hasDefault} load={load} save={save} test={test} loadDefault={loadDefault} />
         : <MessageLog clientId={clientId} account={isDefault ? 'default' : undefined} />}
     </div>
   )

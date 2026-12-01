@@ -133,7 +133,7 @@ export default function NotificationBell({ items = [], onRead }) {
                           </span>
                           <span className="block text-[length:calc(12.5px*var(--fz))] mt-0.5" style={{ color: 'var(--text3)' }}
                                 title={when(a.at)}>
-                            {a.clientName ? `${a.clientName} · ` : ''}{ago(a.at)} ago
+                            {a.clientName ? `${a.clientName} · ` : ''}{ago(a.at)}
                           </span>
                         </span>
                       </button>

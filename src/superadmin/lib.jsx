@@ -30,13 +30,15 @@ export const sarExact = (h) =>
 
 export const num = (n) => (n ?? 0).toLocaleString('en')
 
+/** "just now", "12 min ago", "3 h ago", "2 d ago". Never negative: a time slightly ahead of this computer's clock
+   (the two clocks differ) reads as "just now", not "-3609 sec ago". */
 export const ago = (iso) => {
   if (!iso) return 'never'
-  const s = Math.round((Date.now() - new Date(iso)) / 1000)
-  if (s < 60) return `${s} sec`
-  if (s < 3600) return `${Math.round(s / 60)} min`
-  if (s < 86400) return `${Math.round(s / 3600)} h`
-  return `${Math.round(s / 86400)} d`
+  const s = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 1000))
+  if (s < 60) return 'just now'
+  if (s < 3600) return `${Math.floor(s / 60)} min ago`
+  if (s < 86400) return `${Math.floor(s / 3600)} h ago`
+  return `${Math.floor(s / 86400)} d ago`
 }
 
 export const when = (iso) =>

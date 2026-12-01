@@ -177,7 +177,7 @@ export function ZatcaOnboardingBoard() {
                                   style={{ background: st?.tone }} />
                             {st?.label}
                             <span style={{ color: 'var(--text3)' }}>
-                              · last contact {d.lastContactAt ? `${ago(d.lastContactAt)} ago` : 'never'}
+                              · last contact {d.lastContactAt ? ago(d.lastContactAt) : 'never'}
                             </span>
                           </span>
                         </div>
