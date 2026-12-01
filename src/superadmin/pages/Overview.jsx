@@ -76,14 +76,14 @@ export default function Overview() {
               ['Priority', (c) => <Pill tone={c.priority === 'high' ? 'bad' : 'warn'}>{c.priority}</Pill>],
             ]} />
         </Panel>
-        <Panel title="Recent activity" subtitle="The last 10 things clients did" pad={false}
+        <Panel title="Recent activity" subtitle="The last 10 things people did (sign-ins, sales, changes). Background syncing is not shown." pad={false}
                right={<Link to="/superadmin/audit/activity" className="text-[length:calc(12px*var(--fz))] hover:underline" style={{ color: 'var(--text2)' }}>All →</Link>}>
           <Table pageSize={10} rows={(activity.data?.items ?? []).slice(0, 10).map((a, i) => ({ ...a, id: i }))} empty="No activity yet."
             columns={[
               ['When', (a) => <span title={a.at}>{ago(a.at)}</span>],
               ['Client', (a) => a.client],
               ['Who', (a) => a.user ?? '—'],
-              ['What', (a) => <Pill tone={a.result !== 'success' ? 'bad' : /VOID|DELETE/.test(a.action) ? 'warn' : 'neutral'}>{a.action.replaceAll('_', ' ').toLowerCase()}</Pill>],
+              ['What', (a) => <Pill tone={a.result !== 'success' || a.action === 'LOGIN_FAILED' ? 'bad' : /VOID|DELETE/.test(a.action) ? 'warn' : 'neutral'}>{a.what ?? a.action.replaceAll('_', ' ').toLowerCase()}</Pill>],
               ['Area', (a) => a.module],
             ]} />
         </Panel>
