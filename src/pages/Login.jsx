@@ -86,7 +86,13 @@ export default function Login() {
             ))}
           </div>
         </div>
-        <p className="relative text-[length:calc(11.5px*var(--fz))] opacity-50">© {new Date().getFullYear()} Ayn · wateeq.com · v{APP_VERSION}</p>
+        <div className="relative flex items-end justify-between gap-4">
+          <p className="text-[length:calc(11.5px*var(--fz))] opacity-50">© {new Date().getFullYear()} Ayn · wateeq.com · v{APP_VERSION}</p>
+          <a href="https://nazadapp.com" target="_blank" rel="noopener noreferrer" className="flex items-center gap-2.5 opacity-80 hover:opacity-100">
+            <img src="/nazad-mark.svg" alt="Nazad" className="w-10 h-10 rounded-[10px]" />
+            <span className="text-[length:calc(11.5px*var(--fz))] leading-tight"><span className="block font-medium">Powered by Nazad</span><span className="block opacity-60">Proudly made in KSA · Riyadh</span></span>
+          </a>
+        </div>
       </aside>
 
       <main className="relative flex flex-col items-center justify-center p-5 sm:p-10">
@@ -187,6 +193,12 @@ export default function Login() {
           )}
         </div>
         <p className="text-center text-[length:calc(11.5px*var(--fz))]" style={{ color: 'var(--text3)' }}>Protected area · every sign-in is recorded</p>
+        {/* Phones and tablets: the small Nazad credit (the brand panel is hidden). */}
+        <a href="https://nazadapp.com" target="_blank" rel="noopener noreferrer" className="lg:hidden mx-auto flex w-fit flex-col items-center text-center pt-2">
+          <img src="/nazad-mark.svg" alt="Nazad" className="w-14 h-14 rounded-[14px]" />
+          <span className="mt-1.5 text-[length:calc(11.5px*var(--fz))] font-medium" style={{ color: 'var(--text2)' }}>Powered by Nazad</span>
+          <span className="text-[length:calc(10.5px*var(--fz))]" style={{ color: 'var(--text3)' }}>Proudly made in KSA · Riyadh</span>
+        </a>
         </div>
       </main>
         {DEMO_ON && (<div className="lg:col-span-2 p-5">

@@ -21,6 +21,24 @@ const Toggle = ({ on, onChange, label }) => (
   </button>
 )
 const PROVIDERS = [['taqnyat', 'Taqnyat'], ['unifonic', 'Unifonic'], ['msegat', 'Msegat']]
+const SECURITY = { ssl: 'SSL/TLS', starttls: 'STARTTLS', none: 'None' }
+const onOff = (v) => (v ? 'On' : 'Off')
+
+/** What Save will change, as [label, from, to]; secrets show only "kept" or "new". */
+function changeRows(a, b, isDefault) {
+  const rows = []
+  if (!isDefault) rows.push(['Account', a.useDefault ? 'Default account' : 'Own account', b.useDefault ? 'Default account' : 'Own account'])
+  if (!isDefault && b.useDefault) return rows
+  rows.push(
+    ['Email', onOff(a.emailEnabled), onOff(b.emailEnabled)], ['SMTP host', a.smtpHost, b.smtpHost], ['Port', a.smtpPort, b.smtpPort],
+    ['Security', SECURITY[a.smtpSecurity] ?? a.smtpSecurity, SECURITY[b.smtpSecurity] ?? b.smtpSecurity], ['Username', a.smtpUser, b.smtpUser],
+    ['Password', a.smtpPasswordSet ? 'Saved' : 'None', b.smtpPassword ? 'New password' : a.smtpPasswordSet ? 'Saved' : 'None'],
+    ['From address', a.fromEmail, b.fromEmail], ['From name', a.fromName, b.fromName], ['Reply-to', a.replyTo, b.replyTo],
+    ['SMS', onOff(a.smsEnabled), onOff(b.smsEnabled)], ['SMS provider', a.smsProvider, b.smsProvider], ['Sender name', a.smsSender, b.smsSender],
+    ['SMS key', a.smsKeySet ? 'Saved' : 'None', b.smsKey ? 'New key' : a.smsKeySet ? 'Saved' : 'None'],
+  )
+  return rows
+}
 
 /**
  * One email (SMTP) + SMS account. For a client it can follow the platform default or have its own.
@@ -29,11 +47,12 @@ const PROVIDERS = [['taqnyat', 'Taqnyat'], ['unifonic', 'Unifonic'], ['msegat', 
 export default function MessagingForm({ load, save, test, isDefault = false, hasDefault = true }) {
   const toast = useToast()
   const [p, setP] = useState(null)
+  const [orig, setOrig] = useState(null)
   const [busy, setBusy] = useState(false)
   const [confirm, setConfirm] = useState(false)
   const [to, setTo] = useState({ email: '', mobile: '' })
   const [results, setResults] = useState(null)
-  const reload = () => load().then((r) => setP({ smtpSecurity: 'ssl', smtpPort: 465, ...r, smtpPassword: '', smsKey: '' })).catch((e) => toast.error('Could not load', e.message))
+  const reload = () => load().then((r) => { const v = { smtpSecurity: 'ssl', smtpPort: 465, ...r, smtpPassword: '', smsKey: '' }; setP(v); setOrig(v) }).catch((e) => toast.error('Could not load', e.message))
   useEffect(() => { reload() }, []) // eslint-disable-line react-hooks/exhaustive-deps
   if (!p) return <p style={{ color: 'var(--text3)' }}>Reading…</p>
   const set = (k) => (v) => setP((c) => ({ ...c, [k]: v?.target ? v.target.value : v }))
@@ -51,7 +70,7 @@ export default function MessagingForm({ load, save, test, isDefault = false, has
   }
 
   return (
-    <div className="space-y-4 max-w-4xl">
+    <div className="space-y-4">
       {!isDefault && (
         <div className="ayn-card p-3 flex flex-wrap items-center gap-3">
           <Segmented value={p.useDefault ? 'default' : 'own'} onChange={(v) => setP((c) => ({ ...c, useDefault: v === 'default' }))}
@@ -113,8 +132,11 @@ export default function MessagingForm({ load, save, test, isDefault = false, has
         </div>
       </Section>
 
-      <Confirm open={confirm} title="Save these email and SMS settings?" onCancel={() => setConfirm(false)} onConfirm={doSave} confirmLabel="Confirm and save"
-               body={!isDefault && p.useDefault ? 'This client will send with the default account.' : `Email ${p.emailEnabled ? `on via ${p.smtpHost || '—'}:${p.smtpPort || '—'}` : 'off'} · SMS ${p.smsEnabled ? `on via ${p.smsProvider || '—'}` : 'off'}. Passwords left empty are kept.`} />
+      <Confirm open={confirm} busy={busy} title={isDefault ? 'Save the default email and SMS account?' : 'Save this client\'s email and SMS settings?'}
+               onCancel={() => setConfirm(false)} onConfirm={doSave} confirmLabel="Confirm and save"
+               impact={isDefault ? 'Every client set to "Use the default account" sends its emails and SMS with this from the next message.'
+                 : p.useDefault ? 'This client will send with the default account from the next message.' : 'Only this client\'s emails and SMS change, from the next message.'}
+               changes={changeRows(orig ?? {}, p, isDefault)} />
       <p className="flex items-center gap-1.5 text-[length:calc(11px*var(--fz))]" style={{ color: 'var(--text3)' }}><ShieldCheck className="w-3.5 h-3.5" /> Passwords and keys are encrypted and never sent back to the browser.</p>
     </div>
   )

@@ -4,7 +4,7 @@ import { PageHeader } from '../components'
 import { observability } from '../services'
 import { usePanel } from '../lib'
 import { ClientBadge } from '../components/ClientLogo'
-import MessagingForm from '../components/MessagingForm'
+import MessagingAccount from '../components/MessagingAccount'
 import { Note, Panel, Pill, Segmented, Stamp, StatCard, Table } from '../ayn'
 
 const EVENT = { otp: 'Sign-in code', forgot_password: 'Password reset', new_order: 'New order', order_edited: 'Order edited', order_cancelled: 'Order cancelled', order_delivered: 'Order delivered', order_refund: 'Refund', test: 'Test' }
@@ -28,7 +28,7 @@ export default function Messages() {
       {tab === 'default' && (
         <>
           <Note tone="info" title="The default account">Clients that are set to "Use the default account" send with this. A client can have its own account on its Messaging tab.</Note>
-          <MessagingForm isDefault load={observability.messagingDefault} save={observability.saveMessagingDefault} test={observability.testMessagingDefault} />
+          <MessagingAccount isDefault load={observability.messagingDefault} save={observability.saveMessagingDefault} test={observability.testMessagingDefault} />
         </>
       )}
 

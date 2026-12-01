@@ -11,7 +11,7 @@ import { deviceService, tenantService, expiryService } from '../services'
 import { Consequences, Note, Pill } from '../ayn'
 import { LoginsTable, RecentActivity } from './Observe'
 import { MonthCalendar } from './Calendar'
-import MessagingForm from '../components/MessagingForm'
+import MessagingAccount from '../components/MessagingAccount'
 import { observability } from '../services'
 import { ClientFailures, ClientTransactions, OrderSpeed, Sessions } from './Ops'
 import { useToast } from '../toast'
@@ -801,7 +801,7 @@ function ClientZatcaLink({ id }) {
 function ClientMessaging({ id }) {
   const [hasDefault, setHasDefault] = useState(true)
   return (
-    <MessagingForm hasDefault={hasDefault}
+    <MessagingAccount clientId={id} hasDefault={hasDefault}
       load={() => observability.clientMessaging(id).then((r) => { setHasDefault(r.hasDefault); return r.profile })}
       save={(body) => observability.saveClientMessaging(id, body)}
       test={(body) => observability.testClientMessaging(id, body)} />

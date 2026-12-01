@@ -317,3 +317,9 @@ main, nav, .overflow-y-auto, .overflow-auto { overscroll-behavior: contain; -web
 .h-screen { height: 100dvh !important; }
 @media (max-width: 640px) { input, select, textarea { font-size: max(16px, var(--base-size)) !important; } }
 @supports (padding: env(safe-area-inset-bottom)) { #root { padding-bottom: env(safe-area-inset-bottom); padding-top: env(safe-area-inset-top); } }
+
+/* Two-column card layouts: an odd card out takes the whole row (col-12) instead of leaving half a row empty. */
+@media (min-width: 640px) { .grid.sm\:grid-cols-2:not([class*="grid-cols-3"]):not([class*="grid-cols-4"]):not([class*="grid-cols-5"]):not([class*="grid-cols-6"]) > :last-child:nth-child(odd) { grid-column: 1 / -1; } }
+@media (min-width: 768px) { .grid.md\:grid-cols-2:not([class*="grid-cols-3"]):not([class*="grid-cols-4"]):not([class*="grid-cols-5"]):not([class*="grid-cols-6"]) > :last-child:nth-child(odd) { grid-column: 1 / -1; } }
+@media (min-width: 1024px) { .grid.lg\:grid-cols-2:not([class*="grid-cols-3"]):not([class*="grid-cols-4"]):not([class*="grid-cols-5"]):not([class*="grid-cols-6"]) > :last-child:nth-child(odd) { grid-column: 1 / -1; } }
+@media (min-width: 1280px) { .grid.xl\:grid-cols-2:not([class*="grid-cols-3"]):not([class*="grid-cols-4"]):not([class*="grid-cols-5"]):not([class*="grid-cols-6"]) > :last-child:nth-child(odd) { grid-column: 1 / -1; } }

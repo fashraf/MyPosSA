@@ -298,6 +298,24 @@ function DemoBar() {
   )
 }
 
+/** The platform credit: Nazad's mark and "Powered by Nazad", made in KSA; the mark alone when the menu is folded. */
+function NazadCredit({ open }) {
+  return (
+    <div className="px-3 pb-2">
+      <a href="https://nazadapp.com" target="_blank" rel="noopener noreferrer" title="Powered by Nazad · Proudly made in KSA · Riyadh"
+         className={`flex items-center gap-2.5 rounded-xl p-1.5 transition-colors hover:bg-black/[.04] ${open ? '' : 'justify-center'}`}>
+        <img src="/nazad-mark.svg" alt="Nazad" className="shrink-0 rounded-[10px]" style={{ width: open ? 40 : 32, height: open ? 40 : 32 }} />
+        {open && (
+          <span className="min-w-0">
+            <span className="block text-[length:calc(12px*var(--fz))] font-medium" style={{ color: 'var(--text2)' }}>Powered by Nazad</span>
+            <span className="block text-[length:calc(10.5px*var(--fz))]" style={{ color: 'var(--text3)' }}>Proudly made in KSA · Riyadh</span>
+          </span>
+        )}
+      </a>
+    </div>
+  )
+}
+
 function SidebarColumn({ open, allowed, className = '', onClose, persona, admin }) {
   return (
     <aside className={`flex flex-col shrink-0 transition-all duration-200 ${className}`}
@@ -332,6 +350,7 @@ function SidebarColumn({ open, allowed, className = '', onClose, persona, admin 
             : <Item key={item.to} {...item} open={open} />)}
       </nav>
 
+      <NazadCredit open={open} />
       {open && <Versions />}
       <div className="px-3 pb-3">
         <div className="flex items-center gap-2.5 rounded-xl border p-2"

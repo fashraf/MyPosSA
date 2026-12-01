@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { ClientBadge } from '../components/ClientLogo'
 import { Link, useNavigate } from 'react-router-dom'
 import { AlertTriangle, CheckCircle2, Clock, Gauge as GaugeIcon, LogIn, ShoppingBag, Users2 } from 'lucide-react'
+import TodayPanels from '../components/TodayPanels'
 import { clientService, observability } from '../services'
 import { PageHeader } from '../components'
 import SearchSelect from '../components/SearchSelect'
@@ -60,6 +61,8 @@ export default function Overview() {
                     sub={d?.critical?.length ? d.critical[0].text : 'No database or API failures'} />
         </div>
       </div>
+
+      <TodayPanels clientId={clientId} />
 
       <TrendCards clientId={clientId} />
 
