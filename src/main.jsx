@@ -40,6 +40,7 @@ const Platform = {
 const OP = (name) => lazy(() => import('./superadmin/pages/Ops').then((m) => ({ default: m[name] })))
 const SaCheckup = lazy(() => import('./superadmin/pages/Checkup'))
 const SaMessages = lazy(() => import('./superadmin/pages/Messages'))
+const SaDeviceHealth = lazy(() => import('./superadmin/pages/DeviceHealth'))
 const SaCalendar = lazy(() => import('./superadmin/pages/Calendar'))
 const O = (name) => lazy(() => import('./superadmin/pages/Observe').then((m) => ({ default: m[name] })))
 const B = (name) => lazy(() => import('./superadmin/pages/Business').then((m) => ({ default: m[name] })))
@@ -120,6 +121,7 @@ const router = createHashRouter([
       { path: 'errors', element: P(O('Errors')) },
       { path: 'checkup', element: P(SaCheckup) },
       { path: 'messages', element: P(SaMessages) },
+      { path: 'devices/health', element: P(SaDeviceHealth) },
       { path: 'calendar', element: P(SaCalendar) },
 
       /* ZATCA Phase 2. Its own section rather than a tab under Platform: the

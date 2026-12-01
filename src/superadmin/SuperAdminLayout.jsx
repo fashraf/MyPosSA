@@ -44,6 +44,7 @@ const NAV = [
       { to: '/superadmin/platform/usage', icon: Gauge, label: 'Usage & server load' },
       { to: '/superadmin/errors', icon: Bug, label: 'Errors' },
       { to: '/superadmin/messages', icon: Mail, label: 'Messaging (email / SMS)' },
+      { to: '/superadmin/devices/health', icon: Smartphone, label: 'Devices (live health)' },
     ],
   },
   {
