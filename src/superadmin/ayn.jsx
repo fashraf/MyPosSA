@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { AlertTriangle, ChevronRight, Info, Search, X } from 'lucide-react'
+import { AlertTriangle, ArrowRight, Check, ChevronRight, Info, Search, X } from 'lucide-react'
 import { USE_MOCKS } from '../lib/env'
 
 /*
@@ -611,7 +611,11 @@ export function Change({ now, before, label = 'vs yesterday', invert = false }) 
 }
 
 /** A plain confirm window (used for sign-out and other single-step questions). */
-export function Confirm({ open, title, body, confirmLabel = 'Confirm', danger = false, onCancel, onConfirm }) {
+/**
+ * A confirmation that says what will happen, not only "are you sure": a heading, the impact (who or what it affects),
+ * and each change as from → to. `changes` is a list of [label, from, to]; unchanged rows are left out.
+ */
+export function Confirm({ open, title, body, impact, changes = [], confirmLabel = 'Confirm', danger = false, busy = false, onCancel, onConfirm }) {
   useEffect(() => {
     if (!open) return
     const k = (e) => { if (e.key === 'Escape') onCancel() }
@@ -619,14 +623,47 @@ export function Confirm({ open, title, body, confirmLabel = 'Confirm', danger = 
     return () => window.removeEventListener('keydown', k)
   }, [open, onCancel])
   if (!open) return null
+  const shown = changes.filter(([, from, to]) => String(from ?? '') !== String(to ?? ''))
+  const wide = shown.length > 0 || impact
   return createPortal(
     <div className="fixed inset-0 z-[180] grid place-items-center p-4" style={{ background: 'rgba(16,16,18,.32)' }} onMouseDown={(e) => e.target === e.currentTarget && onCancel()}>
-      <div className="ayn-card w-full max-w-sm p-5" role="alertdialog" aria-modal="true" style={{ boxShadow: 'var(--shadow-md)' }}>
-        <h2 className="text-[length:calc(15px*var(--fz))] font-semibold" style={{ color: 'var(--text)' }}>{title}</h2>
-        {body && <p className="text-[length:calc(12.5px*var(--fz))] mt-1.5" style={{ color: 'var(--text2)' }}>{body}</p>}
-        <div className="mt-5 flex justify-end gap-2">
+      <div className={`ayn-card w-full ${wide ? 'max-w-lg' : 'max-w-sm'} overflow-hidden`} role="alertdialog" aria-modal="true" aria-labelledby="ayn-confirm-title" style={{ boxShadow: 'var(--shadow-md)' }}>
+        <div className="px-5 pt-5 pb-3 flex items-start gap-3">
+          <span className="w-9 h-9 rounded-xl grid place-items-center shrink-0" style={{ background: danger ? 'color-mix(in srgb, var(--danger) 12%, transparent)' : 'var(--bg2)', color: danger ? 'var(--danger)' : 'var(--text)' }}>
+            {danger ? <AlertTriangle className="w-4 h-4" /> : <Check className="w-4 h-4" />}
+          </span>
+          <div className="min-w-0">
+            <h2 id="ayn-confirm-title" className="text-[length:calc(15px*var(--fz))] font-semibold" style={{ color: 'var(--text)' }}>{title}</h2>
+            {body && <p className="text-[length:calc(12.5px*var(--fz))] mt-1" style={{ color: 'var(--text2)' }}>{body}</p>}
+          </div>
+        </div>
+        {(impact || shown.length > 0) && (
+          <div className="px-5 pb-4 space-y-3">
+            {impact && (
+              <div className="rounded-lg px-3 py-2 text-[length:calc(12.5px*var(--fz))]" style={{ background: danger ? 'color-mix(in srgb, var(--danger) 8%, transparent)' : 'var(--bg2)', color: 'var(--text)' }}>
+                <span className="block text-[length:calc(10.5px*var(--fz))] font-semibold uppercase tracking-wider mb-0.5" style={{ color: 'var(--text3)' }}>Impact</span>
+                {impact}
+              </div>
+            )}
+            {shown.length > 0 && (
+              <div className="rounded-lg border divide-y" style={{ borderColor: 'var(--border)' }}>
+                {shown.map(([label, from, to]) => (
+                  <div key={label} className="grid grid-cols-[8rem_minmax(0,1fr)] gap-3 px-3 py-2 text-[length:calc(12.5px*var(--fz))]" style={{ borderColor: 'var(--border)' }}>
+                    <span style={{ color: 'var(--text3)' }}>{label}</span>
+                    <span className="min-w-0 flex flex-wrap items-center gap-1.5">
+                      <span className="line-through truncate" style={{ color: 'var(--text3)' }}>{from === '' || from == null ? '—' : String(from)}</span>
+                      <ArrowRight className="w-3.5 h-3.5 shrink-0 rtl:rotate-180" style={{ color: 'var(--text3)' }} />
+                      <b className="truncate" style={{ color: 'var(--text)' }}>{to === '' || to == null ? '—' : String(to)}</b>
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+        <div className="px-5 py-3 flex justify-end gap-2 border-t" style={{ borderColor: 'var(--border)', background: 'var(--bg2)' }}>
           <button onClick={onCancel} autoFocus className="h-9 px-3.5 rounded-lg border text-[length:calc(12.5px*var(--fz))]" style={{ borderColor: 'var(--border)', color: 'var(--text)', background: 'var(--card)' }}>Cancel</button>
-          <button onClick={onConfirm} className="h-9 px-3.5 rounded-lg text-[length:calc(12.5px*var(--fz))] font-medium" style={{ background: danger ? 'var(--danger)' : 'var(--primary)', color: '#fff' }}>{confirmLabel}</button>
+          <button onClick={onConfirm} disabled={busy} className="h-9 px-3.5 rounded-lg text-[length:calc(12.5px*var(--fz))] font-medium disabled:opacity-50" style={{ background: danger ? 'var(--danger)' : 'var(--primary)', color: '#fff' }}>{busy ? 'Working…' : confirmLabel}</button>
         </div>
       </div>
     </div>, document.body)
@@ -687,18 +724,26 @@ export function useBalancedGrids(root) {
     const fit = (g) => {
       const n = [...g.children].filter((c) => c.offsetParent !== null || c.getClientRects().length).length
       if (!n) return
-      const gap = 14
-      const min = Number(g.dataset.min) || 170
+      /* A grid written as repeat(auto-fit, minmax(260px, 1fr)): remember its minimum the first time, then balance it. */
+      if (!g.dataset.min && !g.classList.contains('ayn-grid')) {
+        const m = /minmax\((\d+)px/.exec(g.style.gridTemplateColumns || '')
+        if (!m) return
+        g.dataset.min = m[1]
+      }
+      const gap = parseFloat(getComputedStyle(g).columnGap) || 14
+      const min = Number(g.dataset.min) || (g.classList.contains('ayn-grid-wide') ? 300 : 170)
       const max = Math.max(1, Math.floor((g.clientWidth + gap) / (min + gap)))
       const rows = Math.ceil(n / max)
       const cols = Math.ceil(n / rows)
       const want = `repeat(${cols}, minmax(0, 1fr))`
       if (g.style.gridTemplateColumns !== want) g.style.gridTemplateColumns = want
     }
-    const all = () => el.querySelectorAll('.ayn-grid').forEach(fit)
+    /* Card grids are balanced so no row ends with one lonely card: 7 cards on a 4-wide row become 4 + 3, not 4 + 3 gaps. */
+    const SEL = '.ayn-grid, .ayn-grid-wide, [style*="auto-fit"], [style*="auto-fill"]'
+    const all = () => el.querySelectorAll(SEL).forEach(fit)
     const ro = new ResizeObserver(() => all())
     ro.observe(el)
-    const mo = new MutationObserver(() => { el.querySelectorAll('.ayn-grid').forEach((g) => { if (!g.dataset.watched) { g.dataset.watched = '1'; ro.observe(g) } }); all() })
+    const mo = new MutationObserver(() => { el.querySelectorAll(SEL).forEach((g) => { if (!g.dataset.watched) { g.dataset.watched = '1'; ro.observe(g) } }); all() })
     mo.observe(el, { childList: true, subtree: true })
     all()
     return () => { ro.disconnect(); mo.disconnect() }
