@@ -507,7 +507,7 @@ export function RecentActivity({ clientId, embedded = false }) {
           ['When', (r) => <span title={when(r.at)}>{ago(r.at)}</span>],
           ...(clientId ? [] : [['Client', (r) => <Link to={`/superadmin/clients/${r.clientId}`} className="hover:underline" style={{ color: 'var(--text)' }}>{r.client}</Link>]]),
           ['User', (r) => r.user ?? '—'],
-          ['Action', (r) => <Pill tone={r.result !== 'success' ? 'bad' : ACTION_TONE(r.action)}>{r.action.replaceAll('_', ' ').toLowerCase()}</Pill>],
+          ['Action', (r) => <Pill tone={r.result !== 'success' ? 'bad' : ACTION_TONE(r.action)}>{r.what ?? r.action.replaceAll('_', ' ').toLowerCase()}</Pill>],
           ['Area', (r) => r.module],
           ['On', (r) => <span title={r.page ?? undefined}>{[r.entity, r.entityId].filter(Boolean).join(' #') || '—'}</span>],
           ['Result', (r) => (r.result === 'success' ? <CheckCircle2 className="w-4 h-4" style={{ color: 'var(--success)' }} /> : <span title={r.error ?? undefined} style={{ color: 'var(--danger)' }}>{r.result}</span>)],
