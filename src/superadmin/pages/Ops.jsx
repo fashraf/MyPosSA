@@ -914,7 +914,7 @@ export function ClientTransactions({ rows: all = [], busy, onRefresh, day, onCle
             <div className="grid gap-3 md:grid-cols-3">
               <div className="ayn-card p-3"><Section title="Sale"><p className="text-[length:calc(12.5px*var(--fz))]">Invoice <b>{t.invoiceNo}</b> · {t.items} item(s) · {t.customer}<br /><Stamp at={t.at} /></p></Section></div>
               <div className="ayn-card p-3"><Section title="Money"><p className="text-[length:calc(12.5px*var(--fz))]">Net {sar(t.netH)} · VAT {sar(t.vatH)}<br />Total <b>{sar(t.totalH)}</b> · paid by {t.method}</p></Section></div>
-              <div className="ayn-card p-3"><Section title="Where"><p className="text-[length:calc(12.5px*var(--fz))]">{t.branchName ?? '—'} · cashier {t.cashier ?? '—'}</p></Section></div>
+              <div className="ayn-card p-3"><Section title="Where"><p className="text-[length:calc(12.5px*var(--fz))]">{t.branchName ?? '—'} · cashier {t.cashier ?? '—'}{t.source ? ` · ${t.source.deviceName ?? t.source.channel}${t.source.ip ? ` · ${t.source.ip}` : ''}` : ''}</p></Section></div>
             </div>
           )}
           columns={[
@@ -922,6 +922,8 @@ export function ClientTransactions({ rows: all = [], busy, onRefresh, day, onCle
             ['When', (t) => <Stamp at={t.at} />],
             ['Cashier', (t) => t.cashier ?? '—'],
             ['Branch', (t) => t.branchName ?? '—'],
+            /* Where it was taken: the app (which phone or till, which version) or the web. */
+            ['Taken on', (t) => t.source ? <span className="flex flex-col"><span>{t.source.channel === 'app' ? `App · ${t.source.model ?? t.source.deviceName ?? 'device'}` : `Web · ${t.source.browser ?? ''}`}</span><span className="text-[length:calc(11px*var(--fz))]" style={{ color: 'var(--text3)' }}>{[t.source.appVersion && `app ${t.source.appVersion}`, t.source.webVersion && `web ${t.source.webVersion}`, t.source.offlineAt && 'taken offline'].filter(Boolean).join(' · ')}</span></span> : '—'],
             ['Paid by', (t) => t.method],
             ['Items', (t) => num(t.items), { align: 'right' }],
             ['Total', (t) => <b>{sar(t.totalH)}</b>, { align: 'right' }],
