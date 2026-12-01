@@ -39,6 +39,7 @@ const Platform = {
 
 const OP = (name) => lazy(() => import('./superadmin/pages/Ops').then((m) => ({ default: m[name] })))
 const SaCheckup = lazy(() => import('./superadmin/pages/Checkup'))
+const SaMessages = lazy(() => import('./superadmin/pages/Messages'))
 const SaCalendar = lazy(() => import('./superadmin/pages/Calendar'))
 const O = (name) => lazy(() => import('./superadmin/pages/Observe').then((m) => ({ default: m[name] })))
 const B = (name) => lazy(() => import('./superadmin/pages/Business').then((m) => ({ default: m[name] })))
@@ -118,6 +119,7 @@ const router = createHashRouter([
       { path: 'analytics/activity', element: P(O('ClientActivityAnalytics')) },
       { path: 'errors', element: P(O('Errors')) },
       { path: 'checkup', element: P(SaCheckup) },
+      { path: 'messages', element: P(SaMessages) },
       { path: 'calendar', element: P(SaCalendar) },
 
       /* ZATCA Phase 2. Its own section rather than a tab under Platform: the

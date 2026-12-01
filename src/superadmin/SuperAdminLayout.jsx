@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { FreshBar, FontSize, MadeIn } from './shell'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import {
-  Activity, Ban, CalendarDays, Stethoscope, Blocks, Bug, Database, MonitorSmartphone, Timer, Building2, CalendarClock, ChevronDown, ClipboardList, Cpu, CreditCard, Eye, FileCheck2, FlaskConical, Gauge, Gavel, HeartPulse, History, Layers, LayoutDashboard, LifeBuoy, LogOut, Menu, Moon, Pencil, Plus, Receipt, RefreshCw, RotateCcw, Route, ScrollText, Search, Settings, Settings2, Smartphone, Sun, Terminal, TrendingUp, Users2, Wrench, X, Zap,
+  Activity, Ban, CalendarDays, Mail, Stethoscope, Blocks, Bug, Database, MonitorSmartphone, Timer, Building2, CalendarClock, ChevronDown, ClipboardList, Cpu, CreditCard, Eye, FileCheck2, FlaskConical, Gauge, Gavel, HeartPulse, History, Layers, LayoutDashboard, LifeBuoy, LogOut, Menu, Moon, Pencil, Plus, Receipt, RefreshCw, RotateCcw, Route, ScrollText, Search, Settings, Settings2, Smartphone, Sun, Terminal, TrendingUp, Users2, Wrench, X, Zap,
 } from 'lucide-react'
 import { useApp } from '../store/app'
 import { DEMO_ON } from '../lib/demo'
@@ -43,6 +43,7 @@ const NAV = [
       { to: '/superadmin/platform/health', icon: HeartPulse, label: 'System health' },
       { to: '/superadmin/platform/usage', icon: Gauge, label: 'Usage & server load' },
       { to: '/superadmin/errors', icon: Bug, label: 'Errors' },
+      { to: '/superadmin/messages', icon: Mail, label: 'Messages (email / SMS)' },
     ],
   },
   {
@@ -95,6 +96,7 @@ const KIND_LABEL = {
 
 const CRUMBS = {
   '/superadmin/checkup': ['Check-up'],
+  '/superadmin/messages': ['Health', 'Messages'],
   '/superadmin/calendar': ['Calendar'],
   '/superadmin': ['Overview'],
   '/superadmin/clients': ['Clients'],
