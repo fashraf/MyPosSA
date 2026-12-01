@@ -458,3 +458,7 @@ Object.assign(observability, {
 })
 /** The client's logo as an image address (served with the admin token by the API). */
 export const clientLogoUrl = (id) => `/api/sa/clients/${id}/logo`
+
+Object.assign(observability, {
+  messages: (status) => call(`/api/superadmin/notifications?${qs({ status })}`, () => ({ totals: { sent: 0, failed: 0, skipped: 0 }, items: [] })),
+})
