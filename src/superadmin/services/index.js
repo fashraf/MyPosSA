@@ -24,7 +24,7 @@ const wait = (ms = 260) => new Promise((r) => setTimeout(r, ms))
 /* Identical reads in flight at the same moment share one request (many panels ask for the same list on first load),
    and a result is reused for 5 seconds so opening a page right after another does not ask again. */
 const inflight = new Map()
-async function write(path, body, mockFn) {
+async function write(path, body, mockFn, method = 'POST') {
   inflight.clear()
   if (USE_MOCKS) {
     await wait(320)
@@ -41,7 +41,7 @@ async function write(path, body, mockFn) {
     return result
   }
 
-  return request('POST', server(path), body ?? {})
+  return request(method, server(path), body ?? {})
 }
 
 /**
@@ -460,5 +460,11 @@ Object.assign(observability, {
 export const clientLogoUrl = (id) => `/api/sa/clients/${id}/logo`
 
 Object.assign(observability, {
-  messages: (status) => call(`/api/superadmin/notifications?${qs({ status })}`, () => ({ totals: { sent: 0, failed: 0, skipped: 0 }, items: [] })),
+  messages: (q = {}) => call(`/api/superadmin/messages?${qs(q)}`, () => ({ totals: { email: {}, sms: {}, all: {} }, perClient: [], byEvent: [], items: [] })),
+  messagingDefault: () => call('/api/superadmin/messaging/default', () => ({})),
+  saveMessagingDefault: (body) => write('/api/superadmin/messaging/default', body, () => ({ ok: true }), 'PUT'),
+  testMessagingDefault: (body) => write('/api/superadmin/messaging/default/test', body, () => []),
+  clientMessaging: (id) => call(`/api/superadmin/clients/${id}/messaging`, () => ({ profile: {}, hasDefault: false })),
+  saveClientMessaging: (id, body) => write(`/api/superadmin/clients/${id}/messaging`, body, () => ({ ok: true }), 'PUT'),
+  testClientMessaging: (id, body) => write(`/api/superadmin/clients/${id}/messaging/test`, body, () => []),
 })

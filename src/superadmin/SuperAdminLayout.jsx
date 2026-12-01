@@ -43,7 +43,7 @@ const NAV = [
       { to: '/superadmin/platform/health', icon: HeartPulse, label: 'System health' },
       { to: '/superadmin/platform/usage', icon: Gauge, label: 'Usage & server load' },
       { to: '/superadmin/errors', icon: Bug, label: 'Errors' },
-      { to: '/superadmin/messages', icon: Mail, label: 'Messages (email / SMS)' },
+      { to: '/superadmin/messages', icon: Mail, label: 'Messaging (email / SMS)' },
     ],
   },
   {
@@ -96,7 +96,7 @@ const KIND_LABEL = {
 
 const CRUMBS = {
   '/superadmin/checkup': ['Check-up'],
-  '/superadmin/messages': ['Health', 'Messages'],
+  '/superadmin/messages': ['Health', 'Messaging'],
   '/superadmin/calendar': ['Calendar'],
   '/superadmin': ['Overview'],
   '/superadmin/clients': ['Clients'],

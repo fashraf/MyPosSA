@@ -11,8 +11,9 @@ import { deviceService, tenantService, expiryService } from '../services'
 import { Consequences, Note, Pill } from '../ayn'
 import { LoginsTable, RecentActivity } from './Observe'
 import { MonthCalendar } from './Calendar'
-import { ClientFailures, ClientTransactions, OrderSpeed, Sessions } from './Ops'
+import MessagingForm from '../components/MessagingForm'
 import { observability } from '../services'
+import { ClientFailures, ClientTransactions, OrderSpeed, Sessions } from './Ops'
 import { useToast } from '../toast'
 import { Drawer as Window } from '../ayn'
 import { Async, KpiSkeleton, PageHeader, Skeleton, StatusBadge } from '../components'
@@ -24,7 +25,7 @@ import { LIFECYCLE } from '../services/devices'
 import { ago, ConfirmDialog, Meter, num, onDate, sar, usePanel, when } from '../lib'
 import DataTable from '../../lib/DataTable'
 
-const TABS = ['Overview', 'Calendar', 'Branches', 'Users', 'Sessions', 'Orders & printing', 'Failures', 'Sign-ins', 'ZATCA', 'Transactions', 'Usage',
+const TABS = ['Overview', 'Calendar', 'Messaging', 'Branches', 'Users', 'Sessions', 'Orders & printing', 'Failures', 'Sign-ins', 'ZATCA', 'Transactions', 'Usage',
               'Subscription', 'Activity']
 
 /* The reasons a client is deactivated, from master data rather than typed. */
@@ -451,6 +452,7 @@ export default function ClientDetail() {
               </Async>
             )}
 
+            {tab === 'Messaging' && <div className="p-4"><ClientMessaging id={id} /></div>}
             {tab === 'Calendar' && <div className="p-4"><MonthCalendar clientId={id} mode="sales" onDay={(date) => { setSalesDay(date); setTab('Transactions') }} /></div>}
             {tab === 'Transactions' && <div className="p-4"><ClientTransactions rows={sales.data ?? []} busy={sales.loading} onRefresh={sales.retry} day={salesDay} onClearDay={() => setSalesDay(null)} /></div>}
 
@@ -792,5 +794,16 @@ function ClientZatcaLink({ id }) {
     <div className="ayn-card p-4 text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--text2)' }}>
       ZATCA setup and the signed invoices for this client are on the <Link to={`/superadmin/zatca?client=${id}`} className="underline" style={{ color: 'var(--text)' }}>ZATCA phase 2</Link> screen (click the client there).
     </div>
+  )
+}
+
+/** Client → Messaging: follow the default account or use the client's own; test sends land in its message log. */
+function ClientMessaging({ id }) {
+  const [hasDefault, setHasDefault] = useState(true)
+  return (
+    <MessagingForm hasDefault={hasDefault}
+      load={() => observability.clientMessaging(id).then((r) => { setHasDefault(r.hasDefault); return r.profile })}
+      save={(body) => observability.saveClientMessaging(id, body)}
+      test={(body) => observability.testClientMessaging(id, body)} />
   )
 }
