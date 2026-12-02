@@ -26,7 +26,7 @@ import { ago, ConfirmDialog, Meter, num, onDate, sar, usePanel, when } from '../
 import DataTable from '../../lib/DataTable'
 
 const TABS = ['Overview', 'Calendar', 'Messaging', 'Branches', 'Users', 'Sessions', 'Orders & printing', 'Failures', 'Sign-ins', 'ZATCA', 'Transactions', 'Usage',
-              'Subscription', 'Activity']
+              'Subscription', 'Activity', 'Data']
 
 /* The reasons a client is deactivated, from master data rather than typed. */
 const REASONS = [
@@ -458,6 +458,8 @@ export default function ClientDetail() {
             {tab === 'Calendar' && <div className="p-4"><MonthCalendar clientId={id} mode="sales" onDay={(date) => { setSalesDay(date); setTab('Transactions') }} /></div>}
             {tab === 'Transactions' && <div className="p-4"><ClientTransactions rows={sales.data ?? []} busy={sales.loading} onRefresh={sales.retry} day={salesDay} onClearDay={() => setSalesDay(null)} /></div>}
 
+            {tab === 'Data' && <ClearDataPanel clientId={id} clientName={c.name} />}
+
             {tab === 'Subscription' && (
               <Async loading={sub.loading} error={sub.error} onRetry={sub.retry}>
                 <div className="p-5 grid gap-5" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))' }}>
@@ -751,6 +753,65 @@ function Btn({ icon: Icon, label, tone, onClick }) {
 
 
 /** Deactivate / activate one of the client's users (usually the admin), with what it means. */
+/**
+ * Clear a client's old data (test sales, demo products, store modules, the audit log) so it starts clean.
+ * People, roles, branches and the company profile always stay. Shows the counts first; the client's name confirms.
+ */
+function ClearDataPanel({ clientId, clientName }) {
+  const toast = useToast()
+  const counts = usePanel(() => observability.dataCounts(clientId), [clientId])
+  const [pick, setPick] = useState({ sales: false, products: false, store: false, audit: false })
+  const [confirm, setConfirm] = useState('')
+  const [busy, setBusy] = useState(false)
+  const c = counts.data ?? {}
+  const any = Object.values(pick).some(Boolean)
+  const options = [
+    ['sales', 'Sales and orders', `${c.sales ?? 0} sales · ${c.sessions ?? 0} restaurant days · ${c.creditNotes ?? 0} returns. Invoice numbers restart at 1.`],
+    ['products', 'Products and stock', `${c.products ?? 0} products · ${c.categories ?? 0} categories · ${c.movements ?? 0} stock movements.`],
+    ['store', 'Everything else in the business', `Customers, discounts, expenses, payroll, cash, ledger, vendors (${c.storeModules ?? 0} modules). Devices start these over.`],
+    ['audit', 'Audit log', `${c.audit ?? 0} entries.`],
+  ]
+  const run = async () => {
+    setBusy(true)
+    try {
+      const r = await observability.clearData(clientId, { ...pick, confirm })
+      toast.success('Cleared', (r.cleared ?? []).join('; '))
+      setPick({ sales: false, products: false, store: false, audit: false }); setConfirm(''); counts.retry()
+    } catch (e) { toast.error('Could not clear', e.message) } finally { setBusy(false) }
+  }
+  return (
+    <div className="p-5 grid gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+      <div className="ayn-card p-4 space-y-3">
+        <Heading>Clear old data</Heading>
+        {options.map(([key, label, sub]) => (
+          <label key={key} className="flex items-start gap-3 py-2 border-b border-dotted last:border-0" style={{ borderColor: 'var(--border)' }}>
+            <input type="checkbox" className="mt-1" checked={pick[key]} onChange={(e) => setPick((p) => ({ ...p, [key]: e.target.checked }))} data-testid={`clear-${key}`} />
+            <span><span className="block font-semibold" style={{ color: 'var(--text)' }}>{label}</span>
+              <span className="block text-[length:calc(12px*var(--fz))]" style={{ color: 'var(--text2)' }}>{counts.loading ? 'Counting…' : sub}</span></span>
+          </label>
+        ))}
+        <label className="block pt-2"><span className="text-[length:calc(12px*var(--fz))] font-semibold" style={{ color: 'var(--text2)' }}>Type the client's name to confirm: <b style={{ color: 'var(--text)' }}>{clientName}</b></span>
+          <input value={confirm} onChange={(e) => setConfirm(e.target.value)} className="mt-1 w-full h-9 px-3 rounded-lg border bg-transparent" style={{ borderColor: 'var(--border)' }} data-testid="clear-confirm" /></label>
+        <button onClick={run} disabled={!any || busy || confirm.trim().toLowerCase() !== clientName.trim().toLowerCase()}
+                className="h-9 px-4 rounded-lg font-semibold disabled:opacity-40" style={{ background: 'var(--danger)', color: '#fff' }} data-testid="clear-run">
+          {busy ? 'Clearing…' : 'Clear the chosen data'}
+        </button>
+      </div>
+      <div className="space-y-3">
+        <Note tone="warn" title="This cannot be undone">The chosen data is deleted from this client's database. Take a backup first if you may need it.</Note>
+        <div className="ayn-card p-4">
+          <Heading>Always kept</Heading>
+          <dl className="ayn-dl">
+            <div><dt>People</dt><dd>{c.people ?? '—'}</dd></div>
+            <div><dt>Branches</dt><dd>{c.branches ?? '—'}</dd></div>
+            <div><dt>Company profile, roles, messaging</dt><dd>Kept</dd></div>
+          </dl>
+        </div>
+      </div>
+    </div>
+  )
+}
+
 /** Everything one person did to sign in: completed sign-ins (and how), failures, device and IP. */
 function UserLoginsDialog({ clientId, user, onClose }) {
   const [days, setDays] = useState(90)
