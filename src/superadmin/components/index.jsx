@@ -1,6 +1,6 @@
 import { createContext, Fragment, useContext, useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
-import { AlertTriangle, ChevronRight, Inbox, Lock, RefreshCw, SearchX } from 'lucide-react'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { AlertTriangle, ArrowLeft, ChevronRight, Inbox, Lock, RefreshCw, SearchX } from 'lucide-react'
 import SearchSelect from './SearchSelect'
 
 /*
@@ -52,23 +52,40 @@ export function ChartCard({ title, subtitle, right, children, className = '' }) 
  * beside something else, because the top of the page is where the vertical
  * space is worth most.
  */
-export function PageHeader({ title, description, actions, filters, strip, icon: Icon, trail }) {
+/* Detail pages and where "back" goes (a page can also pass its own `back`). */
+const BACK_ROUTES = [[/^\/superadmin\/clients\/.+/, '/superadmin/clients', 'Clients']]
+
+export function PageHeader({ title, description, actions, filters, strip, icon: Icon, trail, back }) {
   const fromRoute = useTrail()
   const crumbs = trail ?? fromRoute
+  const { pathname } = useLocation()
+  const go = useNavigate()
+  const auto = BACK_ROUTES.find(([re]) => re.test(pathname))
+  const backTo = back ?? (auto ? { to: auto[1], label: auto[2] } : null)
   return (
     <div className="mb-3">
-      <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-2">
-        <div className="min-w-0">
-          <h1 className="text-base font-bold flex items-center gap-2" style={{ color: 'var(--text)' }}>
-            {Icon && <Icon className="w-4 h-4 shrink-0" style={{ color: 'var(--primary)' }} />}
-            {title}
-          </h1>
-          {description && (
-            <p className="text-[length:calc(12.5px*var(--fz))] mt-0.5" style={{ color: 'var(--text2)' }}>{description}</p>
+      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
+        {/* Back, icon and title on one line. */}
+        <div className="min-w-0 flex items-center gap-3">
+          {backTo && (
+            <button onClick={() => (backTo.onClick ? backTo.onClick() : go(backTo.to))} title={`Back to ${backTo.label}`}
+                    className="ayn-back shrink-0" data-testid="ayn-back">
+              <ArrowLeft className="w-4 h-4" /><span className="hidden sm:inline">{backTo.label}</span>
+            </button>
           )}
+          <div className="min-w-0">
+            <h1 className="text-base font-bold flex items-center gap-2 min-w-0" style={{ color: 'var(--text)' }}>
+              {Icon && <Icon className="w-4 h-4 shrink-0" style={{ color: 'var(--primary)' }} />}
+              <span className="min-w-0 truncate">{title}</span>
+            </h1>
+            {description && (
+              <div className="text-[length:calc(12.5px*var(--fz))] mt-0.5" style={{ color: 'var(--text2)' }}>{description}</div>
+            )}
+          </div>
         </div>
 
-        <div className="flex flex-col items-end gap-2 min-w-0">
+        {/* Breadcrumbs and actions share one row. */}
+        <div className="ms-auto flex flex-wrap items-center justify-end gap-x-4 gap-y-2 min-w-0">
           {crumbs?.length > 0 && <Breadcrumbs trail={crumbs} />}
           {(filters || actions) && (
             <div className="flex flex-wrap items-center justify-end gap-2">

@@ -3,6 +3,7 @@ import {
   AlertTriangle, Check, Copy, Download, FileCode2, FlaskConical, Plus, QrCode,
   ShieldCheck, Trash2, X,
 } from 'lucide-react'
+import { Tabs } from '../ayn'
 import {
   PAYMENT_MEANS, TAX_CATEGORY, amt, buildUbl, computeInclusive, qrPayload,
   selfCheck, SELLER_NAME_MAX_BYTES,
@@ -304,18 +305,7 @@ export function ZatcaTrial() {
               <>
                 <header className="flex items-center justify-between gap-3 px-4"
                         style={{ borderBottom: '1px solid var(--border)' }}>
-                  <div className="flex">
-                    {[['receipt', 'Receipt'], ['xml', 'XML'], ['technical', 'Technical']]
-                      .map(([k, label]) => (
-                      <button key={k} onClick={() => setTab(k)}
-                              className="px-4 py-2.5 text-[length:calc(12.5px*var(--fz))] font-medium"
-                              style={tab === k
-                                ? { color: 'var(--primary)', borderBottom: '2px solid var(--primary)' }
-                                : { color: 'var(--text3)' }}>
-                        {label}
-                      </button>
-                    ))}
-                  </div>
+                  <div className="py-2"><Tabs bare value={tab} onChange={setTab} items={[['receipt', 'Receipt'], ['xml', 'XML'], ['technical', 'Technical']]} /></div>
                   <div className="flex items-center gap-1.5">
                     <Ghost onClick={() => copy(built.xml, 'XML')} icon={Copy}>Copy XML</Ghost>
                     <Ghost onClick={() => download(built.xml, `${built.doc.number}.xml`)}

@@ -8,7 +8,7 @@ import { Link, useParams } from 'react-router-dom'
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 
 import { deviceService, tenantService, expiryService } from '../services'
-import { Consequences, Heading, Note, Pill, Tabs } from '../ayn'
+import { Consequences, Heading, Note, Pill, Segmented, Stamp, Table, Tabs } from '../ayn'
 import { LoginsTable, RecentActivity } from './Observe'
 import { MonthCalendar } from './Calendar'
 import MessagingAccount from '../components/MessagingAccount'
@@ -55,6 +55,7 @@ export default function ClientDetail() {
   const users = usePanel(() => tenantService.users(id), [id])
   const [userDialog, setUserDialog] = useState(null)
   const [signInDialog, setSignInDialog] = useState(null)
+  const [loginsFor, setLoginsFor] = useState(null)
   const usage = usePanel(() => tenantService.usage(id), [id])
   const sub = usePanel(() => tenantService.subscription(id), [id])
   const issues = usePanel(() => tenantService.issues(id), [id])
@@ -361,7 +362,7 @@ export default function ClientDetail() {
                       every other account — cashiers, managers, kitchen — from their own POS.
                     </Note>
                   </div>
-                  <DataTable rows={users.data ?? []} pageSize={25}
+                  <DataTable rows={users.data ?? []} pageSize={25} onRowClick={(u) => setLoginsFor(u)}
                     searchKeys={['name', 'role', 'branchName', 'email', 'mobile']}
                     filters={[{ key: 'role', label: 'Role' }, { key: 'branchName', label: 'Branch' }]}
                     columns={[
@@ -389,6 +390,7 @@ export default function ClientDetail() {
                                     style={{ color: u.status === 'active' ? 'var(--danger)' : 'var(--success)' }}>{u.status === 'active' ? 'Deactivate' : 'Activate'}</button>
                           </span>) },
                     ]} />
+                  {loginsFor && <UserLoginsDialog clientId={id} user={loginsFor} onClose={() => setLoginsFor(null)} />}
                   {signInDialog && <UserSignInDialog clientId={id} user={signInDialog} onClose={(changed) => { setSignInDialog(null); if (changed) users.retry() }} />}
                   {userDialog && <UserStatusDialog clientId={id} user={userDialog} onClose={(changed) => { setUserDialog(null); if (changed) users.retry() }} />}
                 </>
@@ -749,6 +751,39 @@ function Btn({ icon: Icon, label, tone, onClick }) {
 
 
 /** Deactivate / activate one of the client's users (usually the admin), with what it means. */
+/** Everything one person did to sign in: completed sign-ins (and how), failures, device and IP. */
+function UserLoginsDialog({ clientId, user, onClose }) {
+  const [days, setDays] = useState(90)
+  const r = usePanel(() => observability.userLogins(clientId, user.id, days), [clientId, user.id, days])
+  const d = r.data
+  return (
+    <Window open onClose={onClose} title={`Sign-ins · ${user.name}`}
+            subtitle={[user.email, user.mobile, user.role].filter(Boolean).join(' · ')}>
+      <div className="space-y-4">
+        <div className="flex flex-wrap items-center gap-3">
+          <Segmented value={days} onChange={setDays} options={[[7, '7 days'], [30, '30 days'], [90, '90 days'], [365, '1 year']]} />
+          {d && <span className="text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--text2)' }}>
+            <b style={{ color: 'var(--text)' }}>{d.succeeded}</b> signed in · <b style={{ color: d.failed ? 'var(--danger)' : 'var(--text)' }}>{d.failed}</b> failed
+            {d.last && <> · last <Stamp at={d.last} /></>}
+          </span>}
+        </div>
+        {r.error && <Note tone="bad" title="Could not load">{r.error.message}</Note>}
+        <div className="ayn-card overflow-hidden">
+          <Table pageSize={25} rows={(d?.items ?? []).map((x, i) => ({ ...x, id: i }))} empty={r.loading ? 'Reading…' : 'No sign-ins in this period.'}
+            columns={[
+              ['When', (x) => <Stamp at={x.at} />],
+              ['Result', (x) => <Pill tone={x.ok ? 'ok' : 'bad'}>{x.ok ? 'Signed in' : 'Failed'}</Pill>],
+              ['How', (x) => <span style={{ color: 'var(--text)' }}>{x.method}</span>],
+              ['Device', (x) => x.device ?? '—'],
+              ['IP address', (x) => <span className="font-mono">{x.ip ?? '—'}</span>],
+              ['Reason', (x) => <span style={{ color: x.reason ? 'var(--danger)' : 'var(--text3)' }}>{x.reason ?? '—'}</span>, { max: 320 }],
+            ]} />
+        </div>
+      </div>
+    </Window>
+  )
+}
+
 /** Change a user's email, mobile or password (when they cannot sign in). Shows exactly what will change before saving. */
 function UserSignInDialog({ clientId, user, onClose }) {
   const toast = useToast()

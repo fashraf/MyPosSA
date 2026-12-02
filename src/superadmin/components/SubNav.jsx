@@ -8,12 +8,14 @@ import { NavLink } from 'react-router-dom'
  */
 export default function SubNav({ items }) {
   return (
-    <div role="tablist" className="ayn-tabs">
-      {items.map(({ to, end, label }) => (
-        <NavLink key={to} to={to} end={end} role="tab" className={({ isActive }) => `ayn-tab${isActive ? ' active' : ''}`}>
-          {label}
-        </NavLink>
-      ))}
+    <div className="ayn-tabs bare">
+      <div role="tablist" className="ayn-tabs-tray">
+        {items.map(({ to, end, label }) => (
+          <NavLink key={to} to={to} end={end} role="tab" className={({ isActive }) => `ayn-tab${isActive ? ' active' : ''}`}>
+            {label}
+          </NavLink>
+        ))}
+      </div>
     </div>
   )
 }

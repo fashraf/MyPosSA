@@ -5,7 +5,7 @@ import { observability } from '../services'
 import { usePanel } from '../lib'
 import { ClientBadge } from '../components/ClientLogo'
 import MessagingAccount from '../components/MessagingAccount'
-import { Note, Panel, Pill, Segmented, Stamp, StatCard, Table } from '../ayn'
+import { Note, Panel, Pill, Segmented, Stamp, StatCard, Table, Tabs } from '../ayn'
 
 const EVENT = { otp: 'Sign-in code', forgot_password: 'Password reset', new_order: 'New order', order_edited: 'Order edited', order_cancelled: 'Order cancelled', order_delivered: 'Order delivered', order_refund: 'Refund', test: 'Test' }
 const tone = (s) => (s === 'sent' ? 'ok' : s === 'failed' ? 'bad' : 'neutral')
@@ -23,7 +23,7 @@ export default function Messages() {
   return (
     <div className="space-y-4">
       <PageHeader icon={Mail} title="Messaging" description="Email and SMS for every client: how many were sent, failed or skipped, why, and the accounts they send with."
-                  actions={<Segmented value={tab} onChange={setTab} options={[['overview', 'Overview'], ['log', 'Message log'], ['default', 'Default account']]} />} />
+                  actions={<Tabs bare value={tab} onChange={setTab} items={[['overview', 'Overview'], ['log', 'Message log'], ['default', 'Default account']]} />} />
 
       {tab === 'default' && (
         <>

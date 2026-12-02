@@ -4,7 +4,7 @@ import { observability } from '../services'
 import { usePanel } from '../lib'
 import { ClientBadge } from './ClientLogo'
 import MessagingForm from './MessagingForm'
-import { Note, Panel, Pill, Segmented, Stamp, Table } from '../ayn'
+import { Note, Panel, Pill, Segmented, Stamp, Table, Tabs } from '../ayn'
 
 export const EVENT = { otp: 'Sign-in code', forgot_password: 'Password reset', new_order: 'New order', order_edited: 'Order edited', order_cancelled: 'Order cancelled', order_delivered: 'Order delivered', order_refund: 'Refund', test: 'Test' }
 const tone = (s) => (s === 'sent' ? 'ok' : s === 'failed' ? 'bad' : 'neutral')
@@ -19,7 +19,7 @@ export default function MessagingAccount({ clientId = null, isDefault = false, h
   const [tab, setTab] = useState('configure')
   return (
     <div className="space-y-4">
-      <Segmented value={tab} onChange={setTab} options={[['configure', 'Configure'], ['log', 'Log']]} />
+      <Tabs bare value={tab} onChange={setTab} items={[['configure', 'Configure'], ['log', 'Log']]} />
       {tab === 'configure'
         ? <MessagingForm isDefault={isDefault} hasDefault={hasDefault} load={load} save={save} test={test} loadDefault={loadDefault} />
         : <MessageLog clientId={clientId} account={isDefault ? 'default' : undefined} />}
