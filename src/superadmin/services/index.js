@@ -427,6 +427,8 @@ Object.assign(observability, {
     () => ({ orders: 0, perHour: 0, stages: {}, perHourSeries: [], list: [], unreachable: [] })),
   sessions: (clientId, days = 14) => call(`/api/superadmin/sessions?${qs({ clientId, days })}`, noData({ openNow: 0, withDiscrepancy: 0, avgMinutesOpen: 0 })),
   userLogins: (clientId, userId, days = 90) => call(`/api/superadmin/clients/${clientId}/users/${userId}/logins?days=${days}`, () => ({ items: [], total: 0, succeeded: 0, failed: 0 })),
+  dataCounts: (clientId) => call(`/api/superadmin/clients/${clientId}/data-counts`, () => ({})),
+  clearData: (clientId, body) => write(`/api/superadmin/clients/${clientId}/clear-data`, body, () => ({ ok: true, cleared: [] })),
   setUserSignIn: (clientId, userId, body) => write(`/api/superadmin/clients/${clientId}/users/${userId}/sign-in`, body, () => ({ ok: true })),
   setUserStatus: (clientId, userId, active, reason) => write(`/api/superadmin/clients/${clientId}/users/${userId}/status`, { active, reason },
     () => audited(active ? 'user.activate' : 'user.deactivate', clientId, active ? 'Activated user' : 'Deactivated user', null, null, reason)),
