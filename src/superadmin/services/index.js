@@ -426,6 +426,7 @@ Object.assign(observability, {
   orderSpeed: (clientId, days = 1) => call(clientId ? `/api/superadmin/clients/${clientId}/orders/speed?days=${days}` : `/api/superadmin/orders/speed?days=${days}`,
     () => ({ orders: 0, perHour: 0, stages: {}, perHourSeries: [], list: [], unreachable: [] })),
   sessions: (clientId, days = 14) => call(`/api/superadmin/sessions?${qs({ clientId, days })}`, noData({ openNow: 0, withDiscrepancy: 0, avgMinutesOpen: 0 })),
+  setUserSignIn: (clientId, userId, body) => write(`/api/superadmin/clients/${clientId}/users/${userId}/sign-in`, body, () => ({ ok: true })),
   setUserStatus: (clientId, userId, active, reason) => write(`/api/superadmin/clients/${clientId}/users/${userId}/status`, { active, reason },
     () => audited(active ? 'user.activate' : 'user.deactivate', clientId, active ? 'Activated user' : 'Deactivated user', null, null, reason)),
   zatcaFleet: () => call('/api/superadmin/zatca/clients', noData({ totals: {} })),

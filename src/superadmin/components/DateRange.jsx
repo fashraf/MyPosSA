@@ -104,8 +104,7 @@ export default function DateRange({ value, from, to, onChange, label = 'Period' 
           ))}
 
           <div className="px-3.5 py-3 space-y-2" style={{ borderTop: '1px solid var(--border)' }}>
-            <p className="text-[length:calc(12.5px*var(--fz))] font-bold uppercase tracking-widest"
-               style={{ color: 'var(--text3)' }}>Custom range</p>
+            <p className="ayn-heading">Custom range</p>
 
             <div className="flex items-center gap-2">
               <input type="date" value={draftFrom} onChange={(e) => setDraftFrom(e.target.value)}

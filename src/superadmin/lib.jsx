@@ -120,7 +120,7 @@ export function ConfirmDialog({
       <div className="rounded-2xl border w-full max-w-md" onClick={(e) => e.stopPropagation()}
            style={{ background: 'var(--card)', borderColor: 'var(--border)', boxShadow: 'var(--shadow-md)' }}>
         <div className="px-4 py-3" style={{ borderBottom: '1px solid var(--border)' }}>
-          <h3 className="text-[length:calc(12.5px*var(--fz))] font-bold uppercase tracking-widest"
+          <h3 className="ayn-heading"
               style={{ color: danger ? 'var(--danger)' : 'var(--text)' }}>{title}</h3>
         </div>
 
@@ -140,8 +140,7 @@ export function ConfirmDialog({
 
           {requireReason && (
             <label className="block">
-              <span className="text-[length:calc(12.5px*var(--fz))] font-bold uppercase tracking-widest"
-                    style={{ color: 'var(--text3)' }}>Reason <span style={{ color: 'var(--danger)' }}>*</span></span>
+              <span className="ayn-heading">Reason <span style={{ color: 'var(--danger)' }}>*</span></span>
               <textarea value={reason} onChange={(e) => setReason(e.target.value)} rows={2}
                         className="w-full mt-1 px-3 py-2 rounded-lg border text-[length:calc(12.5px*var(--fz))] outline-none"
                         style={{ background: 'var(--bg2)', borderColor: 'var(--border)', color: 'var(--text)' }} />

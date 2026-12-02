@@ -231,8 +231,7 @@ export function PlanFeatures() {
           </div>
 
           <div className="rounded-xl border p-4 space-y-3 self-start" style={CARD}>
-            <p className="text-[length:calc(12.5px*var(--fz))] font-bold uppercase tracking-widest"
-               style={{ color: 'var(--text3)' }}>Limits and billing</p>
+            <p className="ayn-heading">Limits and billing</p>
 
             {cfg && (
               <>
@@ -430,7 +429,7 @@ function Frame({ title, description, children }) {
     <div className="space-y-3">
       <PageHeader icon={Layers} title="Maintenance" description={description} />
       <div className="rounded-xl border" style={CARD}><SubNav items={MAINT_NAV} /></div>
-      <h2 className="text-[length:calc(12.5px*var(--fz))] font-bold uppercase tracking-widest"
+      <h2 className="ayn-heading"
           style={{ color: 'var(--text)' }}>{title}</h2>
       {children}
     </div>

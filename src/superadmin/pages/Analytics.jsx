@@ -277,7 +277,7 @@ function Panel({ title, subtitle, children }) {
   return (
     <div className="rounded-xl border" style={CARD}>
       <div className="px-5 py-3.5" style={{ borderBottom: '1px solid var(--border)' }}>
-        <h3 className="text-[length:calc(12.5px*var(--fz))] font-bold uppercase tracking-widest"
+        <h3 className="ayn-heading"
             style={{ color: 'var(--text)' }}>{title}</h3>
         {subtitle && <p className="text-[length:calc(12.5px*var(--fz))] mt-0.5" style={{ color: 'var(--text3)' }}>{subtitle}</p>}
       </div>

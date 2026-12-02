@@ -266,11 +266,11 @@ export function StatCard({ icon: Icon, label, value, sub, tone = 'neutral', char
          className={`ayn-card text-start w-full p-3 flex flex-col gap-1.5 min-w-0 ${onClick ? 'ayn-card-click' : ''}`}>
       <div className="flex items-center gap-2 min-w-0">
         {Icon && <span className="w-6 h-6 rounded-lg grid place-items-center shrink-0" style={{ background: soft, color: colour }}><Icon className="w-3.5 h-3.5" /></span>}
-        <span className="text-[length:calc(11.5px*var(--fz))] font-medium truncate" style={{ color: 'var(--text3)' }}>{label}</span>
+        <span className="text-[length:calc(11.5px*var(--fz))] font-semibold truncate" style={{ color: 'var(--text2)' }}>{label}</span>
         {alert && <span className="ms-auto w-2 h-2 rounded-full shrink-0 ayn-pulse" style={{ background: colour }} title={alert} />}
         {onClick && !alert && <ChevronRight className="ms-auto w-3.5 h-3.5 shrink-0 opacity-40" />}
       </div>
-      <div className="text-[length:calc(18px*var(--fz))] font-semibold tracking-tight tabular-nums truncate" style={{ color: 'var(--text)' }}>{value}</div>
+      <div className="text-[length:calc(20px*var(--fz))] font-bold tracking-tight tabular-nums truncate" style={{ color: 'var(--text)' }}>{value}</div>
       {sub && <div className="text-[length:calc(11.5px*var(--fz))] truncate" style={{ color: tone === 'neutral' ? 'var(--text3)' : colour }}>{sub}</div>}
       {chart && <div className="pt-1 mt-auto border-t border-dotted" style={{ borderColor: 'var(--border)' }}>{chart}</div>}
     </Tag>
@@ -282,10 +282,10 @@ export function Panel({ title, subtitle, right, children, className = '', pad = 
   return (
     <section className={`ayn-card overflow-hidden ${className}`}>
       {(title || right) && (
-        <div className="flex items-center gap-3 px-4 py-2.5 border-b border-dotted" style={{ borderColor: 'var(--border2)' }}>
+        <div className="flex items-center gap-3 px-4 py-3 border-b border-dotted" style={{ borderColor: 'var(--border2)' }}>
           <div className="min-w-0">
-            {title && <h3 className="text-[length:calc(13px*var(--fz))] font-semibold truncate" style={{ color: 'var(--text)' }}>{title}</h3>}
-            {subtitle && <p className="text-[length:calc(11.5px*var(--fz))] truncate" style={{ color: 'var(--text3)' }}>{subtitle}</p>}
+            {title && <h3 className="text-[length:calc(14px*var(--fz))] font-semibold tracking-tight truncate" style={{ color: 'var(--text)' }}>{title}</h3>}
+            {subtitle && <p className="text-[length:calc(11.5px*var(--fz))] truncate" style={{ color: 'var(--text2)' }}>{subtitle}</p>}
           </div>
           {right && <div className="ms-auto flex items-center gap-2 shrink-0">{right}</div>}
         </div>
@@ -376,13 +376,30 @@ export function Toolbar({ filters, search, onSearch, placeholder = 'Search', rig
   )
 }
 
+/** The tab bar used on every page: rounded tabs, 600 weight, dotted rule under. items: [value, label][] or strings. */
+export function Tabs({ value, onChange, items, className = '' }) {
+  return (
+    <div role="tablist" className={`ayn-tabs ${className}`}>
+      {items.map((it) => {
+        const [v, label] = Array.isArray(it) ? it : [it, it]
+        return <button key={v} role="tab" aria-selected={value === v} onClick={() => onChange(v)} className="ayn-tab">{label}</button>
+      })}
+    </div>
+  )
+}
+
+/** A clean heading for a block inside a card (uppercase, 600, dotted rule). */
+export const Heading = ({ children, right }) => (
+  <div className="ayn-heading flex items-center gap-2"><span>{children}</span>{right && <span className="ms-auto normal-case tracking-normal font-medium">{right}</span>}</div>
+)
+
 /** Small segmented control (e.g. 24h / 7d / 30d). */
 export function Segmented({ value, onChange, options }) {
   return (
     <div className="inline-flex rounded-lg border p-0.5 shrink-0" style={{ borderColor: 'var(--border)', background: 'var(--bg2)' }}>
       {options.map(([v, label]) => (
-        <button key={v} onClick={() => onChange(v)} className="px-2.5 h-7 rounded-md text-[length:calc(12px*var(--fz))] font-medium"
-                style={value === v ? { background: 'var(--card)', color: 'var(--text)', boxShadow: 'var(--shadow)' } : { color: 'var(--text3)' }}>{label}</button>
+        <button key={v} onClick={() => onChange(v)} className="px-2.5 h-7 rounded-md text-[length:calc(12px*var(--fz))] font-semibold"
+                style={value === v ? { background: 'var(--card)', color: 'var(--text)', boxShadow: 'var(--shadow)' } : { color: 'var(--text2)' }}>{label}</button>
       ))}
     </div>
   )
@@ -485,8 +502,8 @@ export function Table({ columns, rows: allRows, empty = 'Nothing yet.', onRow, r
           <tr className="border-b border-dotted" style={{ borderColor: 'var(--border2)' }}>
             {expand && <th className="w-8" />}
             {columns.map(([label, , o = {}]) => (
-              <th key={label} className={`px-4 py-2 font-medium text-[length:calc(11px*var(--fz))] uppercase tracking-wider whitespace-nowrap ${o.align === 'right' ? 'text-end' : 'text-start'}`}
-                  style={{ color: 'var(--text3)', width: o.width }}>{label}</th>
+              <th key={label} className={`px-4 py-2.5 font-semibold text-[length:calc(11px*var(--fz))] uppercase tracking-wider whitespace-nowrap ${o.align === 'right' ? 'text-end' : 'text-start'}`}
+                  style={{ color: 'var(--text2)', width: o.width }}>{label}</th>
             ))}
           </tr>
         </thead>

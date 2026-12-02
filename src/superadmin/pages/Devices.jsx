@@ -232,8 +232,7 @@ function DeviceSheet({ device, onClose, onEdit, onMove }) {
           {/* Only the moves this state permits. Activating a device nobody owns
               is not offered rather than refused after the click. */}
           <div>
-            <p className="text-[length:calc(12.5px*var(--fz))] font-bold uppercase tracking-widest mb-2"
-               style={{ color: 'var(--text3)' }}>Move it to</p>
+            <p className="ayn-heading">Move it to</p>
             <div className="flex flex-wrap gap-2">
               {LIFECYCLE[device.status].next.map((to) => {
                 const blocked = requiresClient(to) && !device.clientId

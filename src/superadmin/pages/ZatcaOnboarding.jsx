@@ -193,8 +193,7 @@ export function ZatcaOnboardingBoard() {
                           ['What the relay is doing', r.doing],
                           ['What moves it on', r.next]].map(([k, v]) => (
                           <div key={k}>
-                            <dt className="text-[length:calc(12.5px*var(--fz))] font-bold uppercase tracking-widest"
-                                style={{ color: 'var(--text3)' }}>{k}</dt>
+                            <dt className="ayn-heading">{k}</dt>
                             <dd className="text-[length:calc(12.5px*var(--fz))] mt-0.5" style={{ color: 'var(--text2)' }}>{v}</dd>
                           </div>
                         ))}

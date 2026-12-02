@@ -532,8 +532,7 @@ function Technical({ built, device, onCopy }) {
 
 const H = ({ children, right }) => (
   <div className="flex items-center justify-between gap-2 mb-1.5">
-    <h4 className="text-[length:calc(12.5px*var(--fz))] font-bold uppercase tracking-widest"
-        style={{ color: 'var(--text3)' }}>{children}</h4>
+    <h4 className="ayn-heading">{children}</h4>
     {right}
   </div>
 )

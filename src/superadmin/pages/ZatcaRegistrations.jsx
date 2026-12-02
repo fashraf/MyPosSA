@@ -189,7 +189,7 @@ function RegistrationDetail({ reg, onClose, onChanged }) {
                   style={{ background: 'var(--card)', borderBottom: '1px solid var(--border)' }}>
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
-                <h3 className="text-[length:calc(12.5px*var(--fz))] font-bold uppercase tracking-widest"
+                <h3 className="ayn-heading"
                     style={{ color: 'var(--text)' }}>{reg.id}</h3>
                 <p className="text-[length:calc(12.5px*var(--fz))] mt-0.5 truncate" style={{ color: 'var(--text3)' }}>
                   {reg.merchantName} · {reg.deviceName}
@@ -460,7 +460,7 @@ function RegistrationWizard({ onClose, onDone }) {
         <header className="px-5 py-3.5 flex items-start justify-between gap-3"
                 style={{ borderBottom: '1px solid var(--border)' }}>
           <div>
-            <h3 className="text-[length:calc(12.5px*var(--fz))] font-bold uppercase tracking-widest"
+            <h3 className="ayn-heading"
                 style={{ color: 'var(--text)' }}>New ZATCA registration</h3>
             <p className="text-[length:calc(12.5px*var(--fz))] mt-0.5" style={{ color: 'var(--text3)' }}>
               Step {step + 1} of {STEPS.length} · {STEPS[step].label}

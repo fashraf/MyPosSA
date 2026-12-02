@@ -20,7 +20,7 @@ export default function Result({ ok, title, detail, facts = [], audit, actions =
            style={{ background: ok ? 'var(--success-light)' : 'var(--danger-light)' }}>
         <Icon className="w-5 h-5 mt-0.5 shrink-0" style={{ color: accent }} />
         <div>
-          <p className="text-[length:calc(12.5px*var(--fz))] font-bold uppercase tracking-widest" style={{ color: accent }}>
+          <p className="ayn-heading" style={{ color: accent }}>
             {title}
           </p>
           {detail && <p className="text-[length:calc(12.5px*var(--fz))] mt-1" style={{ color: 'var(--text2)' }}>{detail}</p>}

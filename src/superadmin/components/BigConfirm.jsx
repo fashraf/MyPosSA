@@ -46,7 +46,7 @@ export default function BigConfirm({
                       : <Check className="w-4 h-4" style={{ color: accent }} />}
             </span>
             <div>
-              <h2 className="text-[length:calc(12.5px*var(--fz))] font-bold uppercase tracking-widest"
+              <h2 className="ayn-heading"
                   style={{ color: accent }}>{title}</h2>
               {subtitle && (
                 <p className="text-[length:calc(12.5px*var(--fz))] mt-0.5" style={{ color: 'var(--text2)' }}>{subtitle}</p>
@@ -75,8 +75,7 @@ export default function BigConfirm({
 
           {facts.length > 0 && (
             <section>
-              <h3 className="text-[length:calc(12.5px*var(--fz))] font-bold uppercase tracking-widest mb-3"
-                  style={{ color: 'var(--text3)' }}>Where this client stands</h3>
+              <h3 className="ayn-heading">Where this client stands</h3>
               {/* Four across, one row. Six cards wrapped onto two rows read as
                   a pile; four read as a summary. */}
               <div className="grid gap-2"
@@ -97,8 +96,7 @@ export default function BigConfirm({
 
           {timeline && (
             <section>
-              <h3 className="text-[length:calc(12.5px*var(--fz))] font-bold uppercase tracking-widest mb-2"
-                  style={{ color: 'var(--text3)' }}>Their journey so far</h3>
+              <h3 className="ayn-heading">Their journey so far</h3>
               <div className="rounded-xl border px-3 py-2.5"
                    style={{ background: 'var(--bg2)', borderColor: 'var(--border)' }}>
                 <HorizontalTimeline points={timeline} />
@@ -154,8 +152,7 @@ export default function BigConfirm({
                      style={{ gridTemplateColumns: reasons ? 'minmax(0,1fr) minmax(0,1fr)' : '1fr' }}>
               {reasons && (
                 <div>
-                  <span className="text-[length:calc(12.5px*var(--fz))] font-bold uppercase tracking-widest"
-                        style={{ color: 'var(--text3)' }}>
+                  <span className="ayn-heading">
                     Reason <span style={{ color: 'var(--danger)' }}>*</span>
                   </span>
                   <div className="mt-1">
@@ -170,8 +167,7 @@ export default function BigConfirm({
               )}
 
               <label className="block">
-                <span className="text-[length:calc(12.5px*var(--fz))] font-bold uppercase tracking-widest"
-                      style={{ color: 'var(--text3)' }}>
+                <span className="ayn-heading">
                   Comment {!reasons && <span style={{ color: 'var(--danger)' }}>*</span>}
                 </span>
                 <textarea value={reason} onChange={(e) => setReason(e.target.value)} rows={2}
