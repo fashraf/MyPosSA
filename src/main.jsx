@@ -1,6 +1,6 @@
-import { lazy, StrictMode, Suspense, useEffect } from 'react'
+import { lazy as reactLazy, StrictMode, Suspense, useEffect } from 'react'
 import { createRoot } from 'react-dom/client'
-import { createHashRouter, Navigate, RouterProvider } from 'react-router-dom'
+import { createHashRouter, Navigate, RouterProvider, useRouteError } from 'react-router-dom'
 import Login from './pages/Login'
 import { useApp } from './store/app'
 import { ToastProvider } from './superadmin/toast'
@@ -12,6 +12,49 @@ import '@fontsource/jetbrains-mono/400.css'
 import '@fontsource/jetbrains-mono/500.css'
 import './index.css'
 
+
+/*
+ * Root cause of "Failed to fetch dynamically imported module …/Clients-xxxx.js": every deploy puts the build in a
+ * new release folder, so a tab opened before the deploy still asks for the old page files, which are gone.
+ * A page that fails to load that way reloads the console once (the new index.html names the new files).
+ * The flag stops a loop if the server itself is down; then the route error screen offers Retry.
+ */
+const STALE = /dynamically imported module|Importing a module script failed|error loading dynamically imported|ChunkLoadError|Loading chunk/i
+const RELOAD_KEY = 'ayn.chunkReloadAt'
+const lazy = (load) => reactLazy(() => load().then(
+  (m) => { try { sessionStorage.removeItem(RELOAD_KEY) } catch { /* private mode */ } return m },
+  (err) => {
+    let last = 0
+    try { last = Number(sessionStorage.getItem(RELOAD_KEY) || 0) } catch { /* private mode */ }
+    if (STALE.test(String(err?.message ?? err)) && Date.now() - last > 15000) {
+      try { sessionStorage.setItem(RELOAD_KEY, String(Date.now())) } catch { /* private mode */ }
+      window.location.reload()
+      return new Promise(() => {})
+    }
+    throw err
+  },
+))
+
+function RouteError() {
+  const err = useRouteError()
+  const stale = STALE.test(String(err?.message ?? err))
+  return (
+    <div className="flex min-h-screen items-center justify-center bg-slate-50 p-6">
+      <div className="max-w-md rounded-xl border border-slate-200 bg-white p-6 text-center shadow-sm">
+        <h1 className="text-base font-semibold text-slate-900">
+          {stale ? 'A new version of Ayn is available' : 'This page could not be opened'}
+        </h1>
+        <p className="mt-2 text-sm text-slate-500">
+          {stale ? 'Reload to get the latest version. Nothing you saved is lost.' : String(err?.message ?? 'Unexpected error')}
+        </p>
+        <div className="mt-4 flex justify-center gap-2">
+          <button type="button" className="rounded-md bg-slate-900 px-3 py-1.5 text-sm font-medium text-white" onClick={() => window.location.reload()}>Reload</button>
+          <button type="button" className="rounded-md border border-slate-300 px-3 py-1.5 text-sm" onClick={() => { window.location.hash = '#/superadmin'; window.location.reload() }}>Go to overview</button>
+        </div>
+      </div>
+    </div>
+  )
+}
 
 const SuperAdminLayout = lazy(() => import('./superadmin/SuperAdminLayout'))
 const Overview      = lazy(() => import('./superadmin/pages/Overview'))
@@ -93,6 +136,7 @@ const router = createHashRouter([
   {
     path: '/superadmin',
     element: P(SuperAdminLayout),
+    errorElement: <RouteError />,
     children: [
       { index: true, element: P(Overview) },
 
