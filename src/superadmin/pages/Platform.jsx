@@ -293,8 +293,7 @@ export function Health() {
 function Block({ title, rows }) {
   return (
     <div className="rounded-xl border p-4" style={{ background: 'var(--card)', borderColor: 'var(--border)' }}>
-      <p className="text-[length:calc(12.5px*var(--fz))] font-bold uppercase tracking-widest mb-3"
-         style={{ color: 'var(--text3)' }}>{title}</p>
+      <p className="ayn-heading">{title}</p>
       <dl className="space-y-1.5">
         {rows.map(([k, v]) => (
           <div key={k} className="flex items-baseline gap-2">

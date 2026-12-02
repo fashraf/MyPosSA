@@ -53,7 +53,7 @@ export function Plans() {
            style={{ ...CARD, borderInlineStart: '2px solid var(--cyan)' }}>
         <span className="flex items-center gap-2">
           <Sparkles className="w-4 h-4" style={{ color: 'var(--cyan)' }} />
-          <span className="text-[length:calc(12.5px*var(--fz))] font-bold uppercase tracking-widest"
+          <span className="ayn-heading"
                 style={{ color: 'var(--text)' }}>Free plan</span>
         </span>
 
@@ -314,7 +314,7 @@ export function Revenue() {
 
             <div className="grid gap-4 mt-5" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))' }}>
               <div className="rounded-xl border p-4" style={CARD}>
-                <p className="text-[length:calc(12.5px*var(--fz))] font-bold uppercase tracking-widest mb-3"
+                <p className="ayn-heading"
                    style={{ color: 'var(--text)' }}>MRR by plan</p>
                 <ResponsiveContainer width="100%" height={180}>
                   <BarChart data={r.byPlan}>
@@ -330,7 +330,7 @@ export function Revenue() {
               </div>
 
               <div className="rounded-xl border p-4" style={CARD}>
-                <p className="text-[length:calc(12.5px*var(--fz))] font-bold uppercase tracking-widest mb-3"
+                <p className="ayn-heading"
                    style={{ color: 'var(--text)' }}>Largest clients by MRR</p>
                 <dl className="space-y-1.5">
                   {r.byClient.slice(0, 8).map((s) => (
@@ -550,8 +550,7 @@ export function Audit() {
                               ['User', a.admin], ['Client', a.clientName],
                               ['From', a.ip], ['When', when(a.at)], ['Reference', a.id]]} />
                             <div>
-                              <p className="text-[length:calc(12.5px*var(--fz))] font-bold uppercase tracking-widest mb-2"
-                                 style={{ color: 'var(--text3)' }}>What changed</p>
+                              <p className="ayn-heading">What changed</p>
                               {a.before == null && a.after == null ? (
                                 <p className="text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--text3)' }}>
                                   Nothing — this was a read.
@@ -602,8 +601,7 @@ const OP_TONE = {
 function AuditFacts({ title, rows, mono }) {
   return (
     <div>
-      <p className="text-[length:calc(12.5px*var(--fz))] font-bold uppercase tracking-widest mb-2"
-         style={{ color: 'var(--text3)' }}>{title}</p>
+      <p className="ayn-heading">{title}</p>
       <dl className="space-y-1">
         {rows.map(([k, v]) => (
           <div key={k} className="flex items-baseline gap-2">

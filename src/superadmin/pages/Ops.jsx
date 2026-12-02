@@ -266,7 +266,10 @@ export function OrderSpeed({ clientId, embedded }) {
                 ['Kitchen print', (o) => <span style={{ color: slow('toKitchenPrint', o.toKitchenPrint) }}>{o.kitchenPrintedAt ? `+${dur(o.toKitchenPrint)}` : '—'}</span>, { align: 'right' }],
                 ['Prepared in', (o) => dur(o.prepare), { align: 'right' }],
                 ['Total', (o) => dur(o.total), { align: 'right' }],
-                ['Cashier', (o) => o.cashier ?? '—'],
+                ['Who', (o) => <span className="font-semibold" style={{ color: 'var(--text)' }}>{o.cashier ?? '—'}</span>],
+                ['Device', (o) => <span title={o.deviceId ?? ''}>{o.channel === 'app' ? 'App' : 'Web'}{o.device ? ` · ${o.device}` : ''}</span>],
+                ['Printed', (o) => (o.printed ? <Pill tone="ok">Yes{o.prints > 1 ? ` ×${o.prints}` : ''}</Pill> : <Pill tone="warn">No</Pill>)],
+                ['Items', (o) => o.items, { align: 'right' }],
                 ['Amount', (o) => sar(o.totalH), { align: 'right' }],
               ]} />
           </Panel>
@@ -281,6 +284,34 @@ function OrderTimeline({ o }) {
     ['Started', o.startedAt], ['Ready', o.readyAt], ['Collected', o.collectedAt]].filter(([, at]) => at)
     .sort((a, b) => new Date(a[1]) - new Date(b[1]))
   return (
+    <div className="space-y-3">
+    <div className="grid gap-3 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+      {/* What was ordered */}
+      <div className="ayn-card overflow-hidden">
+        <div className="ayn-heading px-3 pt-3 mb-0">Items ordered</div>
+        {(o.lines ?? []).length === 0 ? <p className="p-3" style={{ color: 'var(--text3)' }}>No item lines recorded.</p> : (
+          <table className="w-full text-[length:calc(12.5px*var(--fz))]">
+            <thead><tr className="border-b border-dotted" style={{ borderColor: 'var(--border2)', color: 'var(--text2)' }}>
+              <th className="px-3 py-2 text-start font-semibold">Item</th><th className="px-3 py-2 text-end font-semibold">Qty</th><th className="px-3 py-2 text-end font-semibold">Amount</th></tr></thead>
+            <tbody>{o.lines.map((l, i) => (
+              <tr key={i} className="border-b border-dotted last:border-0" style={{ borderColor: 'var(--border)' }}>
+                <td className="px-3 py-1.5" style={{ color: 'var(--text)' }}><span className="font-semibold">{l.name}</span>{l.options && <span className="block text-[length:calc(11.5px*var(--fz))]" style={{ color: 'var(--text3)' }}>{l.options}</span>}</td>
+                <td className="px-3 py-1.5 text-end tabular-nums">{l.qty}</td>
+                <td className="px-3 py-1.5 text-end tabular-nums">{sar(l.totalH)}</td>
+              </tr>))}</tbody>
+          </table>)}
+      </div>
+      {/* Who, where, printed */}
+      <div className="ayn-card p-3">
+        <div className="ayn-heading">Who and where</div>
+        <dl className="ayn-dl">
+          <div><dt>Taken by</dt><dd>{o.cashier ?? '—'}</dd></div>
+          <div><dt>From</dt><dd>{o.channel === 'app' ? 'Mobile app' : 'Web POS'}{o.device ? ` · ${o.device}` : ''}{o.appVersion ? ` · v${o.appVersion}` : ''}</dd></div>
+          <div><dt>Order type</dt><dd>{o.type ?? '—'}{o.orderNo ? ` · order #${o.orderNo}` : ''}</dd></div>
+          <div><dt>Printed</dt><dd>{o.printed ? (o.printLog ?? []).map((p) => `${p.kind} ${stamp(p.at)}${p.by ? ` by ${p.by}` : ''}`).join(' · ') : 'Not printed'}</dd></div>
+        </dl>
+      </div>
+    </div>
     <div className="ayn-card p-3">
       <ol className="flex flex-wrap items-start gap-y-3">
         {steps.map(([label, at], i) => (
@@ -300,6 +331,7 @@ function OrderTimeline({ o }) {
         ))}
       </ol>
       <p className="text-[length:calc(11.5px*var(--fz))] mt-2" style={{ color: 'var(--text3)' }}>{o.items} items · {o.type ?? '—'} · {o.prints} print{o.prints === 1 ? '' : 's'} · by {o.cashier ?? '—'}</p>
+    </div>
     </div>
   )
 }

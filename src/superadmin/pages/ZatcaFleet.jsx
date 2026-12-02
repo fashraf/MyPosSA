@@ -581,8 +581,7 @@ function Sheet({ title, subtitle, children, onClose }) {
 
 const Section = ({ title, children }) => (
   <section>
-    <h4 className="text-[length:calc(12.5px*var(--fz))] font-bold uppercase tracking-widest mb-2"
-        style={{ color: 'var(--text3)' }}>{title}</h4>
+    <h4 className="ayn-heading">{title}</h4>
     {children}
   </section>
 )

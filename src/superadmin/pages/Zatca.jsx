@@ -97,7 +97,7 @@ export function Confirm({
         <header className="px-5 py-3.5 flex items-start gap-2.5"
                 style={{ borderBottom: '1px solid var(--border)' }}>
           <AlertTriangle className="w-4 h-4 mt-px shrink-0" style={{ color: accent }} />
-          <h3 className="text-[length:calc(12.5px*var(--fz))] font-bold uppercase tracking-widest"
+          <h3 className="ayn-heading"
               style={{ color: 'var(--text)' }}>{title}</h3>
         </header>
 
@@ -839,7 +839,7 @@ function DecisionDialog({ doc, onClose, onDone }) {
         <header className="px-5 py-3.5 flex items-start justify-between gap-3"
                 style={{ borderBottom: '1px solid var(--border)' }}>
           <div>
-            <h3 className="text-[length:calc(12.5px*var(--fz))] font-bold uppercase tracking-widest" style={{ color: 'var(--text)' }}>
+            <h3 className="ayn-heading" style={{ color: 'var(--text)' }}>
               Settle ICV {num(doc.icv)}
             </h3>
             <p className="text-[length:calc(12.5px*var(--fz))] mt-0.5" style={{ color: 'var(--text3)' }}>

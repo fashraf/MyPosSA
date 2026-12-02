@@ -20,6 +20,7 @@ const SaClientNew   = lazy(() => import('./superadmin/pages/ClientNew'))
 const SaClientDetail = lazy(() => import('./superadmin/pages/ClientDetail'))
 const SaExpiry      = lazy(() => import('./superadmin/pages/Expiry'))
 const SaClientAudit = lazy(() => import('./superadmin/pages/ClientAudit'))
+const SaClientMessages = lazy(() => import('./superadmin/pages/ClientMessages'))
 const SaMasterData  = lazy(() => import('./superadmin/pages/MasterData'))
 const SaDevices     = lazy(() => import('./superadmin/pages/Devices'))
 
@@ -148,6 +149,7 @@ const router = createHashRouter([
       { path: 'audit/failures', element: P(OP('FailuresByClient')) },
       { path: 'audit/clients', element: P(SaClientAudit) },
       { path: 'audit/activity', element: P(O('RecentActivity')) },
+      { path: 'audit/messages', element: P(SaClientMessages) },
       { path: 'audit/api', element: P(O('ApiPerformance')) },
       { path: 'audit/sql', element: P(O('SqlPerformance')) },
       { path: 'audit/frontend', element: P(O('FrontendAudit')) },

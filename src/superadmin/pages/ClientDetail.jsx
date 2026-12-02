@@ -8,7 +8,7 @@ import { Link, useParams } from 'react-router-dom'
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 
 import { deviceService, tenantService, expiryService } from '../services'
-import { Consequences, Note, Pill } from '../ayn'
+import { Consequences, Heading, Note, Pill, Tabs } from '../ayn'
 import { LoginsTable, RecentActivity } from './Observe'
 import { MonthCalendar } from './Calendar'
 import MessagingAccount from '../components/MessagingAccount'
@@ -54,6 +54,7 @@ export default function ClientDetail() {
   const devices = usePanel(() => tenantService.devices(id), [id])
   const users = usePanel(() => tenantService.users(id), [id])
   const [userDialog, setUserDialog] = useState(null)
+  const [signInDialog, setSignInDialog] = useState(null)
   const usage = usePanel(() => tenantService.usage(id), [id])
   const sub = usePanel(() => tenantService.subscription(id), [id])
   const issues = usePanel(() => tenantService.issues(id), [id])
@@ -153,23 +154,14 @@ export default function ClientDetail() {
             </div>
           )}
 
-          <div className="rounded-xl border" style={{ background: 'var(--card)', borderColor: 'var(--border)' }}>
-            <div className="flex overflow-x-auto" style={{ borderBottom: '1px solid var(--border)' }}>
-              {TABS.map((t) => (
-                <button key={t} onClick={() => setTab(t)}
-                        className="px-4 py-3 text-[length:calc(12.5px*var(--fz))] font-medium whitespace-nowrap"
-                        style={tab === t
-                          ? { color: 'var(--primary)', borderBottom: '2px solid var(--primary)' }
-                          : { color: 'var(--text3)' }}>{t}</button>
-              ))}
-            </div>
+          <div className="ayn-card">
+            <Tabs value={tab} onChange={setTab} items={TABS} />
 
             {tab === 'Overview' && (
               <div className="p-5 space-y-5">
                 {/* The journey first — it frames everything below it. */}
                 <section>
-                  <p className="text-[length:calc(11.5px*var(--fz))] font-bold uppercase tracking-widest mb-2"
-                     style={{ color: 'var(--text3)' }}>Client journey</p>
+                  <Heading>Client journey</Heading>
                   <div className="rounded-xl border px-3 py-2.5"
                        style={{ background: 'var(--bg2)', borderColor: 'var(--border)' }}>
                     <HorizontalTimeline compact points={journey(c)} />
@@ -178,8 +170,7 @@ export default function ClientDetail() {
 
                 {/* Who to call, in full. A name alone is not enough to act on. */}
                 <section>
-                  <p className="text-[length:calc(12.5px*var(--fz))] font-bold uppercase tracking-widest mb-3"
-                     style={{ color: 'var(--text3)' }}>Point of contact</p>
+                  <p className="ayn-heading">Point of contact</p>
                   <div className="rounded-xl border p-4 grid gap-4"
                        style={{ background: 'var(--bg2)', borderColor: 'var(--border)',
                                 gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))' }}>
@@ -242,7 +233,7 @@ export default function ClientDetail() {
                 {c.health?.reasons?.length > 0 && (
                   <div className="rounded-xl border p-4"
                        style={{ background: 'var(--warning-light)', borderColor: 'var(--warning)' }}>
-                    <p className="text-[length:calc(12.5px*var(--fz))] font-bold uppercase tracking-widest mb-2"
+                    <p className="ayn-heading"
                        style={{ color: 'var(--warning)' }}>Health signals</p>
                     <ul className="space-y-1">
                       {c.health.reasons.map((r) => (
@@ -371,7 +362,7 @@ export default function ClientDetail() {
                     </Note>
                   </div>
                   <DataTable rows={users.data ?? []} pageSize={25}
-                    searchKeys={['name', 'role', 'branchName']}
+                    searchKeys={['name', 'role', 'branchName', 'email', 'mobile']}
                     filters={[{ key: 'role', label: 'Role' }, { key: 'branchName', label: 'Branch' }]}
                     columns={[
                       { key: 'name', label: 'User', sortValue: (u) => (u.isAdmin ? ' ' : '') + (u.name ?? ''),
@@ -380,7 +371,9 @@ export default function ClientDetail() {
                             <span className={u.isAdmin ? 'font-semibold' : ''} style={{ color: 'var(--text)' }}>{u.name}</span>
                             {u.isAdmin && <Pill tone="info" title="Created by Ayn. Owns the client's account and creates the other users.">Admin</Pill>}
                           </span>) },
-                      { key: 'username', label: 'Username', dim: true },
+                      { key: 'email', label: 'Email', render: (u) => u.email ? <span dir="ltr" className="font-mono text-[length:calc(12px*var(--fz))]" style={{ color: 'var(--text)' }}>{u.email}</span> : <span style={{ color: 'var(--text3)' }}>—</span> },
+                      { key: 'mobile', label: 'Mobile', render: (u) => u.mobile ? <span dir="ltr" className="font-mono text-[length:calc(12px*var(--fz))]" style={{ color: 'var(--text)' }}>{u.mobile}</span> : <span style={{ color: 'var(--text3)' }}>—</span> },
+                      { key: 'hasPassword', label: 'Password', render: (u) => u.hasPassword === false ? <Pill tone="warn" title="Cannot sign in until a password is set (Forgot password, or Sign-in details here).">Not set</Pill> : <Pill tone="ok">Set</Pill> },
                       { key: 'role', label: 'Role', dim: true },
                       { key: 'createdBy', label: 'Created by', dim: true, render: (u) => u.createdBy ?? 'Client' },
                       { key: 'branchName', label: 'Branch', dim: true },
@@ -389,9 +382,14 @@ export default function ClientDetail() {
                       { key: 'status', label: 'Status',
                         render: (u) => <StatusBadge status={u.status === 'active' ? 'active' : 'suspended'} label={u.status === 'active' ? 'Active' : 'Deactivated'} /> },
                       { key: 'action', label: '', align: 'right',
-                        render: (u) => <button onClick={(e) => { e.stopPropagation(); setUserDialog(u) }} className="text-[length:calc(12px*var(--fz))] hover:underline"
-                                               style={{ color: u.status === 'active' ? 'var(--danger)' : 'var(--success)' }}>{u.status === 'active' ? 'Deactivate' : 'Activate'}</button> },
+                        render: (u) => (
+                          <span className="inline-flex gap-3 whitespace-nowrap">
+                            <button onClick={(e) => { e.stopPropagation(); setSignInDialog(u) }} className="text-[length:calc(12px*var(--fz))] font-semibold hover:underline" style={{ color: 'var(--text)' }}>Sign-in details</button>
+                            <button onClick={(e) => { e.stopPropagation(); setUserDialog(u) }} className="text-[length:calc(12px*var(--fz))] font-semibold hover:underline"
+                                    style={{ color: u.status === 'active' ? 'var(--danger)' : 'var(--success)' }}>{u.status === 'active' ? 'Deactivate' : 'Activate'}</button>
+                          </span>) },
                     ]} />
+                  {signInDialog && <UserSignInDialog clientId={id} user={signInDialog} onClose={(changed) => { setSignInDialog(null); if (changed) users.retry() }} />}
                   {userDialog && <UserStatusDialog clientId={id} user={userDialog} onClose={(changed) => { setUserDialog(null); if (changed) users.retry() }} />}
                 </>
               </Async>
@@ -439,8 +437,7 @@ export default function ClientDetail() {
                     </div>
 
                     <div>
-                      <p className="text-[length:calc(12.5px*var(--fz))] font-bold uppercase tracking-widest mb-3"
-                         style={{ color: 'var(--text3)' }}>Against the plan</p>
+                      <p className="ayn-heading">Against the plan</p>
                       <div className="space-y-4" style={{ maxWidth: 640 }}>
                         {[['Branches', usage.data.branches], ['POS devices', usage.data.devices],
                           ['Users', usage.data.users], ['Monthly transactions', usage.data.transactions],
@@ -721,8 +718,7 @@ function Fact({ k, v, tone }) {
 function Facts({ title, rows }) {
   return (
     <div>
-      <p className="text-[length:calc(12.5px*var(--fz))] font-bold uppercase tracking-widest mb-2"
-         style={{ color: 'var(--text3)' }}>{title}</p>
+      <p className="ayn-heading">{title}</p>
       <dl className="space-y-1.5">
         {rows.map(([k, v]) => (
           <div key={k} className="flex items-baseline gap-2">
@@ -753,6 +749,62 @@ function Btn({ icon: Icon, label, tone, onClick }) {
 
 
 /** Deactivate / activate one of the client's users (usually the admin), with what it means. */
+/** Change a user's email, mobile or password (when they cannot sign in). Shows exactly what will change before saving. */
+function UserSignInDialog({ clientId, user, onClose }) {
+  const toast = useToast()
+  const [email, setEmail] = useState(user.email ?? '')
+  const [mobile, setMobile] = useState(user.mobile ?? '')
+  const [password, setPassword] = useState('')
+  const [review, setReview] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const changes = [
+    email.trim().toLowerCase() !== (user.email ?? '').toLowerCase() && ['Email', user.email || '—', email.trim().toLowerCase()],
+    mobile.trim() !== (user.mobile ?? '') && ['Mobile', user.mobile || '—', mobile.trim()],
+    password && ['Password', user.hasPassword ? 'Set' : 'Not set', 'New password'],
+  ].filter(Boolean)
+  const problem = password && password.length < 8 ? 'The password needs at least 8 characters.'
+    : email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email.trim()) ? 'That email does not look right.' : null
+  const save = async () => {
+    setBusy(true)
+    try {
+      await observability.setUserSignIn(clientId, user.id, { email: email.trim() || null, mobile: mobile.trim() || null, password: password || null })
+      toast.success('Saved', `${user.name}: ${changes.map((c) => c[0].toLowerCase()).join(', ')} changed`)
+      onClose(true)
+    } catch (e) { toast.error('Could not save', e.message); setReview(false) } finally { setBusy(false) }
+  }
+  const field = 'mt-1 w-full h-9 px-3 rounded-lg border bg-transparent text-[length:calc(12.5px*var(--fz))]'
+  return (
+    <Window open onClose={() => onClose(false)} title={`Sign-in details · ${user.name}`} subtitle="Email and mobile both work for signing in. The password is never shown."
+            actions={review
+              ? <span className="inline-flex gap-2"><button onClick={() => setReview(false)} className="h-8 px-3 rounded-lg border text-[length:calc(12.5px*var(--fz))] font-semibold" style={{ borderColor: 'var(--border)' }}>Back</button>
+                  <button onClick={save} disabled={busy} className="h-8 px-3 rounded-lg text-[length:calc(12.5px*var(--fz))] font-semibold disabled:opacity-50" style={{ background: 'var(--primary)', color: 'var(--primary-fg)' }}>{busy ? 'Saving…' : 'Confirm and save'}</button></span>
+              : <button onClick={() => setReview(true)} disabled={!changes.length || !!problem} className="h-8 px-3 rounded-lg text-[length:calc(12.5px*var(--fz))] font-semibold disabled:opacity-50" style={{ background: 'var(--primary)', color: 'var(--primary-fg)' }}>Review changes</button>}>
+      <div className="max-w-2xl space-y-4">
+        {review ? (
+          <div className="ayn-card p-4">
+            <div className="ayn-heading">You are about to change</div>
+            <dl className="ayn-dl">
+              {changes.map(([k, from, to]) => <div key={k}><dt>{k}</dt><dd><span style={{ color: 'var(--text3)', fontWeight: 500 }}>{from}</span> → {to}</dd></div>)}
+            </dl>
+            <p className="mt-3 text-[length:calc(12px*var(--fz))]" style={{ color: 'var(--text2)' }}>Recorded in the client's audit log (what changed, never the password).</p>
+          </div>
+        ) : (
+          <>
+            <label className="block"><span className="text-[length:calc(12px*var(--fz))] font-semibold" style={{ color: 'var(--text2)' }}>Email (unique across all clients)</span>
+              <input dir="ltr" value={email} onChange={(e) => setEmail(e.target.value)} className={field} style={{ borderColor: 'var(--border)' }} /></label>
+            <label className="block"><span className="text-[length:calc(12px*var(--fz))] font-semibold" style={{ color: 'var(--text2)' }}>Mobile</span>
+              <input dir="ltr" value={mobile} onChange={(e) => setMobile(e.target.value)} placeholder="05xxxxxxxx" className={field} style={{ borderColor: 'var(--border)' }} /></label>
+            <label className="block"><span className="text-[length:calc(12px*var(--fz))] font-semibold" style={{ color: 'var(--text2)' }}>New password (leave empty to keep the current one)</span>
+              <input type="password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} className={field} style={{ borderColor: 'var(--border)' }} /></label>
+            {problem && <Note tone="bad" title={problem} />}
+            {!user.hasPassword && <Note tone="warn" title="No password yet">This person cannot sign in until a password is set here or with Forgot password.</Note>}
+          </>
+        )}
+      </div>
+    </Window>
+  )
+}
+
 function UserStatusDialog({ clientId, user, onClose }) {
   const toast = useToast()
   const [reason, setReason] = useState('')
@@ -831,7 +883,7 @@ function ClientToday({ id }) {
   ]
   return (
     <section>
-      <p className="text-[length:calc(12.5px*var(--fz))] font-bold uppercase tracking-widest mb-3" style={{ color: 'var(--text3)' }}>
+      <p className="ayn-heading">
         Today{d?.day ? ` · ${d.day}` : ''}
       </p>
       <div className="rounded-xl border p-4 grid gap-4"

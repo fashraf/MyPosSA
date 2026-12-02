@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { FreshBar, FontSize, MadeIn } from './shell'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import {
-  Activity, Ban, CalendarDays, Mail, Stethoscope, Blocks, Bug, Database, MonitorSmartphone, Timer, Building2, CalendarClock, ChevronDown, ClipboardList, Cpu, CreditCard, Eye, FileCheck2, FlaskConical, Gauge, Gavel, HeartPulse, History, Layers, LayoutDashboard, LifeBuoy, LogOut, Menu, Moon, Pencil, Plus, Receipt, RefreshCw, RotateCcw, Route, ScrollText, Search, Settings, Settings2, Smartphone, Sun, Terminal, TrendingUp, Users2, Wrench, X, Zap,
+  Activity, Ban, CalendarDays, Mail, Stethoscope, Blocks, Bug, Database, MonitorSmartphone, Timer, Building2, CalendarClock, ChevronDown, ClipboardList, Cpu, CreditCard, Eye, FileCheck2, FlaskConical, Gauge, Gavel, HeartPulse, History, Layers, LayoutDashboard, LifeBuoy, LogOut, Menu, Moon, Pencil, Plus, Receipt, RefreshCw, RotateCcw, Route, ScrollText, Search, Send, Settings, Settings2, Smartphone, Sun, Terminal, TrendingUp, Users2, Wrench, X, Zap,
 } from 'lucide-react'
 import { useApp } from '../store/app'
 import { DEMO_ON } from '../lib/demo'
@@ -72,6 +72,7 @@ const NAV = [
       { to: '/superadmin/audit/sql', icon: Database, label: 'SQL performance' },
       { to: '/superadmin/audit/failures', icon: Bug, label: 'Failures by client' },
       { to: '/superadmin/audit/activity', icon: History, label: 'Recent activity' },
+      { to: '/superadmin/audit/messages', icon: Send, label: 'Emails & SMS' },
       { to: '/superadmin/audit/frontend', icon: MonitorSmartphone, label: 'Front-end audit' },
     ],
   },
@@ -111,6 +112,7 @@ const CRUMBS = {
   '/superadmin/subscriptions/expiry': ['Subscriptions', 'Expiry'],
   '/superadmin/audit/clients': ['Audit', 'Client activity'],
   '/superadmin/audit/activity': ['Audit', 'Recent activity'],
+  '/superadmin/audit/messages': ['Client audit', 'Emails & SMS'],
   '/superadmin/audit/api': ['Client audit', 'API performance'],
   '/superadmin/audit/failures': ['Client audit', 'Failures by client'],
   '/superadmin/audit/admin': ['Administrators', 'Ayn actions'],

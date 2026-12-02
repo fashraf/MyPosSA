@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
   AlertCircle, Building2, Check, CheckCircle2, ChevronLeft, ChevronRight, ClipboardCheck,
-  CreditCard, Database, HelpCircle, MapPin, ShieldCheck, SlidersHorizontal, UserPlus,
+  CreditCard, Database, HelpCircle, Mail, MapPin, ShieldCheck, SlidersHorizontal, UserPlus,
 } from 'lucide-react'
 import { tenantService, masterService, observability } from '../services'
 import { USE_MOCKS } from '../../lib/env'
@@ -13,7 +13,7 @@ import { sar, ConfirmDialog } from '../lib'
 import { Note } from '../ayn'
 
 /* On the server the 'Verify' step becomes 'Database': where this client's data lives (its own database). */
-const STEPS = ['Company', 'Subscription', 'Admin user', 'Location', 'Configuration', USE_MOCKS ? 'Verify' : 'Database', 'Review']
+const STEPS = ['Company', 'Subscription', 'Admin user', 'Location', 'Configuration', 'Messaging', USE_MOCKS ? 'Verify' : 'Database', 'Review']
 
 const BUSINESS_TYPES = ['Laundry', 'Retail Shop', 'Restaurant', 'Barber Shop', 'Grocery',
                         'Pharmacy', 'Cafe', 'Car Wash', 'Bakery']
@@ -28,7 +28,7 @@ const METHODS = ['Cash', 'Mada', 'Bank transfer', 'Apple Pay', 'STC Pay', 'Visa'
 const DEMO_OTP = '0000'
 
 /* One icon per step, so a step is recognisable before its label is read. */
-const STEP_ICONS = [Building2, CreditCard, UserPlus, MapPin, SlidersHorizontal, USE_MOCKS ? ShieldCheck : Database, ClipboardCheck]
+const STEP_ICONS = [Building2, CreditCard, UserPlus, MapPin, SlidersHorizontal, Mail, USE_MOCKS ? ShieldCheck : Database, ClipboardCheck]
 
 const PLAN_PRICE = { Basic: 29900, Pro: 79900, Enterprise: null }
 
@@ -72,9 +72,13 @@ export default function ClientNew() {
     defaultVat: 15, pricesIncludeVat: true,
     certificate: '', certificateExpiry: '',
     otp: '',
+    /* Email and SMS for this client: the platform default account, or its own (saved right after the client is created). */
+    msg: { useDefault: true, emailEnabled: true, smtpHost: '', smtpPort: 465, smtpSecurity: 'ssl', smtpUser: '', smtpPassword: '', fromEmail: '', fromName: '', replyTo: '',
+           smsEnabled: false, smsProvider: 'taqnyat', smsSender: '', smsKey: '' },
     slug: '', dbMode: 'new', db: { host: 'localhost', port: '5432', database: '', user: 'mypos_app', password: '' },
     notes: '',
   })
+  const setMsg = (k) => (v) => setForm((f) => ({ ...f, msg: { ...f.msg, [k]: v } }))
   const setDb = (k) => (e) => { setDbTest(null); setForm((f) => ({ ...f, db: { ...f.db, [k]: e.target.value } })) }
   const testDb = async () => {
     setDbTest({ busy: true })
@@ -128,6 +132,14 @@ export default function ClientNew() {
 
     if (form.cr && !/^\d{10}$/.test(form.cr)) e.cr = 'A CR number is ten digits.'
 
+    const m = form.msg
+    if (!m.useDefault && m.emailEnabled) {
+      if (!m.smtpHost.trim()) e.msgHost = 'Enter the SMTP host, e.g. smtp.resend.com.'
+      if (!(Number(m.smtpPort) > 0 && Number(m.smtpPort) < 65536)) e.msgPort = 'Enter the port, e.g. 465.'
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(m.fromEmail)) e.msgFrom = 'The From address on your verified sending domain.'
+    }
+    if (!m.useDefault && m.smsEnabled && !m.smsSender.trim()) e.msgSender = 'Enter the approved sender name.'
+
     if (!form.paymentMethods.length) e.paymentMethods = 'Choose at least one payment method.'
     if (form.defaultVat < 0 || form.defaultVat > 100) e.defaultVat = 'Between 0 and 100.'
 
@@ -153,6 +165,7 @@ export default function ClientNew() {
     ['adminName', 'adminEmail', 'adminPhone', 'adminUsername', 'adminPassword'],
     ['branchName'],
     ['paymentMethods', 'defaultVat'],
+    ['msgHost', 'msgPort', 'msgFrom', 'msgSender'],
     USE_MOCKS ? ['otp'] : ['slug', 'db'],
     [],
   ]
@@ -172,8 +185,15 @@ export default function ClientNew() {
     setConfirmCreate(false)
     setBusy(true); setError('')
     try {
-      await tenantService.create({ ...form, createDatabase: !USE_MOCKS && form.dbMode === 'new', db: form.dbMode === 'new' ? undefined : form.db })
-      navigate('/superadmin/clients')
+      const { msg, ...rest } = form
+      const created = await tenantService.create({ ...rest, createDatabase: !USE_MOCKS && form.dbMode === 'new', db: form.dbMode === 'new' ? undefined : form.db })
+      const newId = created?.client?.id
+      /* Email and SMS: saved on the new client right away (same rules as its Messaging tab). */
+      if (newId && !USE_MOCKS) {
+        try { await observability.saveClientMessaging(newId, { ...msg, smtpPort: Number(msg.smtpPort) || null }) }
+        catch (me) { setError(`The client was created, but its email/SMS settings were not saved: ${me.message}. Open the client → Messaging.`); navigate(`/superadmin/clients/${newId}`); return }
+      }
+      navigate(newId ? `/superadmin/clients/${newId}` : '/superadmin/clients')
     } catch (e) { setError(e.message) } finally { setBusy(false) }
   }
 
@@ -231,7 +251,7 @@ export default function ClientNew() {
              style={{ background: 'var(--bg2)', borderBottom: '2px solid var(--primary)' }}>
           {(() => { const StepIcon = STEP_ICONS[step]
             return <StepIcon className="w-4 h-4" style={{ color: 'var(--primary)' }} /> })()}
-          <p className="text-[length:calc(12.5px*var(--fz))] font-bold uppercase tracking-widest"
+          <p className="ayn-heading"
              style={{ color: 'var(--primary)' }}>
             Step {step + 1} of {STEPS.length} — {STEPS[step]}
           </p>
@@ -393,8 +413,7 @@ export default function ClientNew() {
             </Grid>
 
             <div>
-              <p className="text-[length:calc(12.5px*var(--fz))] font-bold uppercase tracking-widest mb-2"
-                 style={{ color: 'var(--text3)' }}>
+              <p className="ayn-heading">
                 Payment methods <span style={{ color: 'var(--danger)' }}>*</span>
               </p>
               <p className="text-[length:calc(12.5px*var(--fz))] mb-3" style={{ color: 'var(--text3)' }}>
@@ -427,7 +446,58 @@ export default function ClientNew() {
           </div>
         )}
 
-        {step === 5 && !USE_MOCKS && (
+        {step === 5 && (
+          <div className="space-y-4">
+            <Note tone="info" title="How this client sends emails and SMS">
+              Sign-in codes, password resets and order messages. Most clients use the platform's default account; a client with its own
+              sending domain or SMS sender can have its own. You can change this later on the client's Messaging tab.
+            </Note>
+            <div className="flex gap-2">
+              {[[true, 'Use the default account'], [false, 'Its own account']].map(([v, label]) => (
+                <button key={label} type="button" onClick={() => setMsg('useDefault')(v)}
+                        className="h-9 px-3 rounded-lg border text-[length:calc(13px*var(--fz))] font-semibold"
+                        style={{ borderColor: form.msg.useDefault === v ? 'var(--accent)' : 'var(--border)', background: form.msg.useDefault === v ? 'var(--accent-soft, transparent)' : 'transparent', color: 'var(--text)' }}>{label}</button>
+              ))}
+            </div>
+            {!form.msg.useDefault && (
+              <>
+                <label className="inline-flex items-center gap-2"><input type="checkbox" checked={form.msg.emailEnabled} onChange={(e) => setMsg('emailEnabled')(e.target.checked)} /> Send email</label>
+                {form.msg.emailEnabled && (
+                  <Grid>
+                    <F label="SMTP host" required error={show('msgHost')}><I value={form.msg.smtpHost} onChange={(e) => setMsg('smtpHost')(e.target.value)} placeholder="smtp.resend.com" /></F>
+                    <F label="Port" required error={show('msgPort')}><I value={form.msg.smtpPort} onChange={(e) => setMsg('smtpPort')(e.target.value)} placeholder="465" /></F>
+                    <F label="Security">
+                      <select className="w-full h-10 px-3 rounded-lg border bg-transparent" style={{ borderColor: 'var(--border)', color: 'var(--text)' }}
+                              value={form.msg.smtpSecurity} onChange={(e) => setMsg('smtpSecurity')(e.target.value)}>
+                        <option value="ssl">SSL/TLS (465)</option><option value="starttls">STARTTLS (587)</option><option value="none">None</option>
+                      </select>
+                    </F>
+                    <F label="Username"><I value={form.msg.smtpUser} onChange={(e) => setMsg('smtpUser')(e.target.value)} placeholder="resend" /></F>
+                    <F label="Password / API key" hint="Stored encrypted. Never shown again."><I type="password" value={form.msg.smtpPassword} onChange={(e) => setMsg('smtpPassword')(e.target.value)} /></F>
+                    <F label="From address" required error={show('msgFrom')}><I value={form.msg.fromEmail} onChange={(e) => setMsg('fromEmail')(e.target.value)} placeholder="noreply@client.sa" /></F>
+                    <F label="From name" hint="Defaults to the business name."><I value={form.msg.fromName} onChange={(e) => setMsg('fromName')(e.target.value)} placeholder={form.companyName} /></F>
+                    <F label="Reply-to"><I value={form.msg.replyTo} onChange={(e) => setMsg('replyTo')(e.target.value)} placeholder={form.email} /></F>
+                  </Grid>
+                )}
+                <label className="inline-flex items-center gap-2"><input type="checkbox" checked={form.msg.smsEnabled} onChange={(e) => setMsg('smsEnabled')(e.target.checked)} /> Send SMS</label>
+                {form.msg.smsEnabled && (
+                  <Grid>
+                    <F label="SMS provider">
+                      <select className="w-full h-10 px-3 rounded-lg border bg-transparent" style={{ borderColor: 'var(--border)', color: 'var(--text)' }}
+                              value={form.msg.smsProvider} onChange={(e) => setMsg('smsProvider')(e.target.value)}>
+                        <option value="taqnyat">Taqnyat</option><option value="unifonic">Unifonic</option><option value="msegat">Msegat</option>
+                      </select>
+                    </F>
+                    <F label="Sender name" required error={show('msgSender')}><I value={form.msg.smsSender} onChange={(e) => setMsg('smsSender')(e.target.value)} placeholder="NAZAD" /></F>
+                    <F label="API key" hint="Stored encrypted."><I type="password" value={form.msg.smsKey} onChange={(e) => setMsg('smsKey')(e.target.value)} /></F>
+                  </Grid>
+                )}
+              </>
+            )}
+          </div>
+        )}
+
+        {step === 6 && !USE_MOCKS && (
           <div className="space-y-4">
             <div className="grid gap-3 sm:grid-cols-2">
               {[['new', 'Create a new database for this client', 'Recommended. Ayn creates an empty database named after this client\'s ID (ayn_<guid>) and prepares every table.'],
@@ -476,7 +546,7 @@ export default function ClientNew() {
           </div>
         )}
 
-        {step === 5 && USE_MOCKS && (
+        {step === 6 && USE_MOCKS && (
           <div className="max-w-md space-y-4">
             <p className="text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--text2)' }}>
               A code has been sent to <span style={{ color: 'var(--text)' }}>
@@ -501,7 +571,7 @@ export default function ClientNew() {
           </div>
         )}
 
-        {step === 6 && (
+        {step === 7 && (
           <div className="space-y-5">
             {[
               ['Company', [['Name', form.companyName], ['CR', form.cr || '—'], ['VAT', form.vat || '—'],
@@ -524,8 +594,7 @@ export default function ClientNew() {
                                  ['Certificate', form.certificate ? 'Provided' : 'Not yet']]],
             ].map(([title, rows]) => (
               <div key={title}>
-                <p className="text-[length:calc(12.5px*var(--fz))] font-bold uppercase tracking-widest mb-2"
-                   style={{ color: 'var(--text3)' }}>{title}</p>
+                <p className="ayn-heading">{title}</p>
                 <dl className="space-y-1.5">
                   {rows.map(([k, v]) => (
                     <div key={k} className="flex items-baseline gap-2">
@@ -660,7 +729,7 @@ function F({ label, required, hint, error, tip, children }) {
 function OldF({ label, required, hint, error, children }) {
   return (
     <label className="block">
-      <span className="text-[length:calc(12.5px*var(--fz))] font-bold uppercase tracking-widest" style={{ color: 'var(--text3)' }}>
+      <span className="ayn-heading">
         {label}{required && <span style={{ color: 'var(--danger)' }}> *</span>}
       </span>
       <div className="mt-1">{children}</div>

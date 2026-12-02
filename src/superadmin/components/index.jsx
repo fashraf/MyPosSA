@@ -23,7 +23,7 @@ export function ChartCard({ title, subtitle, right, children, className = '' }) 
       <header className="px-5 py-3.5 flex items-start justify-between gap-4"
               style={{ borderBottom: '1px dotted var(--border2)' }}>
         <div>
-          <h3 className="text-[length:calc(12.5px*var(--fz))] font-bold uppercase tracking-widest"
+          <h3 className="ayn-heading"
               style={{ color: 'var(--text)' }}>{title}</h3>
           {subtitle && (
             <p className="text-[length:calc(12.5px*var(--fz))] mt-0.5" style={{ color: 'var(--text3)' }}>{subtitle}</p>

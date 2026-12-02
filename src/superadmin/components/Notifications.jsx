@@ -78,7 +78,7 @@ export default function NotificationBell({ items = [], onRead }) {
                       boxShadow: 'var(--shadow-md)' }}>
           <div className="px-4 py-3 flex items-center justify-between"
                style={{ background: 'var(--bg2)', borderBottom: '1px solid var(--border)' }}>
-            <p className="text-[length:calc(12.5px*var(--fz))] font-bold uppercase tracking-widest" style={{ color: 'var(--text)' }}>
+            <p className="ayn-heading" style={{ color: 'var(--text)' }}>
               Alerts
             </p>
             {unread.length > 0 && (

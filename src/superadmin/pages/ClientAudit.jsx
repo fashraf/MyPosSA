@@ -143,8 +143,7 @@ export default function ClientAudit() {
                               ]} />
 
                               <div>
-                                <p className="text-[length:calc(12.5px*var(--fz))] font-bold uppercase tracking-widest mb-2"
-                                   style={{ color: 'var(--text3)' }}>What changed</p>
+                                <p className="ayn-heading">What changed</p>
 
                                 {a.before == null && a.after == null ? (
                                   <p className="text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--text3)' }}>
@@ -196,8 +195,7 @@ export default function ClientAudit() {
 function Detail({ title, rows, mono }) {
   return (
     <div>
-      <p className="text-[length:calc(12.5px*var(--fz))] font-bold uppercase tracking-widest mb-2"
-         style={{ color: 'var(--text3)' }}>{title}</p>
+      <p className="ayn-heading">{title}</p>
       <dl className="space-y-1">
         {rows.map(([k, v]) => (
           <div key={k} className="flex items-baseline gap-2">
