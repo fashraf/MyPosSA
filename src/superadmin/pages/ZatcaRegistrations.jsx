@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import {
   AlertTriangle, ArrowLeft, ArrowRight, Check, ClipboardList, Lock, Plus, X,
 } from 'lucide-react'
+import { Tabs } from '../ayn'
 import {
   FIELD_RULES, REGISTRATION_STATUS, adminService, isBound, validateMerchant,
 } from '../services/zatcaAdmin'
@@ -203,15 +204,7 @@ function RegistrationDetail({ reg, onClose, onChanged }) {
                 {ENVIRONMENTS[reg.environment]?.label}
               </span>
             </div>
-            <div className="flex mt-2 -mb-3.5">
-              {TABS.map(([k, label]) => (
-                <button key={k} onClick={() => setTab(k)}
-                        className="px-3 py-2 text-[length:calc(12.5px*var(--fz))] font-medium whitespace-nowrap"
-                        style={tab === k
-                          ? { color: 'var(--primary)', borderBottom: '2px solid var(--primary)' }
-                          : { color: 'var(--text3)' }}>{label}</button>
-              ))}
-            </div>
+            <div className="mt-2"><Tabs bare value={tab} onChange={setTab} items={TABS} /></div>
           </header>
 
           <div className="p-5 space-y-5">

@@ -377,13 +377,19 @@ export function Toolbar({ filters, search, onSearch, placeholder = 'Search', rig
 }
 
 /** The tab bar used on every page: rounded tabs, 600 weight, dotted rule under. items: [value, label][] or strings. */
-export function Tabs({ value, onChange, items, className = '' }) {
+export function Tabs({ value, onChange, items, className = '', bare = false }) {
   return (
-    <div role="tablist" className={`ayn-tabs ${className}`}>
-      {items.map((it) => {
-        const [v, label] = Array.isArray(it) ? it : [it, it]
-        return <button key={v} role="tab" aria-selected={value === v} onClick={() => onChange(v)} className="ayn-tab">{label}</button>
-      })}
+    <div className={`ayn-tabs ${bare ? 'bare' : ''} ${className}`}>
+      <div role="tablist" className="ayn-tabs-tray">
+        {items.map((it) => {
+          const [v, label, count] = Array.isArray(it) ? it : [it, it]
+          return (
+            <button key={v} type="button" role="tab" aria-selected={value === v} onClick={() => onChange(v)} className="ayn-tab">
+              {label}{count != null && <span className="ayn-tab-count">{count}</span>}
+            </button>
+          )
+        })}
+      </div>
     </div>
   )
 }
@@ -396,10 +402,9 @@ export const Heading = ({ children, right }) => (
 /** Small segmented control (e.g. 24h / 7d / 30d). */
 export function Segmented({ value, onChange, options }) {
   return (
-    <div className="inline-flex rounded-lg border p-0.5 shrink-0" style={{ borderColor: 'var(--border)', background: 'var(--bg2)' }}>
+    <div className="ayn-seg" role="group">
       {options.map(([v, label]) => (
-        <button key={v} onClick={() => onChange(v)} className="px-2.5 h-7 rounded-md text-[length:calc(12px*var(--fz))] font-semibold"
-                style={value === v ? { background: 'var(--card)', color: 'var(--text)', boxShadow: 'var(--shadow)' } : { color: 'var(--text2)' }}>{label}</button>
+        <button key={v} type="button" aria-pressed={value === v} onClick={() => onChange(v)}>{label}</button>
       ))}
     </div>
   )

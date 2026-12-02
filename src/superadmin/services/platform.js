@@ -72,6 +72,10 @@ const users = clients.flatMap((c) => {
     scope: 'client',
     name: `${USER_NAMES[i % USER_NAMES.length]} ${['Ali', 'Noor', 'Said', 'Fahd'][i % 4]}`,
     role: i === 0 ? 'Owner' : ROLES[1 + (i % 3)],
+    /* Demo contact details (the real list comes from the client's database). */
+    email: `${USER_NAMES[i % USER_NAMES.length].toLowerCase()}.${i + 1}@${c.id.toLowerCase()}.demo`,
+    mobile: `05${String(51000000 + i * 7311 + c.id.length * 101).slice(0, 8)}`,
+    hasPassword: i % 5 !== 4,
     branchId: mine[i % mine.length].id, branchName: mine[i % mine.length].name,
     lastLoginAt: c.daysSinceActivity ? iso(-c.daysSinceActivity) : iso(-(i % 9) * 0.05),
     status: i % 13 === 0 ? 'suspended' : 'active',

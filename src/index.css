@@ -326,13 +326,27 @@ main, nav, .overflow-y-auto, .overflow-auto { overscroll-behavior: contain; -web
 
 /* ── Ayn polish: clean tabs, brighter 600-weight labels, dotted rules, rounded cards ── */
 .ayn-card { border-radius: 16px; }
-.ayn-tabs { display: flex; gap: 4px; overflow-x: auto; padding: 6px; border-bottom: 1px dotted var(--border2); scrollbar-width: none; }
+/* Tabs (navigation): pills in a soft tray; the open tab is a solid pill. */
+.ayn-tabs { display: flex; align-items: center; gap: 4px; overflow-x: auto; padding: 10px 12px; border-bottom: 1px dotted var(--border2); scrollbar-width: none; }
 .ayn-tabs::-webkit-scrollbar { display: none; }
-.ayn-tab { position: relative; padding: 7px 14px; border-radius: 10px; white-space: nowrap; font-weight: 600;
-  font-size: calc(12.5px * var(--fz)); color: var(--text2); transition: background .12s, color .12s; }
-.ayn-tab:hover { background: var(--bg2); color: var(--text); }
-.ayn-tab[aria-selected="true"], .ayn-tab.active { color: var(--text); background: var(--card); box-shadow: var(--shadow), 0 0 0 1px var(--border); }
-.ayn-tab[aria-selected="true"]::after, .ayn-tab.active::after { content: ''; position: absolute; inset-inline: 14px; bottom: -7px; height: 2px; border-radius: 2px; background: var(--primary); }
+.ayn-tabs.bare { padding: 0; border-bottom: 0; }
+.ayn-tabs-tray { display: inline-flex; align-items: center; gap: 2px; padding: 4px; border-radius: 12px; background: var(--bg2); border: 1px solid var(--border); max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+.ayn-tab { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 14px; border-radius: 9px; white-space: nowrap; font-weight: 600;
+  font-size: calc(12.5px * var(--fz)); color: var(--text2); transition: background .15s, color .15s, box-shadow .15s; }
+.ayn-tab:hover { color: var(--text); background: color-mix(in srgb, var(--text) 6%, transparent); }
+.ayn-tab:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
+.ayn-tab[aria-selected="true"], .ayn-tab.active { color: var(--primary-fg); background: var(--primary); box-shadow: 0 1px 2px rgba(0,0,0,.12), 0 4px 10px -4px rgba(0,0,0,.25); }
+.ayn-tab .ayn-tab-count { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 99px; font-size: 10.5px; display: inline-grid; place-items: center;
+  background: color-mix(in srgb, currentColor 14%, transparent); }
+/* Segmented filters (period, channel …): same tray, the chosen one is a raised white chip. */
+.ayn-seg { display: inline-flex; gap: 2px; padding: 3px; border-radius: 11px; background: var(--bg2); border: 1px solid var(--border); flex-shrink: 0; }
+.ayn-seg button { height: 28px; padding: 0 11px; border-radius: 8px; font-weight: 600; font-size: calc(12px * var(--fz)); color: var(--text2); white-space: nowrap; transition: background .15s, color .15s; }
+.ayn-seg button:hover { color: var(--text); }
+.ayn-seg button[aria-pressed="true"] { background: var(--card); color: var(--text); box-shadow: 0 0 0 1px var(--border2), 0 1px 3px rgba(0,0,0,.08); }
+/* Back to the list: on the title line. */
+.ayn-back { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 10px; border-radius: 10px; border: 1px solid var(--border);
+  background: var(--card); color: var(--text); font-weight: 600; font-size: calc(12.5px * var(--fz)); transition: background .15s; }
+.ayn-back:hover { background: var(--bg2); }
 .ayn-heading { font-size: calc(11px * var(--fz)); font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--text2);
   padding-bottom: 6px; margin-bottom: 10px; border-bottom: 1px dotted var(--border2); }
 .ayn-dl > div { display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; border-bottom: 1px dotted var(--border); }
