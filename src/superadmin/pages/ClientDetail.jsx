@@ -219,6 +219,10 @@ export default function ClientDetail() {
                   /* Who did it, not only when. The next question after "when
                      was this activated" is always "and by whom". */
                   ['Registered by', c.registeredBy ?? '—'],
+                  /* Where the client was made: Ayn, the web sign-up page or the mobile app. */
+                  ['Created from', ({ ayn: 'Ayn', web: 'Web sign-up', app: 'App sign-up' })[c.createdVia] ?? 'Ayn'],
+                  ['Database', c.dbName ?? '—'],
+                  ['Database login', c.dbIsolated ? 'Own login (isolated)' : 'Shared platform login'],
                   ['Activated', c.activatedAtUtc ? onDate(c.activatedAtUtc) : 'not yet'],
                   ['Activated by', c.activatedBy ?? 'not yet'],
                   ['City', c.region],

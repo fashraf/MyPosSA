@@ -169,6 +169,8 @@ export default function Clients() {
                          : c.daysToRenewal <= 14 ? 'var(--warning)' : 'var(--text2)' }}>
                     {c.daysToRenewal < 0 ? `${Math.abs(c.daysToRenewal)} over` : c.daysToRenewal}
                   </span>) },
+                { key: 'createdVia', label: 'From', dim: true,
+                  render: (c) => ({ ayn: 'Ayn', web: 'Web', app: 'App' })[c.createdVia] ?? 'Ayn' },
                 { key: 'status', label: 'Status', render: (c) => <StatusBadge status={c.status} /> },
               ]} />
           </div>
