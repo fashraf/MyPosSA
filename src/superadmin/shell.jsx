@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { RefreshCw, Type } from 'lucide-react'
 import { lastFetched, onFetched, refreshAll } from './fresh'
+import { APP_VERSION } from '../lib/env'
 
 const pad = (n) => String(n).padStart(2, '0')
 const stampOf = (d) => `${pad(d.getDate())}.${pad(d.getMonth() + 1)}.${String(d.getFullYear()).slice(2)} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`
@@ -72,10 +73,52 @@ export function FontSize() {
   )
 }
 
+/**
+ * Page footer: Nazad's small mark, "Powered by Nazad" and the Ayn / API versions on one line (left), made in KSA (right).
+ * Also watches for a newer Ayn upload and offers a reload, so an open tab never keeps running old code.
+ */
 export function MadeIn() {
+  const [api, setApi] = useState(null)
+  const fresh = useNewVersion()
+  useEffect(() => { fetch('/health', { cache: 'no-store' }).then((r) => r.json()).then((d) => setApi(d.version)).catch(() => {}) }, [])
   return (
-    <footer className="flex justify-end px-5 pb-3 pt-1">
+    <footer className="flex flex-wrap items-center justify-between gap-2 px-5 pb-3 pt-1">
+      <a href="https://nazadapp.com" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 whitespace-nowrap"
+         title="Powered by Nazad · Proudly made in KSA · Riyadh">
+        <img src="/nazad-mark.svg" alt="Nazad" className="rounded-md" style={{ width: 22, height: 22, maxWidth: 60 }} />
+        <span className="text-[length:calc(11.5px*var(--fz))] font-semibold" style={{ color: 'var(--text2)' }}>Powered by Nazad</span>
+        <span className="text-[length:calc(11px*var(--fz))] tabular-nums" style={{ color: 'var(--text3)' }}>· Ayn v{APP_VERSION}{api ? ` · API v${api}` : ''}</span>
+      </a>
+      {fresh && (
+        <button onClick={() => window.location.reload()} className="h-7 px-3 rounded-lg text-[length:calc(12px*var(--fz))] font-semibold"
+                style={{ background: 'var(--primary)', color: 'var(--primary-fg)' }} data-testid="ayn-new-version">
+          A new version of Ayn is live — reload
+        </button>
+      )}
       <span className="text-[length:calc(11px*var(--fz))]" style={{ color: 'var(--text3)' }}>Proudly made in KSA · Riyadh</span>
     </footer>
   )
+}
+
+/** True when the server has a newer build than the one running in this tab (checked every minute and on focus). */
+function useNewVersion() {
+  const [fresh, setFresh] = useState(false)
+  useEffect(() => {
+    const mine = [...document.scripts].map((x) => x.src.match(/assets\/index-[\w-]+\.js/)?.[0]).find(Boolean)
+    if (!mine) return undefined
+    let stop = false
+    const check = async () => {
+      if (stop || document.visibilityState === 'hidden') return
+      try {
+        const html = await (await fetch(`./index.html?t=${Date.now()}`, { cache: 'no-store' })).text()
+        const live = html.match(/assets\/index-[\w-]+\.js/)?.[0]
+        if (live && live !== mine) setFresh(true)
+      } catch { /* offline: try again later */ }
+    }
+    const timer = setInterval(check, 60000)
+    window.addEventListener('focus', check)
+    void check()
+    return () => { stop = true; clearInterval(timer); window.removeEventListener('focus', check) }
+  }, [])
+  return fresh
 }
