@@ -1,4 +1,4 @@
-import { Fragment, useState } from 'react'
+import { Fragment, useEffect, useState } from 'react'
 import Copyable from '../components/Copyable'
 import {
   AtSign, BadgeCheck, Ban, RefreshCw, CheckCircle2, Database, FolderOpen, HardDrive, LifeBuoy,
@@ -25,7 +25,7 @@ import { LIFECYCLE } from '../services/devices'
 import { ago, ConfirmDialog, Meter, num, onDate, sar, usePanel, when } from '../lib'
 import DataTable from '../../lib/DataTable'
 
-const TABS = ['Overview', 'Calendar', 'Messaging', 'Branches', 'Users', 'Sessions', 'Orders & printing', 'Failures', 'Sign-ins', 'ZATCA', 'Transactions', 'Usage',
+const TABS = ['Overview', 'Menu', 'Calendar', 'Messaging', 'Branches', 'Users', 'Sessions', 'Orders & printing', 'Failures', 'Sign-ins', 'ZATCA', 'Transactions', 'Usage',
               'Subscription', 'Activity', 'Data']
 
 /* The reasons a client is deactivated, from master data rather than typed. */
@@ -462,6 +462,7 @@ export default function ClientDetail() {
             {tab === 'Calendar' && <div className="p-4"><MonthCalendar clientId={id} mode="sales" onDay={(date) => { setSalesDay(date); setTab('Transactions') }} /></div>}
             {tab === 'Transactions' && <div className="p-4"><ClientTransactions rows={sales.data ?? []} busy={sales.loading} onRefresh={sales.retry} day={salesDay} onClearDay={() => setSalesDay(null)} /></div>}
 
+            {tab === 'Menu' && <MenuPanel clientId={id} />}
             {tab === 'Data' && <ClearDataPanel clientId={id} clientName={c.name} />}
 
             {tab === 'Subscription' && (
@@ -997,5 +998,92 @@ function ClientToday({ id }) {
         ))}
       </div>
     </section>
+  )
+}
+
+/* Menu & type: the client's kind of business and which menu entries its POSMAIN shows. Same defaults as POSMAIN
+   (src/config/menuByType.ts); only differences from the defaults are stored. */
+const BUSINESS_TYPES = [['retail', 'Retail'], ['grocery', 'Grocery'], ['restaurant', 'Restaurant'], ['cafe', 'Café'], ['barber', 'Barber'],
+  ['salon', 'Salon'], ['laundry', 'Laundry'], ['repair', 'Repair shop'], ['professional', 'Professional services'], ['education', 'Education'],
+  ['wholesale', 'Wholesale'], ['other', 'Other']]
+const MENU_GROUPS = [
+  ['Main menu', [['kitchen', 'Kitchen'], ['collection', 'Collection & dispatch']]],
+  ['Operations', [['restaurant', 'Business day']]],
+  ['Manage', [['catalog', 'Products & services'], ['inventory', 'Inventory'], ['ingredients', 'Ingredients'], ['vendors', 'Vendors'],
+    ['customers', 'Customers'], ['discounts', 'Discounts'], ['finance', 'Finance'], ['zatca', 'ZATCA e-invoices']]],
+  ['Settings', [['bills', 'Bill builder'], ['devices', 'Devices']]],
+]
+const ENTRIES = MENU_GROUPS.flatMap(([, items]) => items.map(([k]) => k))
+const INDUSTRY = (t) => (['restaurant', 'cafe', 'bakery'].includes(t) ? 'food' : ['retail', 'grocery', 'wholesale'].includes(t) ? 'retail'
+  : ['barber', 'salon'].includes(t) ? 'beauty' : t === 'laundry' ? 'laundry' : ['repair', 'professional', 'education'].includes(t) ? 'services' : t ? 'more' : null)
+const OFF = { food: [], retail: ['kitchen', 'collection', 'ingredients'], beauty: ['kitchen', 'collection', 'ingredients'],
+  laundry: ['kitchen', 'ingredients'], services: ['kitchen', 'collection', 'ingredients'], more: ['kitchen', 'ingredients'] }
+const defaultOn = (type, e) => { const i = INDUSTRY(type); return !i || !OFF[i].includes(e) }
+const resolveMenu = (type, o) => Object.fromEntries(ENTRIES.map((e) => [e, o?.[e] ?? defaultOn(type, e)]))
+
+function MenuPanel({ clientId }) {
+  const toast = useToast()
+  const cfg = usePanel(() => observability.menu(clientId), [clientId])
+  const [type, setType] = useState('')
+  const [on, setOn] = useState(resolveMenu('', {}))
+  const [busy, setBusy] = useState(false)
+  useEffect(() => {
+    if (!cfg.data) return
+    setType(cfg.data.businessType ?? ''); setOn(resolveMenu(cfg.data.businessType, cfg.data.overrides))
+  }, [cfg.data])
+  const savedType = cfg.data?.businessType ?? ''
+  const saved = resolveMenu(savedType, cfg.data?.overrides)
+  const dirty = type !== savedType || ENTRIES.some((e) => on[e] !== saved[e])
+  const save = async () => {
+    setBusy(true)
+    try {
+      const overrides = Object.fromEntries(ENTRIES.filter((e) => on[e] !== defaultOn(type, e)).map((e) => [e, on[e]]))
+      await observability.saveMenu(clientId, { businessType: type || null, overrides })
+      toast.success('Menu saved', 'The client sees it the next time POSMAIN loads.'); cfg.retry()
+    } catch (e) { toast.error('Could not save the menu', e.message) } finally { setBusy(false) }
+  }
+  return (
+    <div className="p-5 grid gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]" data-testid="client-menu">
+      <div className="ayn-card p-4 space-y-4">
+        <div>
+          <Heading>Kind of business</Heading>
+          <select value={type} onChange={(e) => { setType(e.target.value); setOn(resolveMenu(e.target.value, {})) }}
+                  className="mt-2 w-full sm:w-72 h-9 px-3 rounded-lg border bg-transparent" style={{ borderColor: 'var(--border)', color: 'var(--text)' }} data-testid="menu-type">
+            <option value="">Not set (full menu)</option>
+            {BUSINESS_TYPES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+          </select>
+          <p className="mt-1 text-[length:calc(12px*var(--fz))]" style={{ color: 'var(--text2)' }}>Sets the recommended menu. Changing it starts the switches again from that type.</p>
+        </div>
+        {MENU_GROUPS.map(([group, items]) => (
+          <div key={group}>
+            <div className="text-[length:calc(11px*var(--fz))] font-semibold uppercase tracking-wider mb-1" style={{ color: 'var(--text3, var(--text2))' }}>{group}</div>
+            {items.map(([k, label]) => {
+              const rec = defaultOn(type, k)
+              return (
+                <label key={k} className="flex items-center gap-3 py-2 border-b border-dotted last:border-0 cursor-pointer" style={{ borderColor: 'var(--border)' }}>
+                  <span className="flex-1">
+                    <span className="block font-semibold" style={{ color: on[k] ? 'var(--text)' : 'var(--text2)' }}>{label}</span>
+                    <span className="block text-[length:calc(12px*var(--fz))]" style={{ color: 'var(--text2)' }}>
+                      {rec ? 'Recommended' : 'Not usually needed'}{on[k] !== rec ? ' · changed' : ''}
+                    </span>
+                  </span>
+                  <input type="checkbox" className="h-4 w-4" checked={on[k]} onChange={(e) => setOn((o) => ({ ...o, [k]: e.target.checked }))} data-testid={`menu-${k}`} />
+                </label>
+              )
+            })}
+          </div>
+        ))}
+        <div className="flex gap-2 justify-end">
+          <button onClick={() => setOn(resolveMenu(type, {}))} className="h-9 px-3 rounded-lg border font-semibold" style={{ borderColor: 'var(--border)', color: 'var(--text)' }}>Use recommended</button>
+          <button onClick={save} disabled={!dirty || busy} className="h-9 px-4 rounded-lg font-semibold disabled:opacity-40" style={{ background: 'var(--accent, #1e3a8a)', color: '#fff' }} data-testid="menu-save">Save menu</button>
+        </div>
+      </div>
+      <div className="ayn-card p-4 space-y-2 text-[length:calc(13px*var(--fz))]" style={{ color: 'var(--text2)' }}>
+        <Heading>How it works</Heading>
+        <p>The client's POSMAIN menu follows this: sidebar, phone menu, quick links, search and dashboard shortcuts.</p>
+        <p>Always shown: Dashboard, Point of Sale, Sales, Users, Roles, Branches, Company, Settings.</p>
+        <p>Hiding an entry hides it from the menu only. No data is deleted and permissions do not change.</p>
+      </div>
+    </div>
   )
 }
