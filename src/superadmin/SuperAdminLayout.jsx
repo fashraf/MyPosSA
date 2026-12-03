@@ -3,6 +3,7 @@ import { FreshBar, FontSize, MadeIn } from './shell'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import {
   Activity, Ban, CalendarDays, Mail, Stethoscope, Blocks, Bug, Database, MonitorSmartphone, Timer, Building2, CalendarClock, ChevronDown, ClipboardList, Cpu, CreditCard, Eye, FileCheck2, FlaskConical, Gauge, Gavel, HeartPulse, History, Layers, LayoutDashboard, LifeBuoy, LogOut, Menu, Moon, Pencil, Plus, Receipt, RefreshCw, RotateCcw, Route, ScrollText, Search, Send, Settings, Settings2, Smartphone, Sun, Terminal, TrendingUp, Users2, Wrench, X, Zap,
+  LayoutList,
 } from 'lucide-react'
 import { useApp } from '../store/app'
 import { DEMO_ON } from '../lib/demo'
@@ -77,6 +78,7 @@ const NAV = [
     ],
   },
   { to: '/superadmin/maintenance', icon: Wrench, label: 'Master data', perm: 'clients' },
+  { to: '/superadmin/type-menu', icon: LayoutList, label: 'Type menu', perm: 'clients' },
   {
     label: 'Administrators', perm: 'settings', icon: Settings,
     children: [
@@ -126,6 +128,7 @@ const CRUMBS = {
   '/superadmin/zatca': ['ZATCA phase 2'],
   '/superadmin/settings': ['Administrators'],
   '/superadmin/maintenance': ['Maintenance', 'Master data'],
+  '/superadmin/type-menu': ['Maintenance', 'Type menu'],
   '/superadmin/maintenance/features': ['Maintenance', 'Type features'],
   '/superadmin/maintenance/plans': ['Maintenance', 'Plan features'],
   '/superadmin/maintenance/lookup': ['Maintenance', 'Feature lookup'],
