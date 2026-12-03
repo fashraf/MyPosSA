@@ -7,6 +7,7 @@ import {
   LogIn, MemoryStick, Plus, Printer, Receipt, RefreshCw, ShoppingBag, Timer, TrendingUp, Users2, Utensils, Wallet, XCircle,
 } from 'lucide-react'
 import { PageHeader } from '../components'
+import { ZatcaClientPanel } from './ZatcaClient'
 import { clientService, observability } from '../services'
 import { useToast } from '../toast'
 import { sar } from '../lib'
@@ -594,7 +595,6 @@ function PaymentForm({ form, setForm, onSave }) {
 
 /*══════════════════════════ ZATCA phase 2 ══*/
 
-const STEP_LABEL = ['Not started', 'Details', 'Device & environment', 'Request (CSR)', 'Compliance certificate', 'Live (production)']
 
 export function Zatca() {
   const { data: d, error, busy, reload } = useData(() => observability.zatcaFleet(), [])
@@ -604,117 +604,42 @@ export function Zatca() {
   useEffect(() => { const want = params.get('client'); if (want && d?.items) setOpen(d.items.find((x) => x.clientId === want) ?? null) }, [d, params])
   const [q, setQ] = useState('')
   const [only, setOnly] = useState('')
-  const rows = (d?.items ?? []).filter((x) => (!only || (only === 'live' ? x.status === 'live' : only === 'errors' ? x.lastError : only === 'todo' ? x.status !== 'live' : true))
-    && (!q || `${x.client} ${x.vatNumber}`.toLowerCase().includes(q.toLowerCase())))
+  const rows = (d?.items ?? []).filter((x) => (!only || x.state === only || (only === 'todo' && (x.state === 'not_started' || x.state === 'in_progress')))
+    && (!q || `${x.client} ${x.vatNumber ?? ''} ${x.sellerName ?? ''}`.toLowerCase().includes(q.toLowerCase())))
   const t = d?.totals ?? {}
+  const tone = { live: 'ok', attention: 'bad', in_progress: 'warn', not_started: 'neutral', opted_out: 'neutral' }
   return (
     <div className="space-y-4">
-      <PageHeader icon={FileCheck2} title="ZATCA phase 2" description="Each client's e-invoicing setup (certificates with ZATCA) and the signed invoices with their QR codes. Click a client to set it up or update it." />
+      <PageHeader icon={FileCheck2} title="ZATCA phase 2" description="Every client's ZATCA connection per branch, the invoices waiting or refused, and why. Click a client to set it up, send what is waiting, or read the log of calls to ZATCA." />
       <div className="ayn-grid">
         <StatCard icon={CheckCircle2} label="Live" value={`${t.live ?? 0} / ${t.clients ?? 0}`} tone={t.live === t.clients && t.clients ? 'ok' : 'warn'} onClick={() => setOnly('live')} />
-        <StatCard icon={Clock} label="In progress" value={num(t.inProgress ?? 0)} onClick={() => setOnly('todo')} />
-        <StatCard icon={XCircle} label="Not started" value={num(t.notStarted ?? 0)} tone={t.notStarted ? 'warn' : 'ok'} onClick={() => setOnly('todo')} />
-        <StatCard icon={AlertTriangle} label="Last attempt failed" value={num(t.withErrors ?? 0)} tone={t.withErrors ? 'bad' : 'ok'} onClick={() => setOnly('errors')} />
-        <StatCard icon={Receipt} label="Invoices · 30 days" value={num(t.invoices30d ?? 0)} sub={`${num(t.missingQr30d ?? 0)} without QR`} tone={t.missingQr30d ? 'bad' : 'neutral'} />
+        <StatCard icon={AlertTriangle} label="Need attention" value={num(t.attention ?? 0)} tone={t.attention ? 'bad' : 'ok'} onClick={() => setOnly('attention')} />
+        <StatCard icon={Clock} label="Setting up / not started" value={`${num(t.inProgress ?? 0)} / ${num(t.notStarted ?? 0)}`} onClick={() => setOnly('todo')} />
+        <StatCard icon={Receipt} label="Waiting to send" value={num(t.pending ?? 0)} sub={`${num((t.rejected ?? 0) + (t.blocked ?? 0) + (t.unsigned ?? 0))} refused or stuck`} tone={(t.rejected ?? 0) + (t.blocked ?? 0) ? 'bad' : 'neutral'} />
+        <StatCard icon={XCircle} label="Not registered" value={num(t.optedOut ?? 0)} onClick={() => setOnly('opted_out')} />
       </div>
-      <Toolbar filters={<Segmented value={only} onChange={setOnly} options={[['', 'All'], ['live', 'Live'], ['todo', 'To do'], ['errors', 'Failed']]} />} search={q} onSearch={setQ}
+      <Toolbar filters={<Segmented value={only} onChange={setOnly} options={[['', 'All'], ['attention', 'Attention'], ['live', 'Live'], ['todo', 'To do'], ['opted_out', 'Not registered']]} />} search={q} onSearch={setQ}
                placeholder="Find a client or VAT number" active={!!only} onClear={() => { setOnly(''); setQ('') }} right={<Refresh busy={busy} onClick={reload} />} />
       <Problems error={error} unreachable={d?.unreachable} />
       <Panel pad={false}>
         <Table rows={rows.map((x) => ({ ...x, id: x.clientId }))} onRow={setOpen} empty="No clients." columns={[
           ['Client', (x) => <span className="font-medium" style={{ color: 'var(--text)' }}>{x.client}</span>],
-          ['Progress', (x) => (
-            <div className="min-w-[160px]" title={STEP_LABEL[x.step]}>
-              <div className="flex gap-1">{[1, 2, 3, 4, 5].map((i) => <span key={i} className="h-1.5 flex-1 rounded-full" style={{ background: i <= x.step ? (x.step === 5 ? 'var(--success)' : 'var(--cyan)') : 'var(--bg3)' }} />)}</div>
-              <span className="text-[length:calc(11px*var(--fz))]" style={{ color: 'var(--text3)' }}>{STEP_LABEL[x.step]}</span>
-            </div>)],
-          ['Environment', (x) => x.environment ?? '—'], ['VAT number', (x) => <span className="font-mono">{x.vatNumber ?? '—'}</span>],
-          ['Invoices (30 d)', (x) => num(x.invoices30d), { align: 'right' }],
-          ['Without QR', (x) => (x.missingQr30d ? <Pill tone="bad">{x.missingQr30d}</Pill> : '0'), { align: 'right' }],
-          ['Last ICV', (x) => x.lastIcv ?? '—', { align: 'right' }],
-          ['Problem', (x) => (x.lastError ? <span className="line-clamp-1" style={{ color: 'var(--danger)' }} title={x.lastError}>{x.lastError}</span> : '—'), { max: 260 }],
-          ['Updated', (x) => ago(x.updatedAt)],
+          ['State', (x) => <Pill tone={tone[x.state]}>{x.state.replace('_', ' ')}</Pill>],
+          ['Branches live', (x) => `${x.summary?.branchesLive ?? 0} / ${x.summary?.branchesTotal ?? 0}`, { align: 'right' }],
+          ['Environment', (x) => [...new Set((x.branches ?? []).map((b) => b.environment))].join(', ') || '—'],
+          ['VAT number', (x) => <span className="font-mono">{x.vatNumber ?? '—'}</span>],
+          ['Waiting', (x) => num(x.summary?.pending ?? 0), { align: 'right' }],
+          ['Refused / stuck', (x) => { const n = (x.summary?.rejected ?? 0) + (x.summary?.blocked ?? 0) + (x.summary?.unsigned ?? 0); return n ? <Pill tone="bad">{n}</Pill> : '0' }, { align: 'right' }],
+          ['Accepted', (x) => num(x.summary?.reported ?? 0), { align: 'right' }],
+          ['Last problem', (x) => (x.lastError ? <span className="line-clamp-1" style={{ color: 'var(--danger)' }} title={x.lastError.message}>{x.lastError.docRef ? `${x.lastError.docRef}: ` : ''}{x.lastError.message}</span> : '—'), { max: 280 }],
         ]} />
       </Panel>
-      {open && <ZatcaClient row={open} onClose={() => { setOpen(null); reload() }} />}
-    </div>
-  )
-}
-
-function ZatcaClient({ row, onClose }) {
-  const toast = useToast()
-  const setup = useData(() => observability.zatcaSetup(row.clientId), [row.clientId])
-  const [q, setQ] = useState('')
-  const inv = useData(() => observability.zatcaInvoices(row.clientId, q), [row.clientId, q])
-  const [otp, setOtp] = useState('')
-  const [env, setEnv] = useState(null)
-  const s = setup.data
-  const run = async (fn, done) => { try { await fn(); toast.success(done); setup.reload() } catch (e) { toast.error('ZATCA step failed', e.message) } }
-  return (
-    <Drawer open onClose={onClose} title={`ZATCA · ${row.client}`} subtitle={`${STEP_LABEL[row.step]} · ${row.environment ?? 'no environment yet'}`}
-            actions={<Refresh busy={setup.busy || inv.busy} onClick={() => { setup.reload(); inv.reload() }} />}>
-      {setup.error && <Note tone="bad">{setup.error}</Note>}
-      {s && (
-        <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]">
-          <Panel title="Setup steps" subtitle="Run on this client's behalf; every step is recorded">
-            <div className="space-y-3">
-              {s.lastError && <Note tone="bad" title="Last attempt failed">{s.lastError}</Note>}
-              <Section title="1–2 · Details, device and environment">
-                <p className="text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--text2)' }}>{s.details?.sellerNameEn || '—'} · VAT {s.details?.vatNumber || '—'} · CR {s.details?.crNumber || '—'} · {s.details?.city || '—'} · device {s.details?.deviceName || '—'}</p>
-                <div className="flex items-center gap-2">
-                  <select value={env ?? s.environment} onChange={(e) => setEnv(e.target.value)} className="h-8 px-2 rounded-lg border text-[length:calc(12.5px*var(--fz))] bg-transparent" style={{ borderColor: 'var(--border)' }}>
-                    {['sandbox', 'simulation', 'production'].map((x) => <option key={x}>{x}</option>)}
-                  </select>
-                  <button onClick={() => run(() => observability.zatcaSave(row.clientId, { environment: env ?? s.environment, details: s.details }), 'Details saved')} className="h-8 px-3 rounded-lg border text-[length:calc(12.5px*var(--fz))]" style={{ borderColor: 'var(--border)' }}>Save details</button>
-                </div>
-                <p className="text-[length:calc(11.5px*var(--fz))]" style={{ color: 'var(--text3)' }}>Changing the environment or details after a certificate starts the certificate steps again.</p>
-              </Section>
-              <Section title="3 · Certificate request (CSR)">
-                <button onClick={() => run(() => observability.zatcaCsr(row.clientId), 'Request created')} className="h-8 px-3 rounded-lg border text-[length:calc(12.5px*var(--fz))]" style={{ borderColor: 'var(--border)' }}>{s.status === 'draft' ? 'Create request' : 'Create a new request'}</button>
-              </Section>
-              <Section title="4 · Compliance certificate (OTP from Fatoora)">
-                <div className="flex gap-2">
-                  <input value={otp} onChange={(e) => setOtp(e.target.value.replace(/\D/g, ''))} maxLength={10} placeholder="OTP" className="h-8 w-32 px-3 rounded-lg border text-[length:calc(12.5px*var(--fz))] bg-transparent font-mono" style={{ borderColor: 'var(--border)' }} />
-                  <button disabled={otp.length < 4} onClick={() => run(() => observability.zatcaOnboard(row.clientId, otp), 'Compliance certificate received')} className="h-8 px-3 rounded-lg border text-[length:calc(12.5px*var(--fz))] disabled:opacity-50" style={{ borderColor: 'var(--border)' }}>Connect</button>
-                </div>
-              </Section>
-              <Section title="5 · Go live (production certificate)">
-                <button onClick={() => run(() => observability.zatcaProduction(row.clientId), 'Live with ZATCA')} className="h-8 px-3 rounded-lg text-[length:calc(12.5px*var(--fz))] font-medium" style={{ background: 'var(--primary)', color: 'var(--primary-fg)' }}>Get production certificate</button>
-              </Section>
-              <Section title="Invoice chain"><p className="text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--text2)' }}>{row.chains?.length ? row.chains.map((c) => `${c.device}: ICV ${c.icv}, updated ${ago(c.at)}`).join(' · ') : 'No invoices chained yet.'}</p></Section>
-            </div>
-          </Panel>
-          <Panel title="Signed invoices and QR codes" subtitle="Click an invoice for its QR fields" pad={false}
-                 right={<input value={q} onChange={(e) => setQ(e.target.value.replace(/\D/g, ''))} placeholder="Invoice no." className="h-8 w-28 px-2.5 rounded-lg border text-[length:calc(12px*var(--fz))] bg-transparent" style={{ borderColor: 'var(--border)' }} />}>
-            <Table rows={(inv.data?.items ?? []).map((x) => ({ ...x, id: x.invoiceNo }))} empty="No invoices yet."
-              expand={(x) => (
-                <div className="ayn-card p-3 grid gap-2 md:grid-cols-2 text-[length:calc(12px*var(--fz))]">
-                  <Section title="QR content (decoded)">
-                    {x.qrFields ? (x.qrFields.invalid ? <p style={{ color: 'var(--danger)' }}>The QR is not valid base64 TLV.</p> : (
-                      <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5">
-                        {[['Seller', x.qrFields.seller], ['VAT no.', x.qrFields.vatNumber], ['Time', x.qrFields.timestamp], ['Total', x.qrFields.total], ['VAT', x.qrFields.vat],
-                          ['Hash', x.qrFields.hash ? 'present' : '—'], ['Signature', x.qrFields.hasSignature ? 'present' : 'missing'], ['Public key', x.qrFields.hasPublicKey ? 'present' : 'missing'], ['Phase', x.qrFields.phase]].map(([k, v]) => <><dt key={k} style={{ color: 'var(--text3)' }}>{k}</dt><dd style={{ color: 'var(--text)' }}>{v ?? '—'}</dd></>)}
-                      </dl>)) : <p>No QR.</p>}
-                  </Section>
-                  <Section title="Signing">
-                    <p className="break-all"><span style={{ color: 'var(--text3)' }}>UUID</span> {x.uuid}</p>
-                    <p className="break-all"><span style={{ color: 'var(--text3)' }}>Hash</span> {x.hash}</p>
-                    <p className="break-all"><span style={{ color: 'var(--text3)' }}>Previous hash</span> {x.previousHash}</p>
-                    <p className="break-all font-mono text-[length:calc(11px*var(--fz))]" style={{ color: 'var(--text3)' }}>{x.qr}</p>
-                  </Section>
-                </div>
-              )}
-              columns={[
-                ['Invoice', (x) => <span className="font-mono">{x.invoiceNo}</span>], ['When', (x) => when(x.at)], ['ICV', (x) => x.icv ?? '—', { align: 'right' }],
-                ['Total', (x) => sar(x.totalH), { align: 'right' }],
-                ['QR', (x) => <Pill tone={x.state === 'signed' ? (x.qrFields?.phase === 2 ? 'ok' : 'info') : 'bad'}>{x.state === 'signed' ? `phase ${x.qrFields?.phase ?? '?'}` : x.state.replace('_', ' ')}</Pill>],
-                ['Status', (x) => x.status],
-              ]} />
-          </Panel>
-        </div>
+      {open && (
+        <Drawer open onClose={() => { setOpen(null); reload() }} title={`ZATCA · ${open.client}`} subtitle={open.vatNumber ? `VAT ${open.vatNumber}` : 'No VAT number yet'}>
+          <ZatcaClientPanel clientId={open.clientId} clientName={open.client} />
+        </Drawer>
       )}
-      <Note tone="info" title="Reporting to ZATCA">Invoices are signed and carry their QR when they are made. Sending each invoice to ZATCA's reporting / clearance service is not switched on yet; once it is, its answer will show here per invoice.</Note>
-    </Drawer>
+    </div>
   )
 }
 

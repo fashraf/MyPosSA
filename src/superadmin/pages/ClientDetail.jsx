@@ -1,4 +1,5 @@
 import { Fragment, useEffect, useState } from 'react'
+import { ZatcaClientPanel } from './ZatcaClient'
 import Copyable from '../components/Copyable'
 import {
   AtSign, BadgeCheck, Ban, RefreshCw, CheckCircle2, Database, FolderOpen, HardDrive, LifeBuoy,
@@ -535,7 +536,7 @@ export default function ClientDetail() {
             {tab === 'Sessions' && <div className="p-4"><Sessions clientId={id} embedded /></div>}
             {tab === 'Orders & printing' && <div className="p-4"><OrderSpeed clientId={id} embedded /></div>}
             {tab === 'Failures' && <div className="p-4"><ClientFailures clientId={id} /></div>}
-            {tab === 'ZATCA' && <div className="p-4"><ClientZatcaLink id={id} /></div>}
+            {tab === 'ZATCA' && <div className="p-4"><ZatcaClientPanel clientId={id} clientName={c.name} /></div>}
 
             {tab === 'Sign-ins' && (
               <div className="p-4 space-y-4">
@@ -944,13 +945,6 @@ function UserStatusDialog({ clientId, user, onClose }) {
   )
 }
 
-function ClientZatcaLink({ id }) {
-  return (
-    <div className="ayn-card p-4 text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--text2)' }}>
-      ZATCA setup and the signed invoices for this client are on the <Link to={`/superadmin/zatca?client=${id}`} className="underline" style={{ color: 'var(--text)' }}>ZATCA phase 2</Link> screen (click the client there).
-    </div>
-  )
-}
 
 /** Client → Messaging: follow the default account or use the client's own; test sends land in its message log. */
 function ClientMessaging({ id }) {
