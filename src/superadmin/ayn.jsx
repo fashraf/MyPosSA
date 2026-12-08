@@ -382,10 +382,10 @@ export function Tabs({ value, onChange, items, className = '', bare = false }) {
     <div className={`ayn-tabs ${bare ? 'bare' : ''} ${className}`}>
       <div role="tablist" className="ayn-tabs-tray">
         {items.map((it) => {
-          const [v, label, count] = Array.isArray(it) ? it : [it, it]
+          const [v, label, count, tone] = Array.isArray(it) ? it : [it, it]
           return (
-            <button key={v} type="button" role="tab" aria-selected={value === v} onClick={() => onChange(v)} className="ayn-tab">
-              {label}{count != null && <span className="ayn-tab-count">{count}</span>}
+            <button key={v} type="button" role="tab" aria-selected={value === v} onClick={() => onChange(v)} className="ayn-tab" data-tone={tone || undefined} data-tab={v}>
+              {tone && <span className="ayn-tab-dot" aria-hidden />}{label}{count != null && <span className="ayn-tab-count">{count}</span>}
             </button>
           )
         })}

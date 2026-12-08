@@ -84,6 +84,7 @@ const NAV = [
     children: [
       { to: '/superadmin/settings', end: true, icon: Users2, label: 'Accounts' },
       { to: '/superadmin/audit/admin', icon: ScrollText, label: 'Ayn actions' },
+      { to: '/superadmin/settings/reports', icon: Mail, label: 'Email reports' },
     ],
   },
 ]
@@ -127,6 +128,7 @@ const CRUMBS = {
   '/superadmin/trends': ['Analytics', 'Trends'],
   '/superadmin/zatca': ['ZATCA phase 2'],
   '/superadmin/settings': ['Administrators'],
+  '/superadmin/settings/reports': ['Administrators', 'Email reports'],
   '/superadmin/maintenance': ['Maintenance', 'Master data'],
   '/superadmin/type-menu': ['Maintenance', 'Type menu'],
   '/superadmin/maintenance/features': ['Maintenance', 'Type features'],

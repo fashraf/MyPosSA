@@ -32,7 +32,7 @@ async function renewOnce() {
 export const hasToken = () => !!token && token !== 'demo'
 
 export class ApiError extends Error {
-  constructor(status, message) { super(message); this.status = status }
+  constructor(status, message, field) { super(message); this.status = status; this.field = field }
 }
 
 const wait = (ms = 200) => new Promise((r) => setTimeout(r, ms))
@@ -78,7 +78,7 @@ export async function request(method, path, body, retried = false) {
 
   if (!res.ok) {
     const payload = await res.json().catch(() => ({}))
-    throw new ApiError(res.status, payload.message ?? payload.messageEn ?? `Request failed (${res.status})`)
+    throw new ApiError(res.status, payload.message ?? payload.messageEn ?? `Request failed (${res.status})`, payload.field)
   }
   if (res.status === 204) return null
   return res.json()

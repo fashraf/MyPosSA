@@ -82,6 +82,7 @@ const Platform = {
   Health:  lazy(() => import('./superadmin/pages/Platform').then((m) => ({ default: m.Health }))),
 }
 
+const EmailReportsPage = lazy(() => import('./superadmin/pages/EmailReports').then((m) => ({ default: m.EmailReports })))
 const OP = (name) => lazy(() => import('./superadmin/pages/Ops').then((m) => ({ default: m[name] })))
 const SaCheckup = lazy(() => import('./superadmin/pages/Checkup'))
 const SaMessages = lazy(() => import('./superadmin/pages/Messages'))
@@ -210,6 +211,7 @@ const router = createHashRouter([
       { path: 'maintenance/devices', element: P(SaDevices) },
 
       { path: 'settings', element: P(OP('Administrators')) },
+      { path: 'settings/reports', element: P(EmailReportsPage) },
       { path: 'settings/notifications', element: P(Settings.Notifications) },
       { path: 'settings/platform', element: P(Settings.Platform) },
 

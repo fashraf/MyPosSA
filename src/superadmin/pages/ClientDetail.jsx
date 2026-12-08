@@ -29,6 +29,24 @@ import DataTable from '../../lib/DataTable'
 const TABS = ['Overview', 'Calendar', 'Messaging', 'Branches', 'Users', 'Sessions', 'Orders & printing', 'Failures', 'Sign-ins', 'ZATCA', 'Transactions', 'Usage',
               'Subscription', 'Activity', 'Data']
 
+/** Tabs with their counts and a status colour, so the state of the client reads at a glance. */
+export function tabItems({ branches, users, devices, sales, issues, zatca }) {
+  const z = zatca?.summary
+  const zTone = !z ? null : z.state === 'live' ? 'ok' : z.state === 'attention' || (z.rejected + z.blocked + z.unsigned) > 0 ? 'bad' : z.state === 'opted_out' ? null : 'warn'
+  const count = (rows) => (Array.isArray(rows) ? rows.length : null)
+  const open = Array.isArray(issues) ? issues.filter((x) => !x.resolved && x.status !== 'resolved').length : null
+  return TABS.map((t) => {
+    switch (t) {
+      case 'Branches': return [t, t, count(branches)]
+      case 'Users': return [t, t, count(users)]
+      case 'Transactions': return [t, t, count(sales)]
+      case 'Failures': return [t, t, open || null, open ? 'bad' : null]
+      case 'ZATCA': return [t, t, z ? `${z.branchesLive}/${z.branchesTotal}` : null, zTone]
+      default: return t
+    }
+  })
+}
+
 /* The reasons a client is deactivated, from master data rather than typed. */
 const REASONS = [
   { value: 'non_payment', label: 'Non-payment' },
@@ -63,6 +81,8 @@ export default function ClientDetail() {
   const activity = usePanel(() => tenantService.activity(id), [id])
   const sales = usePanel(() => tenantService.transactions(id), [id])
   const hardware = usePanel(() => Promise.resolve([]), [id])
+  /* Only for the ZATCA tab's colour: green when every branch is live, amber while setting up, red when something needs attention. */
+  const zatca = usePanel(() => observability.zatcaOverview(id).catch(() => null), [id])
 
   const c = client.data
 
@@ -157,7 +177,7 @@ export default function ClientDetail() {
           )}
 
           <div className="ayn-card">
-            <Tabs value={tab} onChange={setTab} items={TABS} />
+            <Tabs value={tab} onChange={setTab} items={tabItems({ branches: branches.data, users: users.data, devices: devices.data, sales: sales.data, issues: issues.data, zatca: zatca.data })} />
 
             {tab === 'Overview' && (
               <div className="p-5 space-y-5">
