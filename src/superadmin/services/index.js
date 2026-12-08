@@ -494,5 +494,12 @@ Object.assign(observability, {
   saveReportSchedule: (id, body) => write(id ? `/api/superadmin/reports/${id}` : '/api/superadmin/reports', body, () => ({ id: Date.now(), ...body }), id ? 'PUT' : 'POST'),
   deleteReportSchedule: (id) => write(`/api/superadmin/reports/${id}`, null, () => null, 'DELETE'),
   sendReportNow: (id) => write(`/api/superadmin/reports/${id}/send`, {}, () => ({ sent: 1, failed: [] })),
-  reportPreview: (hours) => call(`/api/superadmin/reports/preview?hours=${hours}`, () => ({ subject: 'Preview', html: '<p>Preview needs the server.</p>' })),
+  reportPreview: (hours, sections) => call(`/api/superadmin/reports/preview?hours=${hours}${sections ? `&sections=${sections.join(',')}` : ''}`, () => ({ subject: 'Preview', html: '<p>Preview needs the server.</p>' })),
+})
+
+/* Ayn → Settings → Client notifications: platform-wide choices that apply to every client. */
+Object.assign(observability, {
+  platformNotifications: () => call('/api/superadmin/settings/notifications', () => ({ smsEvents: ['signup_code', 'login_otp', 'forgot_password'] })),
+  savePlatformNotifications: (body) => write('/api/superadmin/settings/notifications', body, () => body, 'PUT'),
+  reportSections: () => call('/api/superadmin/reports/sections', () => []),
 })

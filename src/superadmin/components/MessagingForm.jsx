@@ -36,22 +36,10 @@ function changeRows(a, b, isDefault) {
     ['From address', a.fromEmail, b.fromEmail], ['From name', a.fromName, b.fromName], ['Reply-to', a.replyTo, b.replyTo],
     ['SMS', onOff(a.smsEnabled), onOff(b.smsEnabled)], ['SMS provider', a.smsProvider, b.smsProvider], ['Sender name', a.smsSender, b.smsSender],
     ['SMS key', a.smsKeySet ? 'Saved' : 'None', b.smsKey ? 'New key' : a.smsKeySet ? 'Saved' : 'None'],
-    ['SMS sent for', eventsText(a.smsEvents), eventsText(b.smsEvents)],
   )
   return rows
 }
 
-/** The actions that may spend an SMS. Unticked ones send nothing (email still goes where it applies). */
-export const SMS_EVENTS = [
-  { id: 'signup_code', label: 'Sign-up activation code', hint: 'A new client registering for the first time' },
-  { id: 'welcome', label: 'Account activated (welcome)', hint: 'After the sign-up code is accepted' },
-  { id: 'login_otp', label: 'Sign-in code (OTP)', hint: 'Only when the client also has "code by SMS" on' },
-  { id: 'forgot_password', label: 'Forgot password code' },
-  { id: 'new_order', label: 'New online order', hint: 'To the business' },
-  { id: 'order_events', label: 'Order updates', hint: 'Accepted, ready, delivered … to the customer' },
-]
-const SMS_DEFAULT = ['signup_code', 'login_otp', 'forgot_password']
-const eventsText = (e) => { const on = e ?? SMS_DEFAULT; return on.length ? SMS_EVENTS.filter((x) => on.includes(x.id)).map((x) => x.label).join(', ') : 'Nothing' }
 
 /**
  * One email (SMTP) + SMS account. For a client it can follow the platform default or have its own.
@@ -136,20 +124,9 @@ export default function MessagingForm({ load, save, test, isDefault = false, has
             <F label={p.smsProvider === 'unifonic' ? 'AppSid' : 'API key / token'} hint={p.smsKeySet ? 'A key is saved. Leave empty to keep it.' : 'Stored encrypted; never shown again.'}>
               <input className={inputCls} style={inputSt} dir="ltr" type="password" value={p.smsKey} onChange={set('smsKey')} placeholder={p.smsKeySet ? '••••••••' : ''} autoComplete="new-password" />
             </F>
-            <F label="Send an SMS for" hint="Tick only what is worth an SMS. Everything else is email only.">
-              <div className="space-y-1.5" data-testid="sms-events">
-                {SMS_EVENTS.map((e) => {
-                  const on = (p.smsEvents ?? SMS_DEFAULT).includes(e.id)
-                  return (
-                    <label key={e.id} className="flex items-start gap-2 cursor-pointer">
-                      <input type="checkbox" className="mt-1" checked={on} data-event={e.id}
-                        onChange={() => setP((c) => { const cur = c.smsEvents ?? SMS_DEFAULT; return { ...c, smsEvents: on ? cur.filter((x) => x !== e.id) : [...cur, e.id] } })} />
-                      <span><span style={{ color: 'var(--text)' }}>{e.label}</span>{e.hint && <span className="block text-[length:calc(11px*var(--fz))]" style={{ color: 'var(--text3)' }}>{e.hint}</span>}</span>
-                    </label>
-                  )
-                })}
-              </div>
-            </F>
+            <p className="text-[length:calc(11.5px*var(--fz))]" style={{ color: 'var(--text3)' }}>
+              Which actions send an SMS is one setting for every client: <a href="#/superadmin/client-settings" style={{ color: 'var(--primary)' }}>Settings → Client notifications</a>.
+            </p>
           </div>
         </div>
       )}
@@ -212,7 +189,6 @@ function AccountSummary({ title, a }) {
           <Row k="Provider" v={a.smsProvider} />
           <Row k="Sender" v={a.smsSender} />
           <Row k="Key" v={a.smsKeySet ? 'Saved (hidden)' : 'Not set'} />
-          <Row k="Sent for" v={eventsText(a.smsEvents)} />
         </div>
       </div>
     </div>

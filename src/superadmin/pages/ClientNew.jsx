@@ -467,10 +467,8 @@ export default function ClientNew() {
                     <F label="SMTP host" required error={show('msgHost')}><I value={form.msg.smtpHost} onChange={(e) => setMsg('smtpHost')(e.target.value)} placeholder="smtp.resend.com" /></F>
                     <F label="Port" required error={show('msgPort')}><I value={form.msg.smtpPort} onChange={(e) => setMsg('smtpPort')(e.target.value)} placeholder="465" /></F>
                     <F label="Security">
-                      <select className="w-full h-10 px-3 rounded-lg border bg-transparent" style={{ borderColor: 'var(--border)', color: 'var(--text)' }}
-                              value={form.msg.smtpSecurity} onChange={(e) => setMsg('smtpSecurity')(e.target.value)}>
-                        <option value="ssl">SSL/TLS (465)</option><option value="starttls">STARTTLS (587)</option><option value="none">None</option>
-                      </select>
+                      <SearchSelect value={form.msg.smtpSecurity} onChange={(v) => v && setMsg('smtpSecurity')(v)} clearable={false}
+                        options={[{ value: 'ssl', label: 'SSL/TLS (465)' }, { value: 'starttls', label: 'STARTTLS (587)' }, { value: 'none', label: 'None' }]} />
                     </F>
                     <F label="Username"><I value={form.msg.smtpUser} onChange={(e) => setMsg('smtpUser')(e.target.value)} placeholder="resend" /></F>
                     <F label="Password / API key" hint="Stored encrypted. Never shown again."><I type="password" value={form.msg.smtpPassword} onChange={(e) => setMsg('smtpPassword')(e.target.value)} /></F>
@@ -483,10 +481,8 @@ export default function ClientNew() {
                 {form.msg.smsEnabled && (
                   <Grid>
                     <F label="SMS provider">
-                      <select className="w-full h-10 px-3 rounded-lg border bg-transparent" style={{ borderColor: 'var(--border)', color: 'var(--text)' }}
-                              value={form.msg.smsProvider} onChange={(e) => setMsg('smsProvider')(e.target.value)}>
-                        <option value="taqnyat">Taqnyat</option><option value="unifonic">Unifonic</option><option value="msegat">Msegat</option>
-                      </select>
+                      <SearchSelect value={form.msg.smsProvider} onChange={(v) => v && setMsg('smsProvider')(v)} clearable={false}
+                        options={[{ value: 'taqnyat', label: 'Taqnyat' }, { value: 'unifonic', label: 'Unifonic' }, { value: 'msegat', label: 'Msegat' }]} />
                     </F>
                     <F label="Sender name" required error={show('msgSender')}><I value={form.msg.smsSender} onChange={(e) => setMsg('smsSender')(e.target.value)} placeholder="NAZAD" /></F>
                     <F label="API key" hint="Stored encrypted."><I type="password" value={form.msg.smsKey} onChange={(e) => setMsg('smsKey')(e.target.value)} /></F>

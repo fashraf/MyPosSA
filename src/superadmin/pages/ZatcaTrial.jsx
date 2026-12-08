@@ -235,13 +235,8 @@ export function ZatcaTrial() {
                            placeholder="0.00" mono />
                     <Input value={l.qty} onChange={(v) => setLine(l.key, { qty: v })}
                            placeholder="1" mono />
-                    <select value={l.category}
-                            onChange={(e) => setLine(l.key, { category: e.target.value })}
-                            className="px-1.5 rounded-lg border text-[length:calc(12.5px*var(--fz))] outline-none"
-                            style={{ background: 'var(--bg2)', borderColor: 'var(--border)',
-                                     color: 'var(--text)' }}>
-                      {Object.keys(TAX_CATEGORY).map((k) => <option key={k} value={k}>{k}</option>)}
-                    </select>
+                    <SearchSelect value={l.category} onChange={(v) => v && setLine(l.key, { category: v })} clearable={false}
+                      options={Object.keys(TAX_CATEGORY).map((k) => ({ value: k, label: k }))} />
                     <button onClick={() => setLines((ls) => ls.filter((x) => x.key !== l.key))}
                             disabled={lines.length === 1}
                             className="grid place-items-center rounded-lg disabled:opacity-30"

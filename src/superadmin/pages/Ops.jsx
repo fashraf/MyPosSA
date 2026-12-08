@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import SearchSelect from '../components/SearchSelect'
 import { ClientBadge } from '../components/ClientLogo'
 import { markFetched, onRefresh } from '../fresh'
 import { Link, useSearchParams } from 'react-router-dom'
@@ -581,10 +582,11 @@ function PaymentForm({ form, setForm, onSave }) {
     <Drawer open onClose={() => setForm(null)} title="Record a payment" subtitle="The client's outstanding balance goes down by the amount"
             actions={<button onClick={onSave} disabled={!form.clientId || !(Number(form.amount) > 0)} className="h-8 px-3 rounded-lg text-[length:calc(12.5px*var(--fz))] font-medium disabled:opacity-50" style={{ background: 'var(--primary)', color: 'var(--primary-fg)' }}>Save payment</button>}>
       <div className="ayn-card p-4 grid gap-3 md:grid-cols-2 max-w-3xl">
-        <F label="Client"><select value={form.clientId} onChange={set('clientId')} className={cls} style={{ borderColor: 'var(--border)' }}>
-          <option value="">Choose…</option>{clients.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></F>
+        <F label="Client"><SearchSelect value={form.clientId || null} onChange={(v) => set('clientId')({ target: { value: v ?? '' } })} placeholder="Choose…"
+          options={clients.map((c) => ({ value: String(c.id), label: c.name }))} /></F>
         <F label="Amount (SAR)"><input type="number" min="0" step="0.01" value={form.amount} onChange={set('amount')} className={cls} style={{ borderColor: 'var(--border)' }} /></F>
-        <F label="Method"><select value={form.method} onChange={set('method')} className={cls} style={{ borderColor: 'var(--border)' }}>{['Bank transfer', 'Card', 'Cash', 'Cheque', 'SADAD'].map((m) => <option key={m}>{m}</option>)}</select></F>
+        <F label="Method"><SearchSelect value={form.method} onChange={(v) => v && set('method')({ target: { value: v } })} clearable={false}
+          options={['Bank transfer', 'Card', 'Cash', 'Cheque', 'SADAD'].map((m) => ({ value: m, label: m }))} /></F>
         <F label="Paid on"><input type="date" value={form.paidOn} onChange={set('paidOn')} className={cls} style={{ borderColor: 'var(--border)' }} /></F>
         <F label="Reference"><input value={form.reference} onChange={set('reference')} placeholder="Bank reference" className={cls} style={{ borderColor: 'var(--border)' }} /></F>
         <F label="For period"><input value={form.period} onChange={set('period')} placeholder="e.g. Dec 2026" className={cls} style={{ borderColor: 'var(--border)' }} /></F>
