@@ -6,7 +6,7 @@ import { ClientBadge } from './ClientLogo'
 import MessagingForm from './MessagingForm'
 import { Note, Panel, Pill, Segmented, Stamp, Table, Tabs } from '../ayn'
 
-export const EVENT = { otp: 'Sign-in code', forgot_password: 'Password reset', new_order: 'New order', order_edited: 'Order edited', order_cancelled: 'Order cancelled', order_delivered: 'Order delivered', order_refund: 'Refund', test: 'Test' }
+export const EVENT = { signup: 'Sign-up code', welcome: 'Welcome', platform_report: 'Platform report', otp: 'Sign-in code', forgot_password: 'Password reset', new_order: 'New order', order_edited: 'Order edited', order_cancelled: 'Order cancelled', order_delivered: 'Order delivered', order_refund: 'Refund', test: 'Test' }
 const tone = (s) => (s === 'sent' ? 'ok' : s === 'failed' ? 'bad' : 'neutral')
 
 /**

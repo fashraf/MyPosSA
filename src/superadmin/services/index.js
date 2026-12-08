@@ -487,3 +487,12 @@ Object.assign(observability, {
   saveClientMessaging: (id, body) => write(`/api/superadmin/clients/${id}/messaging`, body, () => ({ ok: true }), 'PUT'),
   testClientMessaging: (id, body) => write(`/api/superadmin/clients/${id}/messaging/test`, body, () => []),
 })
+
+/* Ayn → Administrators → Email reports: the platform summary emailed on a schedule. */
+Object.assign(observability, {
+  reportSchedules: () => call('/api/superadmin/reports', () => []),
+  saveReportSchedule: (id, body) => write(id ? `/api/superadmin/reports/${id}` : '/api/superadmin/reports', body, () => ({ id: Date.now(), ...body }), id ? 'PUT' : 'POST'),
+  deleteReportSchedule: (id) => write(`/api/superadmin/reports/${id}`, null, () => null, 'DELETE'),
+  sendReportNow: (id) => write(`/api/superadmin/reports/${id}/send`, {}, () => ({ sent: 1, failed: [] })),
+  reportPreview: (hours) => call(`/api/superadmin/reports/preview?hours=${hours}`, () => ({ subject: 'Preview', html: '<p>Preview needs the server.</p>' })),
+})

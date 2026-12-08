@@ -338,6 +338,12 @@ main, nav, .overflow-y-auto, .overflow-auto { overscroll-behavior: contain; -web
 .ayn-tab[aria-selected="true"], .ayn-tab.active { color: var(--primary-fg); background: var(--primary); box-shadow: 0 1px 2px rgba(0,0,0,.12), 0 4px 10px -4px rgba(0,0,0,.25); }
 .ayn-tab .ayn-tab-count { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 99px; font-size: 10.5px; display: inline-grid; place-items: center;
   background: color-mix(in srgb, currentColor 14%, transparent); }
+/* A tab's status: green done, amber in progress, red needs attention. */
+.ayn-tab .ayn-tab-dot { width: 7px; height: 7px; border-radius: 99px; background: var(--text3); }
+.ayn-tab[data-tone="ok"] .ayn-tab-dot { background: var(--success); }
+.ayn-tab[data-tone="warn"] .ayn-tab-dot { background: var(--warning, #d97706); }
+.ayn-tab[data-tone="bad"] .ayn-tab-dot { background: var(--danger, #dc2626); }
+.ayn-tab[data-tone="ok"]:not([aria-selected="true"]) { color: var(--success); }
 /* Segmented filters (period, channel …): same tray, the chosen one is a raised white chip. */
 .ayn-seg { display: inline-flex; gap: 2px; padding: 3px; border-radius: 11px; background: var(--bg2); border: 1px solid var(--border); flex-shrink: 0; }
 .ayn-seg button { height: 28px; padding: 0 11px; border-radius: 8px; font-weight: 600; font-size: calc(12px * var(--fz)); color: var(--text2); white-space: nowrap; transition: background .15s, color .15s; }
