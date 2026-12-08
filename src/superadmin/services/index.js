@@ -503,3 +503,10 @@ Object.assign(observability, {
   savePlatformNotifications: (body) => write('/api/superadmin/settings/notifications', body, () => body, 'PUT'),
   reportSections: () => call('/api/superadmin/reports/sections', () => []),
 })
+
+/* Ayn → Settings → QR code, and the server's outbound IP for SMS gateways with an IP whitelist. */
+Object.assign(observability, {
+  qrSetting: () => call('/api/superadmin/settings/qr', () => ({ widthPx: null, heightPx: null, min: 120, max: 560, defaults: { paper58: 256, paper80: 304 } })),
+  saveQrSetting: (body) => write('/api/superadmin/settings/qr', body, () => body, 'PUT'),
+  outboundIp: () => call('/api/superadmin/settings/outbound-ip', () => ({ ip: null })),
+})
