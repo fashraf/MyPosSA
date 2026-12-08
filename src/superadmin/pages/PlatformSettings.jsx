@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react'
-import { BellRing, KeyRound, MessageSquare, Save, ShoppingBag, UserPlus } from 'lucide-react'
+import { useLocation, useNavigate } from 'react-router-dom'
+import { BellRing, Copy, KeyRound, MessageSquare, QrCode, Save, Settings2, ShoppingBag, UserPlus } from 'lucide-react'
+import QRCode from 'qrcode'
 import { PageHeader } from '../components'
 import { observability } from '../services'
 import { useToast } from '../toast'
-import { Note } from '../ayn'
+import { Note, Tabs } from '../ayn'
 
 /**
  * The actions that may spend an SMS, for every client at once. Email always goes where it applies; SMS cost money,
@@ -24,6 +26,105 @@ export const SMS_GROUPS = [
   ] },
 ]
 
+/** Ayn → Settings: what applies to every client, one tab per topic. */
+export function PlatformSettings() {
+  const loc = useLocation(), nav = useNavigate()
+  const tab = loc.pathname.endsWith('/qr') ? 'qr' : 'notifications'
+  return (
+    <div className="space-y-4" data-testid="ayn-platform-settings">
+      <PageHeader icon={Settings2} title="Settings" description="Settings that apply to every client." />
+      <Tabs value={tab} onChange={(v) => nav(v === 'qr' ? '/superadmin/client-settings/qr' : '/superadmin/client-settings')}
+        items={[['notifications', 'Client notifications'], ['qr', 'QR code']]} />
+      {tab === 'qr' ? <QrCodeSettings /> : <ClientNotifications />}
+    </div>
+  )
+}
+
+/** Sizes in printer dots (px): 8 px = 1 mm on thermal paper. A QR code is square, so width and height move together. */
+export function QrCodeSettings() {
+  const toast = useToast()
+  const [cfg, setCfg] = useState(null)
+  const [size, setSize] = useState('')
+  const [src, setSrc] = useState('')
+  const [busy, setBusy] = useState(false)
+  useEffect(() => { observability.qrSetting().then((r) => { setCfg(r); setSize(r.widthPx ?? '') }).catch((e) => toast.error('Could not load', e.message)) }, [toast])
+  const n = Number(size) || cfg?.defaults?.paper58 || 256
+  const ok = cfg && n >= cfg.min && n <= cfg.max
+  /* A sample ZATCA QR (tags 1–5, seller "Nazad test"): it scans like a receipt's, so a phone shows whether this size reads. */
+  useEffect(() => {
+    const enc = new TextEncoder(); const tag = (t, v) => { const b = enc.encode(v); return [t, b.length, ...b] }
+    const bytes = [...tag(1, 'Nazad test · اختبار'), ...tag(2, '300000000000003'), ...tag(3, new Date().toISOString().slice(0, 19) + 'Z'), ...tag(4, '115.00'), ...tag(5, '15.00')]
+    const b64 = btoa(String.fromCharCode(...bytes))
+    if (!ok) { setSrc(''); return }
+    let live = true
+    QRCode.toDataURL(b64, { width: n, margin: 1, errorCorrectionLevel: 'M' }).then((u) => live && setSrc(u))
+    return () => { live = false }
+  }, [n, ok])
+  const save = async (clear) => {
+    setBusy(true)
+    try {
+      const v = clear ? null : Number(size)
+      const r = await observability.saveQrSetting({ widthPx: v, heightPx: v })
+      setSize(r.widthPx ?? ''); setCfg((c) => ({ ...c, widthPx: r.widthPx, heightPx: r.heightPx }))
+      toast.success(clear ? 'Back to each paper\'s default' : `QR size set to ${r.widthPx} × ${r.heightPx} px for every client`)
+    } catch (e) { toast.error('Could not save', e.message) } finally { setBusy(false) }
+  }
+  const inp = 'h-9 px-3 rounded-lg border bg-transparent w-28 tabular-nums'
+  const st = { borderColor: 'var(--border)', color: 'var(--text)' }
+  if (!cfg) return null
+  return (
+    <div className="grid gap-4 lg:grid-cols-[minmax(0,22rem)_1fr]" data-testid="ayn-qr-settings">
+      <div className="ayn-card p-4 space-y-3">
+        <div className="flex items-center gap-2"><QrCode className="w-4 h-4" style={{ color: 'var(--text3)' }} /><b style={{ color: 'var(--text)' }}>Receipt QR size</b></div>
+        <p className="text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--text2)' }}>
+          The ZATCA QR on every client's receipts. A printer can still have its own size in POSMAIN; that printer then uses its own.
+        </p>
+        <div className="flex items-end gap-2">
+          <label className="space-y-1"><span className="block text-[length:calc(12px*var(--fz))]" style={{ color: 'var(--text2)' }}>Width (px)</span>
+            <input className={inp} style={st} dir="ltr" type="number" step="8" min={cfg.min} max={cfg.max} value={size} placeholder={String(cfg.defaults.paper58)}
+              onChange={(e) => setSize(e.target.value)} data-testid="qr-width" /></label>
+          <span className="pb-2" style={{ color: 'var(--text3)' }}>×</span>
+          <label className="space-y-1"><span className="block text-[length:calc(12px*var(--fz))]" style={{ color: 'var(--text2)' }}>Height (px)</span>
+            <input className={inp} style={st} dir="ltr" type="number" step="8" min={cfg.min} max={cfg.max} value={size} placeholder={String(cfg.defaults.paper58)}
+              onChange={(e) => setSize(e.target.value)} data-testid="qr-height" /></label>
+        </div>
+        <p className="text-[length:calc(11.5px*var(--fz))]" style={{ color: ok ? 'var(--text3)' : 'var(--danger, #dc2626)' }}>
+          {ok ? `A QR code is square, so width and height stay equal. ${n} px ≈ ${Math.round(n / 8)} mm on paper. Empty = default (${cfg.defaults.paper58} px on 58 mm, ${cfg.defaults.paper80} px on 80 mm).`
+            : `Choose between ${cfg.min} and ${cfg.max} px.`}
+        </p>
+        <div className="flex gap-2">
+          <button onClick={() => save(false)} disabled={busy || !ok || !size || Number(size) === cfg.widthPx} data-testid="qr-save"
+            className="h-9 px-4 rounded-lg inline-flex items-center gap-2 font-medium disabled:opacity-50" style={{ background: 'var(--primary)', color: 'var(--primary-fg)' }}><Save className="w-4 h-4" /> Save for all clients</button>
+          {cfg.widthPx && <button onClick={() => save(true)} disabled={busy} className="h-9 px-3 rounded-lg border" style={st}>Use default</button>}
+        </div>
+      </div>
+      <div className="ayn-card p-4 flex flex-col items-center justify-center gap-3 overflow-auto" data-testid="qr-preview">
+        {src && <img src={src} width={n} height={n} alt="Sample ZATCA QR" style={{ width: n, height: n, imageRendering: 'pixelated' }} />}
+        <p className="text-center text-[length:calc(12px*var(--fz))]" style={{ color: 'var(--text3)' }}>
+          Sample ZATCA QR at {n} × {n} px (seller "Nazad test"). Scan it with your phone. On paper it prints at about {Math.round(n / 8)} mm.
+        </p>
+      </div>
+    </div>
+  )
+}
+
+/* The public IP this server sends SMS from: the one address to register with Msegat. */
+function ServerIp() {
+  const toast = useToast()
+  const [r, setR] = useState(null)
+  useEffect(() => { observability.outboundIp().then(setR).catch(() => setR({ ip: null })) }, [])
+  return (
+    <Note title="Msegat needs this server's IP address">
+      Every SMS is sent by this server, never by phones or browsers, so Msegat needs exactly one address registered (one per server: staging and production).
+      {r && (r.ip
+        ? <span className="flex items-center gap-2 mt-2"><code className="px-2 py-0.5 rounded" style={{ background: 'var(--bg3)' }} data-testid="server-ip">{r.ip}</code>
+            <button onClick={() => { navigator.clipboard?.writeText(r.ip); toast.success('Copied') }} className="inline-flex items-center gap-1" style={{ color: 'var(--primary)' }}><Copy className="w-3.5 h-3.5" /> Copy</button>
+            <span>→ Msegat → Account settings → API → allowed IPs.</span></span>
+        : <span className="block mt-2">Could not look up the address from the server right now.</span>)}
+    </Note>
+  )
+}
+
 /** Ayn → Settings → Client notifications. */
 export function ClientNotifications() {
   const toast = useToast()
@@ -40,9 +141,8 @@ export function ClientNotifications() {
   }
   return (
     <div className="space-y-4" data-testid="ayn-client-notifications">
-      <PageHeader icon={BellRing} title="Client notifications"
-        description="Settings that apply to every client. Email goes wherever it applies; an SMS goes only for the actions ticked here." />
-      <Note title="The SMS account">The provider, sender and key are set in Messaging → Default account (or a client's own account). Msegat needs this server's static IP registered under Account settings → API.</Note>
+      <p className="flex items-center gap-2 text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--text2)' }}><BellRing className="w-4 h-4" />Email goes wherever it applies; an SMS goes only for the actions ticked here. The SMS account (provider, sender, key) is in Messaging → Default account.</p>
+      <ServerIp />
       {events && (
         <div className="grid gap-3 lg:grid-cols-3">
           {SMS_GROUPS.map((g) => (
