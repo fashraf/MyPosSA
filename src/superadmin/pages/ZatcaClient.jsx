@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import SearchSelect from '../components/SearchSelect'
 import { AlertTriangle, CheckCircle2, FlaskConical, KeyRound, PlugZap, RefreshCw, Send, Server, ShieldAlert, Wifi, Wrench } from 'lucide-react'
 import { observability } from '../services'
 import { useToast } from '../toast'
@@ -168,9 +169,9 @@ function BranchRow({ clientId, branch: b, data, reload, toast }) {
                   <input value={d[k] ?? ''} onChange={(e) => setD((x) => ({ ...x, [k]: e.target.value }))} className={`${inp} w-full`} style={line} /></label>
               ))}
               <label className="space-y-1"><span className="block text-[length:calc(11.5px*var(--fz))]" style={{ color: 'var(--text3)' }}>Environment</span>
-                <select value={env} onChange={(e) => setEnv(e.target.value)} className={`${inp} w-full`} style={line}>{Object.entries(ENV).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
+                <SearchSelect value={env} onChange={(v) => v && setEnv(v)} clearable={false} options={Object.entries(ENV).map(([k, v]) => ({ value: k, label: v }))} /></label>
               <label className="space-y-1"><span className="block text-[length:calc(11.5px*var(--fz))]" style={{ color: 'var(--text3)' }}>Invoices</span>
-                <select value={types} onChange={(e) => setTypes(e.target.value)} className={`${inp} w-full`} style={line}>{Object.entries(TYPES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
+                <SearchSelect value={types} onChange={(v) => v && setTypes(v)} clearable={false} options={Object.entries(TYPES).map(([k, v]) => ({ value: k, label: v }))} /></label>
             </div>
             <div className="mt-2 flex justify-end gap-2">{u && <button className={btn} style={line} onClick={() => setEdit(false)}>Cancel</button>}<button className={btn} style={primary} disabled={busy === 'save'} onClick={save}>Save branch</button></div>
           </Section>
@@ -227,9 +228,8 @@ function DocumentsTab({ clientId, data, toast, onChanged }) {
     <div className="space-y-2">
       <div className="flex flex-wrap items-center gap-2">
         <Segmented value={group} onChange={(v) => { setGroup(v); setPage(1) }} options={[['', 'All'], ['attention', 'Need attention'], ['waiting', 'Waiting'], ['done', 'Done']]} />
-        <select value={branch} onChange={(e) => { setBranch(e.target.value); setPage(1) }} className={inp} style={line}>
-          <option value="">All branches</option>{data.branches.map((b) => <option key={b.branchId} value={b.branchId}>{b.nameEn || b.code}</option>)}
-        </select>
+        <div className="w-56"><SearchSelect value={branch || null} onChange={(v) => { setBranch(v ?? ''); setPage(1) }} placeholder="All branches"
+          options={data.branches.map((b) => ({ value: String(b.branchId), label: b.nameEn || b.code }))} /></div>
         <button className={`${btn} ms-auto`} style={line} onClick={load}><RefreshCw size={14} />Refresh</button>
         <button className={btn} style={primary} disabled={busy === 'all'} onClick={sendAll} data-testid="ayn-zatca-send-all"><Send size={14} />Send all waiting</button>
       </div>
@@ -292,9 +292,8 @@ function LogTab({ clientId, data }) {
     <div className="space-y-2">
       <div className="flex flex-wrap items-center gap-2">
         <Segmented value={outcome} onChange={(v) => { setOutcome(v); setPage(1) }} options={[['', 'All'], ['error', 'Errors'], ['warning', 'Warnings'], ['ok', 'OK']]} />
-        <select value={branch} onChange={(e) => { setBranch(e.target.value); setPage(1) }} className={inp} style={line}>
-          <option value="">All branches</option>{data.branches.map((b) => <option key={b.branchId} value={b.branchId}>{b.nameEn || b.code}</option>)}
-        </select>
+        <div className="w-56"><SearchSelect value={branch || null} onChange={(v) => { setBranch(v ?? ''); setPage(1) }} placeholder="All branches"
+          options={data.branches.map((b) => ({ value: String(b.branchId), label: b.nameEn || b.code }))} /></div>
         <button className={`${btn} ms-auto`} style={line} onClick={load}><RefreshCw size={14} />Refresh</button>
       </div>
       <div className="ayn-card divide-y" style={line} data-testid="ayn-zatca-logs">

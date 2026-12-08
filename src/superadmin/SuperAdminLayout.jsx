@@ -80,6 +80,12 @@ const NAV = [
   { to: '/superadmin/maintenance', icon: Wrench, label: 'Master data', perm: 'clients' },
   { to: '/superadmin/type-menu', icon: LayoutList, label: 'Type menu', perm: 'clients' },
   {
+    label: 'Settings', perm: 'settings', icon: Settings2,
+    children: [
+      { to: '/superadmin/client-settings', icon: Send, label: 'Client notifications' },
+    ],
+  },
+  {
     label: 'Administrators', perm: 'settings', icon: Settings,
     children: [
       { to: '/superadmin/settings', end: true, icon: Users2, label: 'Accounts' },
@@ -129,6 +135,7 @@ const CRUMBS = {
   '/superadmin/zatca': ['ZATCA phase 2'],
   '/superadmin/settings': ['Administrators'],
   '/superadmin/settings/reports': ['Administrators', 'Email reports'],
+  '/superadmin/client-settings': ['Settings', 'Client notifications'],
   '/superadmin/maintenance': ['Maintenance', 'Master data'],
   '/superadmin/type-menu': ['Maintenance', 'Type menu'],
   '/superadmin/maintenance/features': ['Maintenance', 'Type features'],
@@ -243,7 +250,7 @@ const PATH_PERMS = [
   ['/superadmin/sessions', 'platform'], ['/superadmin/orders', 'platform'], ['/superadmin/trends', 'analytics'], ['/superadmin/errors', 'audit'],
   ['/superadmin/subscriptions', 'subscriptions'], ['/superadmin/revenue', 'revenue'],
   ['/superadmin/analytics', 'analytics'], ['/superadmin/support', 'support'],
-  ['/superadmin/maintenance', 'clients'], ['/superadmin/audit', 'audit'], ['/superadmin/settings', 'settings'],
+  ['/superadmin/maintenance', 'clients'], ['/superadmin/audit', 'audit'], ['/superadmin/settings', 'settings'], ['/superadmin/client-settings', 'settings'],
 ]
 
 function routeAllowed(pathname, allowed) {
