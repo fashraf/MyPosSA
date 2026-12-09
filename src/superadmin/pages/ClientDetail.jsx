@@ -19,6 +19,7 @@ import { useToast } from '../toast'
 import { Drawer as Window } from '../ayn'
 import { Async, KpiSkeleton, PageHeader, Skeleton, StatusBadge } from '../components'
 import HorizontalTimeline from '../components/Timeline'
+import { ClientMenuImport } from './AiMenu'
 import BigConfirm from '../components/BigConfirm'
 import { ClientBadge } from '../components/ClientLogo'
 import { LIFECYCLE } from '../services/devices'
@@ -26,7 +27,7 @@ import { LIFECYCLE } from '../services/devices'
 import { ago, ConfirmDialog, Meter, num, onDate, sar, usePanel, when } from '../lib'
 import DataTable from '../../lib/DataTable'
 
-const TABS = ['Overview', 'Calendar', 'Messaging', 'Branches', 'Users', 'Sessions', 'Orders & printing', 'Failures', 'Sign-ins', 'ZATCA', 'Transactions', 'Usage',
+const TABS = ['Overview', 'Calendar', 'Messaging', 'Branches', 'Users', 'Sessions', 'Orders & printing', 'Failures', 'Sign-ins', 'ZATCA', 'Menu import', 'Transactions', 'Usage',
               'Subscription', 'Activity', 'Data']
 
 /** Tabs with their counts and a status colour, so the state of the client reads at a glance. */
@@ -557,6 +558,7 @@ export default function ClientDetail() {
             {tab === 'Orders & printing' && <div className="p-4"><OrderSpeed clientId={id} embedded /></div>}
             {tab === 'Failures' && <div className="p-4"><ClientFailures clientId={id} /></div>}
             {tab === 'ZATCA' && <div className="p-4"><ZatcaClientPanel clientId={id} clientName={c.name} /></div>}
+            {tab === 'Menu import' && <div className="p-4"><ClientMenuImport clientId={id} clientName={c.name} /></div>}
 
             {tab === 'Sign-ins' && (
               <div className="p-4 space-y-4">
