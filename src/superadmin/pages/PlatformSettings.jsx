@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { BellRing, Copy, KeyRound, MessageSquare, QrCode, Save, Settings2, ShoppingBag, UserPlus } from 'lucide-react'
+import { BellRing, Copy, KeyRound, MessageSquare, QrCode, Save, Settings2, ShoppingBag, Sparkles, UserPlus } from 'lucide-react'
 import QRCode from 'qrcode'
 import { PageHeader } from '../components'
 import { observability } from '../services'
@@ -29,13 +29,13 @@ export const SMS_GROUPS = [
 /** Ayn → Settings: what applies to every client, one tab per topic. */
 export function PlatformSettings() {
   const loc = useLocation(), nav = useNavigate()
-  const tab = loc.pathname.endsWith('/qr') ? 'qr' : 'notifications'
+  const tab = loc.pathname.endsWith('/qr') ? 'qr' : loc.pathname.endsWith('/ai') ? 'ai' : 'notifications'
+  const go = (v) => nav(v === 'notifications' ? '/superadmin/client-settings' : `/superadmin/client-settings/${v}`)
   return (
     <div className="space-y-4" data-testid="ayn-platform-settings">
       <PageHeader icon={Settings2} title="Settings" description="Settings that apply to every client." />
-      <Tabs value={tab} onChange={(v) => nav(v === 'qr' ? '/superadmin/client-settings/qr' : '/superadmin/client-settings')}
-        items={[['notifications', 'Client notifications'], ['qr', 'QR code']]} />
-      {tab === 'qr' ? <QrCodeSettings /> : <ClientNotifications />}
+      <Tabs value={tab} onChange={go} items={[['notifications', 'Client notifications'], ['qr', 'QR code'], ['ai', 'AI (menu photos)']]} />
+      {tab === 'qr' ? <QrCodeSettings /> : tab === 'ai' ? <AiSettings /> : <ClientNotifications />}
     </div>
   )
 }
@@ -104,6 +104,60 @@ export function QrCodeSettings() {
           Sample ZATCA QR at {n} × {n} px (seller "Nazad test"). Scan it with your phone. On paper it prints at about {Math.round(n / 8)} mm.
         </p>
       </div>
+    </div>
+  )
+}
+
+/**
+ * The Anthropic key that lets every client import items from photos of their printed menu (POSMAIN → Items → Import).
+ * Stored encrypted on the server; Ayn only ever sees its last 4 characters.
+ */
+export function AiSettings() {
+  const toast = useToast()
+  const [s, setS] = useState(null)
+  const [key, setKey] = useState('')
+  const [model, setModel] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState({})
+  useEffect(() => { observability.aiSetting().then((r) => { setS(r); setModel(r.model) }).catch((e) => toast.error('Could not load', e.message)) }, [toast])
+  const save = async (body, msg) => {
+    setBusy(true); setErr({})
+    try { const r = await observability.saveAiSetting(body); setS(r); setModel(r.model); setKey(''); toast.success(msg) }
+    catch (e) { setErr({ [e.field ?? 'form']: e.message }) } finally { setBusy(false) }
+  }
+  const inp = 'h-9 px-3 rounded-lg border bg-transparent w-full'
+  const st = { borderColor: 'var(--border)', color: 'var(--text)' }
+  if (!s) return null
+  return (
+    <div className="grid gap-4 lg:grid-cols-[minmax(0,30rem)_1fr]" data-testid="ayn-ai-settings">
+      <div className="ayn-card p-4 space-y-3">
+        <div className="flex items-center gap-2"><Sparkles className="w-4 h-4" style={{ color: 'var(--text3)' }} /><b style={{ color: 'var(--text)' }}>Menu photo reader</b>
+          <span className="ms-auto px-2 py-0.5 rounded-full text-[length:calc(11px*var(--fz))]" style={{ background: s.keySet ? 'color-mix(in srgb, var(--success) 15%, transparent)' : 'var(--bg3)', color: s.keySet ? 'var(--success)' : 'var(--text3)' }} data-testid="ai-state">
+            {s.keySet ? `On · key …${s.keyEnd}` : 'Off'}</span></div>
+        <p className="text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--text2)' }}>
+          With a key, every client can import items from photos of their menu (Items → Import items). Without one, they can still import from Excel.
+        </p>
+        <label className="block space-y-1"><span className="text-[length:calc(12px*var(--fz))]" style={{ color: 'var(--text2)' }}>Anthropic API key</span>
+          <input className={inp} style={st} dir="ltr" type="password" autoComplete="new-password" value={key} onChange={(e) => setKey(e.target.value)}
+            placeholder={s.keySet ? `Saved (…${s.keyEnd}). Paste a new key to replace it.` : 'sk-ant-…'} data-testid="ai-key" />
+          {err.apiKey && <span className="block text-[length:calc(11.5px*var(--fz))]" style={{ color: 'var(--danger, #dc2626)' }}>{err.apiKey}</span>}
+        </label>
+        <label className="block space-y-1"><span className="text-[length:calc(12px*var(--fz))]" style={{ color: 'var(--text2)' }}>Model</span>
+          <input className={inp} style={st} dir="ltr" value={model} onChange={(e) => setModel(e.target.value)} data-testid="ai-model" />
+          <span className="block text-[length:calc(11.5px*var(--fz))]" style={{ color: err.model ? 'var(--danger, #dc2626)' : 'var(--text3)' }}>{err.model ?? `Default ${s.defaultModel}. Reads Arabic and English menus well.`}</span>
+        </label>
+        {err.form && <Note tone="bad">{err.form}</Note>}
+        <div className="flex gap-2">
+          <button onClick={() => save({ apiKey: key || undefined, model }, 'Saved')} disabled={busy || (!key && model === s.model)} data-testid="ai-save"
+            className="h-9 px-4 rounded-lg inline-flex items-center gap-2 font-medium disabled:opacity-50" style={{ background: 'var(--primary)', color: 'var(--primary-fg)' }}><Save className="w-4 h-4" /> Save</button>
+          {s.keySet && <button onClick={() => save({ clear: true }, 'Photo reading switched off')} disabled={busy} className="h-9 px-3 rounded-lg border" style={st} data-testid="ai-clear">Remove key</button>}
+        </div>
+      </div>
+      <Note title="Cost and privacy">
+        Each photo is one request to Anthropic, roughly a few US cents for a full menu page; the bill goes to the account that owns the key.
+        Photos are sent only when a client presses "Read photos", are not stored by Nazad, and nothing is saved to the client's items until they check and confirm.
+        Create a key at console.anthropic.com → API keys, and set a monthly spend limit there.
+      </Note>
     </div>
   )
 }

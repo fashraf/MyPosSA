@@ -510,3 +510,9 @@ Object.assign(observability, {
   saveQrSetting: (body) => write('/api/superadmin/settings/qr', body, () => body, 'PUT'),
   outboundIp: () => call('/api/superadmin/settings/outbound-ip', () => ({ ip: null })),
 })
+
+/* Ayn → Settings → AI: the Anthropic key used to read menu photos (kept encrypted on the server; only its last 4 shown). */
+Object.assign(observability, {
+  aiSetting: () => call('/api/superadmin/settings/ai', () => ({ keySet: false, model: 'claude-sonnet-5-5', defaultModel: 'claude-sonnet-5-5' })),
+  saveAiSetting: (body) => write('/api/superadmin/settings/ai', body, () => ({ keySet: !!body.apiKey, model: body.model }), 'PUT'),
+})

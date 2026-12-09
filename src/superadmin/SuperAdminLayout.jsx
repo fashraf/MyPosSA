@@ -5,6 +5,7 @@ import {
   Activity, Ban, CalendarDays, Mail, Stethoscope, Blocks, Bug, Database, MonitorSmartphone, Timer, Building2, CalendarClock, ChevronDown, ClipboardList, Cpu, CreditCard, Eye, FileCheck2, FlaskConical, Gauge, Gavel, HeartPulse, History, Layers, LayoutDashboard, LifeBuoy, LogOut, Menu, Moon, Pencil, Plus, Receipt, RefreshCw, RotateCcw, Route, ScrollText, Search, Send, Settings, Settings2, Smartphone, Sun, Terminal, TrendingUp, Users2, Wrench, X, Zap,
   LayoutList,
   QrCode,
+  Sparkles,
 } from 'lucide-react'
 import { useApp } from '../store/app'
 import { DEMO_ON } from '../lib/demo'
@@ -85,6 +86,7 @@ const NAV = [
     children: [
       { to: '/superadmin/client-settings', icon: Send, label: 'Client notifications', end: true },
       { to: '/superadmin/client-settings/qr', icon: QrCode, label: 'QR code' },
+      { to: '/superadmin/client-settings/ai', icon: Sparkles, label: 'AI (menu photos)' },
     ],
   },
   {
@@ -139,6 +141,7 @@ const CRUMBS = {
   '/superadmin/settings/reports': ['Administrators', 'Email reports'],
   '/superadmin/client-settings': ['Settings', 'Client notifications'],
   '/superadmin/client-settings/qr': ['Settings', 'QR code'],
+  '/superadmin/client-settings/ai': ['Settings', 'AI (menu photos)'],
   '/superadmin/maintenance': ['Maintenance', 'Master data'],
   '/superadmin/type-menu': ['Maintenance', 'Type menu'],
   '/superadmin/maintenance/features': ['Maintenance', 'Type features'],
