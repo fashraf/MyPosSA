@@ -215,6 +215,7 @@ const router = createHashRouter([
       { path: 'settings/reports', element: P(EmailReportsPage) },
       { path: 'client-settings', element: P(ClientNotificationsPage) },
       { path: 'client-settings/qr', element: P(ClientNotificationsPage) },
+      { path: 'client-settings/ai', element: P(ClientNotificationsPage) },
       { path: 'settings/notifications', element: P(Settings.Notifications) },
       { path: 'settings/platform', element: P(Settings.Platform) },
 
