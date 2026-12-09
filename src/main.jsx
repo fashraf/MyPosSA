@@ -66,6 +66,7 @@ const SaClientAudit = lazy(() => import('./superadmin/pages/ClientAudit'))
 const SaClientMessages = lazy(() => import('./superadmin/pages/ClientMessages'))
 const SaMasterData  = lazy(() => import('./superadmin/pages/MasterData'))
 const SaTypeMenu    = lazy(() => import('./superadmin/pages/TypeMenu'))
+const SaAiMenu      = lazy(() => import('./superadmin/pages/AiMenu').then((m) => ({ default: m.AiMenuDashboard })))
 const SaDevices     = lazy(() => import('./superadmin/pages/Devices'))
 
 const Feat = (name) => lazy(() => import('./superadmin/pages/Features').then((m) => ({ default: m[name] })))
@@ -206,6 +207,7 @@ const router = createHashRouter([
          restore live on the client itself, where the context already is. */
       { path: 'maintenance', element: P(SaMasterData) },
       { path: 'type-menu', element: P(SaTypeMenu) },
+      { path: 'ai-menu', element: P(SaAiMenu) },
       { path: 'maintenance/features', element: P(Features.Type) },
       { path: 'maintenance/plans', element: P(Features.Plan) },
       { path: 'maintenance/lookup', element: P(Features.Lookup) },

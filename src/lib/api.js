@@ -32,7 +32,7 @@ async function renewOnce() {
 export const hasToken = () => !!token && token !== 'demo'
 
 export class ApiError extends Error {
-  constructor(status, message, field) { super(message); this.status = status; this.field = field }
+  constructor(status, message, field, body) { super(message); this.status = status; this.field = field; this.body = body; this.code = body?.code }
 }
 
 const wait = (ms = 200) => new Promise((r) => setTimeout(r, ms))
@@ -78,10 +78,18 @@ export async function request(method, path, body, retried = false) {
 
   if (!res.ok) {
     const payload = await res.json().catch(() => ({}))
-    throw new ApiError(res.status, payload.message ?? payload.messageEn ?? `Request failed (${res.status})`, payload.field)
+    throw new ApiError(res.status, payload.message ?? payload.messageEn ?? `Request failed (${res.status})`, payload.field, payload)
   }
   if (res.status === 204) return null
   return res.json()
+}
+
+/** A file the server keeps (e.g. an uploaded menu), as a local URL for <img>/<iframe>. Revoke it when done. */
+export async function fileUrl(path) {
+  if (DEMO_ON) throw new ApiError(503, 'Offline demo: files need the server.')
+  const res = await fetch(path, { headers: token ? { Authorization: `Bearer ${token}` } : {} })
+  if (!res.ok) throw new ApiError(res.status, res.status === 404 ? 'The file is no longer stored.' : `Could not open the file (${res.status}).`)
+  return URL.createObjectURL(await res.blob())
 }
 
 export const api = {

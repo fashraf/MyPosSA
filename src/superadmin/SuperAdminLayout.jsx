@@ -81,12 +81,13 @@ const NAV = [
   },
   { to: '/superadmin/maintenance', icon: Wrench, label: 'Master data', perm: 'clients' },
   { to: '/superadmin/type-menu', icon: LayoutList, label: 'Type menu', perm: 'clients' },
+  { to: '/superadmin/ai-menu', icon: Sparkles, label: 'AI menu import', perm: 'clients' },
   {
     label: 'Settings', perm: 'settings', icon: Settings2,
     children: [
       { to: '/superadmin/client-settings', icon: Send, label: 'Client notifications', end: true },
       { to: '/superadmin/client-settings/qr', icon: QrCode, label: 'QR code' },
-      { to: '/superadmin/client-settings/ai', icon: Sparkles, label: 'AI (menu photos)' },
+      { to: '/superadmin/client-settings/ai', icon: Sparkles, label: 'AI menu import' },
     ],
   },
   {
@@ -141,9 +142,10 @@ const CRUMBS = {
   '/superadmin/settings/reports': ['Administrators', 'Email reports'],
   '/superadmin/client-settings': ['Settings', 'Client notifications'],
   '/superadmin/client-settings/qr': ['Settings', 'QR code'],
-  '/superadmin/client-settings/ai': ['Settings', 'AI (menu photos)'],
+  '/superadmin/client-settings/ai': ['Settings', 'AI menu import'],
   '/superadmin/maintenance': ['Maintenance', 'Master data'],
   '/superadmin/type-menu': ['Maintenance', 'Type menu'],
+  '/superadmin/ai-menu': ['Maintenance', 'AI menu import'],
   '/superadmin/maintenance/features': ['Maintenance', 'Type features'],
   '/superadmin/maintenance/plans': ['Maintenance', 'Plan features'],
   '/superadmin/maintenance/lookup': ['Maintenance', 'Feature lookup'],

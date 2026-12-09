@@ -6,6 +6,7 @@ import { PageHeader } from '../components'
 import { observability } from '../services'
 import { useToast } from '../toast'
 import { Note, Tabs } from '../ayn'
+import { AiMenuSettingsPanel } from './AiMenu'
 
 /**
  * The actions that may spend an SMS, for every client at once. Email always goes where it applies; SMS cost money,
@@ -34,7 +35,7 @@ export function PlatformSettings() {
   return (
     <div className="space-y-4" data-testid="ayn-platform-settings">
       <PageHeader icon={Settings2} title="Settings" description="Settings that apply to every client." />
-      <Tabs value={tab} onChange={go} items={[['notifications', 'Client notifications'], ['qr', 'QR code'], ['ai', 'AI (menu photos)']]} />
+      <Tabs value={tab} onChange={go} items={[['notifications', 'Client notifications'], ['qr', 'QR code'], ['ai', 'AI menu import']]} />
       {tab === 'qr' ? <QrCodeSettings /> : tab === 'ai' ? <AiSettings /> : <ClientNotifications />}
     </div>
   )
@@ -131,11 +132,11 @@ export function AiSettings() {
   return (
     <div className="grid gap-4 lg:grid-cols-[minmax(0,30rem)_1fr]" data-testid="ayn-ai-settings">
       <div className="ayn-card p-4 space-y-3">
-        <div className="flex items-center gap-2"><Sparkles className="w-4 h-4" style={{ color: 'var(--text3)' }} /><b style={{ color: 'var(--text)' }}>Menu photo reader</b>
+        <div className="flex items-center gap-2"><Sparkles className="w-4 h-4" style={{ color: 'var(--text3)' }} /><b style={{ color: 'var(--text)' }}>Anthropic key</b>
           <span className="ms-auto px-2 py-0.5 rounded-full text-[length:calc(11px*var(--fz))]" style={{ background: s.keySet ? 'color-mix(in srgb, var(--success) 15%, transparent)' : 'var(--bg3)', color: s.keySet ? 'var(--success)' : 'var(--text3)' }} data-testid="ai-state">
             {s.keySet ? `On · key …${s.keyEnd}` : 'Off'}</span></div>
         <p className="text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--text2)' }}>
-          With a key, every client can import items from photos of their menu (Items → Import items). Without one, they can still import from Excel.
+          With a key, clients can import menus from photos, PDFs and the camera (Items → Import items). Without one, Excel and typing still work.
         </p>
         <label className="block space-y-1"><span className="text-[length:calc(12px*var(--fz))]" style={{ color: 'var(--text2)' }}>Anthropic API key</span>
           <input className={inp} style={st} dir="ltr" type="password" autoComplete="new-password" value={key} onChange={(e) => setKey(e.target.value)}
@@ -154,10 +155,11 @@ export function AiSettings() {
         </div>
       </div>
       <Note title="Cost and privacy">
-        Each photo is one request to Anthropic, roughly a few US cents for a full menu page; the bill goes to the account that owns the key.
-        Photos are sent only when a client presses "Read photos", are not stored by Nazad, and nothing is saved to the client's items until they check and confirm.
-        Create a key at console.anthropic.com → API keys, and set a monthly spend limit there.
+        Each file is one request to Anthropic, roughly a few US cents for a menu page; the bill goes to the account that owns the key.
+        Files are kept in the client's own database (for checking and re-reading) and deleted after the retention period below; nothing is saved to the client's items until they review and confirm.
+        Nothing is used to train a model. Create a key at console.anthropic.com → API keys, and also set a monthly spend limit there.
       </Note>
+      <div className="lg:col-span-2"><AiMenuSettingsPanel /></div>
     </div>
   )
 }

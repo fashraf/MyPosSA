@@ -516,3 +516,29 @@ Object.assign(observability, {
   aiSetting: () => call('/api/superadmin/settings/ai', () => ({ keySet: false, model: 'claude-sonnet-5-5', defaultModel: 'claude-sonnet-5-5' })),
   saveAiSetting: (body) => write('/api/superadmin/settings/ai', body, () => ({ keySet: !!body.apiKey, model: body.model }), 'PUT'),
 })
+
+/* AI menu import: platform settings and pricing, dashboard, upload table and detail, each client's settings and imports,
+   menu deletion with an emailed code. Every limit is enforced on the server; these only send and fetch. */
+const q = (o) => { const p = new URLSearchParams(); for (const [k, v] of Object.entries(o ?? {})) if (v !== undefined && v !== null && v !== '') p.set(k, v); const t = p.toString(); return t ? `?${t}` : '' }
+const noAi = () => { throw new Error('AI menu import needs the server (offline demo).') }
+export const aiMenu = {
+  config: () => call('/api/superadmin/ai-menu/config', noAi),
+  saveConfig: (body) => write('/api/superadmin/ai-menu/config', body, noAi, 'PUT'),
+  savePricing: (body) => write('/api/superadmin/ai-menu/pricing', body, noAi, 'PUT'),
+  stats: (f) => call(`/api/superadmin/ai-menu/stats${q(f)}`, noAi),
+  uploads: (f) => call(`/api/superadmin/ai-menu/uploads${q(f)}`, noAi),
+  detail: (clientId, uploadId) => call(`/api/superadmin/ai-menu/clients/${clientId}/uploads/${uploadId}`, noAi),
+  filePath: (clientId, uploadId) => `/api/sa/ai-menu/clients/${clientId}/uploads/${uploadId}/file`,
+  rerun: (clientId, uploadId) => write(`/api/superadmin/ai-menu/clients/${clientId}/uploads/${uploadId}/rerun`, {}, noAi),
+  actualCost: (clientId, uploadId, actualCostUsd) => write(`/api/superadmin/ai-menu/clients/${clientId}/uploads/${uploadId}/actual-cost`, { actualCostUsd }, noAi, 'PUT'),
+  client: (clientId) => call(`/api/superadmin/ai-menu/clients/${clientId}`, noAi),
+  saveClient: (clientId, body) => write(`/api/superadmin/ai-menu/clients/${clientId}`, body, noAi, 'PUT'),
+  upload: (clientId, body) => write(`/api/superadmin/ai-menu/clients/${clientId}/uploads`, body, noAi),
+  rows: (clientId, body) => write(`/api/superadmin/ai-menu/clients/${clientId}/batches`, body, noAi),
+  batch: (clientId, batchId) => request('GET', `/api/sa/ai-menu/clients/${clientId}/batches/${batchId}`),
+  confirm: (clientId, batchId, body) => write(`/api/superadmin/ai-menu/clients/${clientId}/batches/${batchId}/confirm`, body, noAi),
+  retry: (clientId, batchId) => write(`/api/superadmin/ai-menu/clients/${clientId}/batches/${batchId}/retry`, {}, noAi),
+  menuSummary: (clientId, branchId) => request('GET', `/api/sa/ai-menu/clients/${clientId}/menu/summary${q({ branchId })}`),
+  deleteCode: (clientId, branchId) => write(`/api/superadmin/ai-menu/clients/${clientId}/menu/delete/otp`, { branchId }, noAi),
+  deleteMenu: (clientId, body) => write(`/api/superadmin/ai-menu/clients/${clientId}/menu/delete`, body, noAi),
+}
