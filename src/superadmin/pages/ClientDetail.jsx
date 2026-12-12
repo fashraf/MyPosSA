@@ -20,6 +20,7 @@ import { Drawer as Window } from '../ayn'
 import { Async, KpiSkeleton, PageHeader, Skeleton, StatusBadge } from '../components'
 import HorizontalTimeline from '../components/Timeline'
 import { ClientMenuImport } from './AiMenu'
+import { ClientSubscription, ClientSubscriptionStrip } from './Billing'
 import BigConfirm from '../components/BigConfirm'
 import { ClientBadge } from '../components/ClientLogo'
 import { LIFECYCLE } from '../services/devices'
@@ -27,7 +28,7 @@ import { LIFECYCLE } from '../services/devices'
 import { ago, ConfirmDialog, Meter, num, onDate, sar, usePanel, when } from '../lib'
 import DataTable from '../../lib/DataTable'
 
-const TABS = ['Overview', 'Calendar', 'Messaging', 'Branches', 'Users', 'Sessions', 'Orders & printing', 'Failures', 'Sign-ins', 'ZATCA', 'Menu import', 'Transactions', 'Usage',
+const TABS = ['Overview', 'Subscription', 'Calendar', 'Messaging', 'Branches', 'Users', 'Sessions', 'Orders & printing', 'Failures', 'Sign-ins', 'ZATCA', 'Menu import', 'Transactions', 'Usage',
               'Subscription', 'Activity', 'Data']
 
 /** Tabs with their counts and a status colour, so the state of the client reads at a glance. */
@@ -61,7 +62,8 @@ const REASONS = [
 
 export default function ClientDetail() {
   const { id } = useParams()
-  const [tab, setTab] = useState('Overview')
+  /* ?tab=Subscription opens a tab directly (links from Billing). */
+  const [tab, setTab] = useState(() => { const t = new URLSearchParams(window.location.hash.split('?')[1] ?? '').get('tab'); return t && TABS.includes(t) ? t : 'Overview' })
   const [salesDay, setSalesDay] = useState(null)
   /* The branch you drilled into, if any. Held here rather than in a route so
      the tab keeps its filters when you come back out. */
@@ -130,6 +132,7 @@ export default function ClientDetail() {
               </div>
             }
           />
+          <ClientSubscriptionStrip clientId={id} onOpen={() => setTab('Subscription')} />
 
           {/* Days remaining, large enough to read without looking for it. */}
           {c.daysToRenewal != null && (
@@ -559,6 +562,7 @@ export default function ClientDetail() {
             {tab === 'Failures' && <div className="p-4"><ClientFailures clientId={id} /></div>}
             {tab === 'ZATCA' && <div className="p-4"><ZatcaClientPanel clientId={id} clientName={c.name} /></div>}
             {tab === 'Menu import' && <div className="p-4"><ClientMenuImport clientId={id} clientName={c.name} /></div>}
+            {tab === 'Subscription' && <div className="p-4"><ClientSubscription clientId={id} /></div>}
 
             {tab === 'Sign-ins' && (
               <div className="p-4 space-y-4">

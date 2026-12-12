@@ -542,3 +542,29 @@ export const aiMenu = {
   deleteCode: (clientId, branchId) => write(`/api/superadmin/ai-menu/clients/${clientId}/menu/delete/otp`, { branchId }, noAi),
   deleteMenu: (clientId, body) => write(`/api/superadmin/ai-menu/clients/${clientId}/menu/delete`, body, noAi),
 }
+
+/* Subscriptions with Moyasar: settings and keys, plans and prices, coupons, every client's subscription, reminders.
+   Prices and payments are decided and checked on the server. */
+const noBilling = () => { throw new Error('Billing needs the server (offline demo).') }
+export const billing = {
+  settings: () => call('/api/superadmin/billing/settings', noBilling),
+  saveSettings: (body) => write('/api/superadmin/billing/settings', body, noBilling, 'PUT'),
+  plans: () => call('/api/superadmin/billing/plans', noBilling),
+  savePlan: (code, body) => write(`/api/superadmin/billing/plans/${encodeURIComponent(code)}`, body, noBilling, 'PUT'),
+  createPlan: (body) => write('/api/superadmin/billing/plans', body, noBilling),
+  coupons: () => call('/api/superadmin/billing/coupons', noBilling),
+  createCoupon: (body) => write('/api/superadmin/billing/coupons', body, noBilling),
+  saveCoupon: (code, body) => write(`/api/superadmin/billing/coupons/${encodeURIComponent(code)}`, body, noBilling, 'PUT'),
+  overview: () => call('/api/superadmin/billing/overview', noBilling),
+  invoices: (f) => call(`/api/superadmin/billing/invoices${q(f)}`, noBilling),
+  client: (id) => call(`/api/superadmin/billing/clients/${id}`, noBilling),
+  discount: (id, body) => write(`/api/superadmin/billing/clients/${id}/discount`, body, noBilling, 'PUT'),
+  extraDays: (id, body) => write(`/api/superadmin/billing/clients/${id}/extra-days`, body, noBilling),
+  setPlan: (id, body) => write(`/api/superadmin/billing/clients/${id}/plan`, body, noBilling),
+  verify: (id, invoiceId) => write(`/api/superadmin/billing/clients/${id}/invoices/${invoiceId}/verify`, {}, noBilling),
+  reminders: () => call('/api/superadmin/billing/reminders', noBilling),
+  createRule: (body) => write('/api/superadmin/billing/reminders', body, noBilling),
+  saveRule: (id, body) => write(`/api/superadmin/billing/reminders/${id}`, body, noBilling, 'PUT'),
+  reminderLog: (clientId) => call(`/api/superadmin/billing/reminders/log${q({ clientId })}`, noBilling),
+  runReminders: () => write('/api/superadmin/billing/reminders/run', {}, noBilling),
+}

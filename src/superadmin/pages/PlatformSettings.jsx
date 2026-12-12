@@ -21,6 +21,9 @@ export const SMS_GROUPS = [
     { id: 'login_otp', label: 'Sign-in code (OTP)', hint: 'The code also goes to the person\'s own mobile.' },
     { id: 'forgot_password', label: 'Forgot password code' },
   ] },
+  { title: 'Subscription', icon: KeyRound, items: [
+    { id: 'subscription_reminders', label: 'Subscription reminders', hint: 'Trial ending, plan ending or ended, Free sales cap, no sign-in — only the reminders set to SMS in Billing → Reminders.' },
+  ] },
   { title: 'Orders', icon: ShoppingBag, items: [
     { id: 'new_order', label: 'New online order', hint: 'To the business (its alert mobiles, or the owner\'s mobile).' },
     { id: 'order_events', label: 'Order updates', hint: 'Edited, cancelled, delivered, refunded.' },
