@@ -344,6 +344,15 @@ function Settings() {
         <Field label="Webhook" hint="In Moyasar → Settings → Webhooks: add this address, choose payment_paid, set a secret token and paste the same token here.">
           <div className="flex gap-2"><input className={inp} style={st} readOnly value={s.webhookUrl} /><Btn onClick={() => navigator.clipboard?.writeText(s.webhookUrl)}><Copy className="w-4 h-4" /></Btn></div>
         </Field>
+        <div className="rounded-lg border p-3 space-y-1" style={st} data-testid="webhook-verification">
+          <div className="flex items-center gap-2"><b className={small}>Moyasar verification code</b>
+            <Btn onClick={load} data-testid="verification-refresh"><RefreshCw className="w-4 h-4" /> Refresh</Btn></div>
+          {s.webhookVerification ? (<>
+            <div className="text-[length:calc(22px*var(--fz))] font-semibold tracking-widest" style={{ color: 'var(--text)' }} data-testid="verification-code">{s.webhookVerification.code}</div>
+            <p className={small} style={{ color: 'var(--text2)' }}>Received {when(s.webhookVerification.atUtc)}. Type it into Moyasar within 30 minutes.</p>
+            {!s.webhookVerification.secretMatched && <p className={small} style={{ color: 'var(--warning)' }}>The secret token Moyasar sent does not match the one saved here. Save the same token in both places before payments arrive.</p>}
+          </>) : <p className={small} style={{ color: 'var(--text3)' }}>None yet. Add the webhook in Moyasar, then press Refresh.</p>}
+        </div>
         <Field label={s.webhookSet ? 'Webhook secret token — leave empty to keep it' : 'Webhook secret token'}><input className={inp} style={st} type="password" autoComplete="off" value={webhook} onChange={(e) => setWebhook(e.target.value)} /></Field>
         <Field label="Return address after paying" hint="Where customers land after paying, e.g. https://pos.nazad.sa. Empty = the address they paid from."><input className={inp} style={st} value={cfg.returnBaseUrl ?? ''} onChange={(e) => setCfg({ ...cfg, returnBaseUrl: e.target.value })} /></Field>
       </div>
