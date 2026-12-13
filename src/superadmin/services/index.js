@@ -567,4 +567,7 @@ export const billing = {
   saveRule: (id, body) => write(`/api/superadmin/billing/reminders/${id}`, body, noBilling, 'PUT'),
   reminderLog: (clientId) => call(`/api/superadmin/billing/reminders/log${q({ clientId })}`, noBilling),
   runReminders: () => write('/api/superadmin/billing/reminders/run', {}, noBilling),
+  testConnection: () => write('/api/superadmin/billing/test-connection', {}, noBilling),
+  timeline: (invoiceId) => call(`/api/superadmin/billing/invoices/${invoiceId}/timeline`, noBilling),
+  events: (f) => call(`/api/superadmin/billing/events${q(f)}`, noBilling),
 }
