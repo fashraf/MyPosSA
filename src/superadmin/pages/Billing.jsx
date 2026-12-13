@@ -403,6 +403,7 @@ function Settings() {
   const [secret, setSecret] = useState('')
   const [webhook, setWebhook] = useState('')
   const [check, setCheck] = useState(null)
+  const [saved, setSaved] = useState(null)
   const load = useCallback(() => billing.settings().then((r) => { setS(r); setCfg(r.config) }).catch((e) => toast.error('Could not load', e.message)), [toast])
   useEffect(() => { load() }, [load])
   if (!cfg) return null
@@ -413,7 +414,16 @@ function Settings() {
       if (r.keyCheck) setCheck(r.keyCheck)
       if (r.keyCheck && !r.keyCheck.ok) toast.error('Saved, but Moyasar refused the secret key', r.keyCheck.message)
       else toast.success('Saved')
-    } catch (e) { toast.error('Not saved', e.message) }
+      setSaved({ ok: true, text: 'Saved.' })
+    } catch (e) { toast.error('Not saved', e.message); setSaved({ ok: false, text: `Not saved: ${e.message}` }) }
+  }
+  /* Start again: removes the publishable and secret keys (the webhook token is replaced when a new one is saved). */
+  const removeKeys = async () => {
+    if (!window.confirm('Remove the Moyasar keys? Payments stop until new keys are saved.')) return
+    try {
+      const r = await billing.saveSettings({ config: { ...cfg, publishableKey: null }, clearSecret: true })
+      setS(r); setCfg(r.config); setSecret(''); setWebhook(''); setCheck(null); setSaved({ ok: true, text: 'Keys removed. Paste the new keys and press Save keys.' })
+    } catch (e) { setSaved({ ok: false, text: `Not removed: ${e.message}` }) }
   }
   const test = async () => { try { setCheck(await billing.testConnection()) } catch (e) { toast.error('Could not test', e.message) } }
   const toggle = (key, value) => setCfg({ ...cfg, [key]: (cfg[key] ?? []).includes(value) ? cfg[key].filter((x) => x !== value) : [...(cfg[key] ?? []), value] })
@@ -445,6 +455,11 @@ function Settings() {
         </div>
         <Field label={s.webhookSet ? 'Webhook secret token — leave empty to keep it' : 'Webhook secret token'}><input className={inp} style={st} type="password" autoComplete="off" value={webhook} onChange={(e) => setWebhook(e.target.value)} /></Field>
         <Field label="Return address after paying" hint="Your POSMAIN address, e.g. https://pos.wateeq.com. Needed: behind the server's proxy the API cannot see its own public address."><input className={inp} style={st} value={cfg.returnBaseUrl ?? ''} onChange={(e) => setCfg({ ...cfg, returnBaseUrl: e.target.value })} /></Field>
+        <div className="flex flex-wrap items-center gap-2 pt-1">
+          <Btn primary onClick={save} data-testid="moyasar-save"><Save className="w-4 h-4" /> Save keys</Btn>
+          <Btn onClick={removeKeys} data-testid="moyasar-remove">Remove keys</Btn>
+          {saved && <span className={small} data-testid="moyasar-save-result" style={{ color: saved.ok ? 'var(--success)' : 'var(--danger)' }}>{saved.text}</span>}
+        </div>
       </div>
       <div className="ayn-card p-4 space-y-3" data-testid="payment-methods">
         <b style={{ color: 'var(--text)' }}>How customers pay</b>
