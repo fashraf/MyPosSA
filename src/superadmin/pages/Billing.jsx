@@ -5,7 +5,7 @@ import { PageHeader } from '../components'
 import SearchSelect from '../components/SearchSelect'
 import { billing } from '../services'
 import { useToast } from '../toast'
-import { Note, Panel, Segmented, StatCard, num, when } from '../ayn'
+import { Drawer, Note, Panel, Segmented, StatCard, num, when } from '../ayn'
 import DataTable from '../../lib/DataTable'
 
 const inp = 'h-9 px-3 rounded-lg border bg-transparent w-full'
@@ -50,7 +50,7 @@ export const SubPill = ({ s }) => {
   return <span className="px-2 py-0.5 rounded-full text-[length:calc(11px*var(--fz))]" style={{ background: 'var(--bg3)', color: m.color }}>{m.label}</span>
 }
 
-const TABS = [['', 'Clients'], ['plans', 'Plans & prices'], ['coupons', 'Coupons'], ['reminders', 'Reminders'], ['invoices', 'Payments'], ['settings', 'Moyasar & rules']]
+const TABS = [['', 'Clients'], ['plans', 'Plans & prices'], ['coupons', 'Coupons'], ['reminders', 'Reminders'], ['invoices', 'Payments'], ['log', 'Payment log'], ['settings', 'Moyasar & rules']]
 
 export default function Billing() {
   const loc = useLocation()
@@ -70,6 +70,7 @@ export default function Billing() {
       {tab === 'coupons' && <Coupons />}
       {tab === 'reminders' && <Reminders />}
       {tab === 'invoices' && <Invoices />}
+      {tab === 'log' && <PaymentLog />}
       {tab === 'settings' && <Settings />}
     </div>
   )
@@ -293,6 +294,7 @@ function Reminders() {
 function Invoices() {
   const toast = useToast()
   const [rows, setRows] = useState(null)
+  const [open, setOpen] = useState(null)
   const [status, setStatus] = useState('')
   useEffect(() => { billing.invoices({ status }).then(setRows).catch((e) => toast.error('Could not load', e.message)) }, [status, toast])
   if (!rows) return null
@@ -305,13 +307,89 @@ function Invoices() {
         <StatCard label="Waiting" value={num(rows.filter((r) => r.status === 'pending').length)} onClick={() => setStatus('pending')} />
         <StatCard label="All" value={num(rows.length)} onClick={() => setStatus('')} />
       </div>
-      <DataTable rows={rows} empty="No payments yet." searchKeys={['invoiceId', 'tenantId', 'coupon', 'paymentId']} initialSort={{ key: 'createdAtUtc', dir: 'desc' }}
-        onRowClick={(r) => { window.location.hash = `#/superadmin/clients/${r.tenantId}?tab=Subscription` }}
+      <DataTable rows={rows} empty="No payments yet." searchKeys={['invoiceId', 'tenantId', 'coupon', 'paymentId', 'receiptNo', 'reference']} initialSort={{ key: 'createdAtUtc', dir: 'desc' }}
+        onRowClick={(r) => setOpen(r.invoiceId)}
         columns={[{ key: 'invoiceId', label: 'No.' }, { key: 'tenantId', label: 'Client', dim: true }, { key: 'plan', label: 'Plan' }, { key: 'cycle', label: 'Cycle', dim: true },
           { key: 'amountH', label: 'Paid', align: 'right', render: (r) => sar(r.amountH) },
           { key: 'discount', label: 'Discounts', render: (r) => [r.clientDiscountH > 0 && `client ${sar(r.clientDiscountH)}`, r.couponDiscountH > 0 && `${r.coupon} ${sar(r.couponDiscountH)}`, r.creditH > 0 && `credit ${sar(r.creditH)}`].filter(Boolean).join(' · ') || '—' },
           { key: 'status', label: 'Status', render: (r) => <SubPill s={r.status === 'paid' ? 'active' : r.status === 'pending' ? 'trial' : 'free'} /> },
+          { key: 'receiptNo', label: 'Receipt' }, { key: 'method', label: 'Method', render: methodText },
           { key: 'paymentId', label: 'Moyasar payment', dim: true }, { key: 'createdAtUtc', label: 'Created', render: (r) => when(r.createdAtUtc) }, { key: 'paidAtUtc', label: 'Paid at', render: (r) => (r.paidAtUtc ? when(r.paidAtUtc) : '—') }]} />
+      <PaymentDrawer invoiceId={open} onClose={() => setOpen(null)} />
+    </div>
+  )
+}
+
+const methodText = (r) => r.method ? [{ creditcard: 'Card', applepay: 'Apple Pay', stcpay: 'STC Pay' }[r.method] ?? r.method, r.method !== 'stcpay' && r.brand, r.masked].filter(Boolean).join(' · ') : '—'
+const STEP = {
+  'checkout.created': 'Payment started', 'moyasar.request': 'Sent to Moyasar', 'moyasar.response': 'Moyasar answered', 'customer.completed': 'Customer paid in the form',
+  'customer.failed': 'Payment failed in the form', 'customer.returned': 'Customer came back', 'webhook.payment_paid': 'Webhook: payment paid', 'webhook.verification': 'Webhook verification',
+  activated: 'Plan activated', error: 'Problem',
+}
+const stepName = (k) => STEP[k] ?? k
+
+/** Every step of one payment: what we sent, what Moyasar answered, what the customer did, and the ids on both sides. */
+export function PaymentDrawer({ invoiceId, onClose }) {
+  const toast = useToast()
+  const [d, setD] = useState(null)
+  const [raw, setRaw] = useState(null)
+  useEffect(() => { setD(null); setRaw(null); if (invoiceId) billing.timeline(invoiceId).then(setD).catch((e) => toast.error('Could not load', e.message)) }, [invoiceId, toast])
+  const i = d?.invoice
+  const Id = ({ k, v }) => (v ? <><dt style={{ color: 'var(--text3)' }}>{k}</dt><dd className="font-mono break-all" style={{ color: 'var(--text)' }}>{v}</dd></> : null)
+  return (
+    <Drawer open={!!invoiceId} onClose={onClose} title={`Payment · invoice ${invoiceId ?? ''}`} subtitle={i ? `${i.plan} ${i.cycle} · ${sar(i.amountH)} · ${i.status}` : ''}>
+      {!d ? <p className={small}>Loading…</p> : (
+        <div className="space-y-4" data-testid="payment-drawer">
+          <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-[length:calc(12.5px*var(--fz))]">
+            <Id k="Our invoice" v={i.invoiceId} /><Id k="Receipt" v={i.receiptNo} /><Id k="Client" v={i.tenantId} />
+            <Id k="Moyasar payment" v={i.paymentId} /><Id k="Moyasar invoice" v={i.moyasarInvoiceId} /><Id k="Method" v={i.method ? methodText(i) : null} />
+            <Id k="Bank reference" v={i.reference} /><Id k="Authorisation" v={i.authCode} /><Id k="Moyasar fee" v={i.feeH != null ? sar(i.feeH) : null} />
+            <Id k="Period" v={i.periodStartUtc ? `${day(i.periodStartUtc)} → ${day(i.periodEndUtc)}` : null} /><Id k="Last message" v={i.lastMessage} /><Id k="Error" v={i.error} />
+          </dl>
+          <ol className="space-y-2 border-s ps-4" style={{ borderColor: 'var(--border)' }} data-testid="payment-steps">
+            {d.steps.map((x) => (
+              <li key={x.id} className="relative" data-step={x.kind} data-ok={x.ok}>
+                <span className="absolute -start-[21px] top-1.5 h-2.5 w-2.5 rounded-full" style={{ background: x.ok ? 'var(--success)' : 'var(--danger)' }} />
+                <div className="flex flex-wrap items-center gap-2 text-[length:calc(12.5px*var(--fz))]">
+                  <b style={{ color: 'var(--text)' }}>{stepName(x.kind)}</b>
+                  <span className="px-1.5 rounded" style={{ background: 'var(--bg3)', color: 'var(--text2)' }}>{x.side}</span>
+                  {x.httpStatus ? <span style={{ color: x.ok ? 'var(--text3)' : 'var(--danger)' }}>HTTP {x.httpStatus}</span> : null}
+                  {x.paymentStatus && <span style={{ color: 'var(--text2)' }}>{x.paymentStatus}</span>}
+                  <span className="ms-auto" style={{ color: 'var(--text3)' }}>{when(x.atUtc)}{x.actor ? ` · ${x.actor}` : ''}</span>
+                </div>
+                {x.message && <p className={small} style={{ color: x.ok ? 'var(--text2)' : 'var(--danger)' }}>{x.message}</p>}
+                {(x.paymentId || x.reference || x.masked) && <p className="font-mono text-[length:calc(11px*var(--fz))] break-all" style={{ color: 'var(--text3)' }}>
+                  {[x.paymentId, x.method, x.brand, x.masked, x.reference && `ref ${x.reference}`, x.authCode && `auth ${x.authCode}`].filter(Boolean).join(' · ')}</p>}
+                {x.detail && <button type="button" className="underline text-[length:calc(11px*var(--fz))]" style={{ color: 'var(--text2)' }} onClick={() => setRaw(raw === x.id ? null : x.id)}>{raw === x.id ? 'Hide data' : 'Show data'}</button>}
+                {raw === x.id && <pre className="mt-1 p-2 rounded text-[length:calc(11px*var(--fz))] overflow-auto max-h-64 whitespace-pre-wrap break-all" style={{ background: 'var(--bg2)', color: 'var(--text)' }} dir="ltr">{pretty(x.detail)}</pre>}
+              </li>
+            ))}
+          </ol>
+        </div>
+      )}
+    </Drawer>
+  )
+}
+const pretty = (t) => { try { return JSON.stringify(JSON.parse(t), null, 2) } catch { return t } }
+
+/** Every payment step on the platform, newest first; errors only by default. */
+function PaymentLog() {
+  const toast = useToast()
+  const [rows, setRows] = useState(null)
+  const [errors, setErrors] = useState('errors')
+  const [open, setOpen] = useState(null)
+  useEffect(() => { billing.events({ errors: errors === 'errors' ? true : undefined, take: 500 }).then(setRows).catch((e) => toast.error('Could not load', e.message)) }, [errors, toast])
+  if (!rows) return null
+  return (
+    <div className="space-y-3" data-testid="payment-log">
+      <Segmented value={errors} onChange={setErrors} options={[['errors', 'Errors only'], ['all', 'Every step']]} />
+      <DataTable rows={rows} empty="Nothing recorded." searchKeys={['message', 'paymentId', 'invoiceId', 'tenantId', 'reference', 'moyasarInvoiceId']} initialSort={{ key: 'atUtc', dir: 'desc' }}
+        onRowClick={(r) => r.invoiceId && setOpen(r.invoiceId)}
+        columns={[{ key: 'atUtc', label: 'When', render: (r) => when(r.atUtc) }, { key: 'kind', label: 'Step', render: (r) => stepName(r.kind) }, { key: 'side', label: 'Side', dim: true },
+          { key: 'ok', label: 'OK', render: (r) => (r.ok ? '✓' : <span style={{ color: 'var(--danger)' }}>✗</span>) }, { key: 'httpStatus', label: 'HTTP', dim: true },
+          { key: 'invoiceId', label: 'Invoice' }, { key: 'tenantId', label: 'Client', dim: true }, { key: 'paymentId', label: 'Moyasar payment', dim: true },
+          { key: 'message', label: 'Message', render: (r) => <span className="line-clamp-2">{r.message ?? '—'}</span> }]} />
+      <PaymentDrawer invoiceId={open} onClose={() => setOpen(null)} />
     </div>
   )
 }
@@ -324,13 +402,21 @@ function Settings() {
   const [cfg, setCfg] = useState(null)
   const [secret, setSecret] = useState('')
   const [webhook, setWebhook] = useState('')
+  const [check, setCheck] = useState(null)
   const load = useCallback(() => billing.settings().then((r) => { setS(r); setCfg(r.config) }).catch((e) => toast.error('Could not load', e.message)), [toast])
   useEffect(() => { load() }, [load])
   if (!cfg) return null
   const save = async () => {
-    try { const r = await billing.saveSettings({ config: cfg, secretKey: secret || undefined, webhookSecret: webhook || undefined }); setS(r); setCfg(r.config); setSecret(''); setWebhook(''); toast.success('Saved') }
-    catch (e) { toast.error('Not saved', e.message) }
+    try {
+      const r = await billing.saveSettings({ config: cfg, secretKey: secret || undefined, webhookSecret: webhook || undefined })
+      setS(r); setCfg(r.config); setSecret(''); setWebhook('')
+      if (r.keyCheck) setCheck(r.keyCheck)
+      if (r.keyCheck && !r.keyCheck.ok) toast.error('Saved, but Moyasar refused the secret key', r.keyCheck.message)
+      else toast.success('Saved')
+    } catch (e) { toast.error('Not saved', e.message) }
   }
+  const test = async () => { try { setCheck(await billing.testConnection()) } catch (e) { toast.error('Could not test', e.message) } }
+  const toggle = (key, value) => setCfg({ ...cfg, [key]: (cfg[key] ?? []).includes(value) ? cfg[key].filter((x) => x !== value) : [...(cfg[key] ?? []), value] })
   return (
     <div className="grid gap-4 lg:grid-cols-2" data-testid="billing-settings">
       <div className="ayn-card p-4 space-y-3">
@@ -339,7 +425,11 @@ function Settings() {
             style={{ background: s.secretSet ? 'var(--success-light)' : 'var(--bg3)', color: s.secretSet ? 'var(--success)' : 'var(--text3)' }}>
             {s.secretSet ? `Connected (${s.secretMode}, …${s.secretEnds})` : 'Not connected'}</span></div>
         <p className={small} style={{ color: 'var(--text2)' }}>From dashboard.moyasar.com → Settings → API keys. Start with the test keys; switch to live keys when ready. The secret key is kept encrypted and never shown again.</p>
-        <Field label="Publishable key (pk_…)"><input className={inp} style={st} value={cfg.publishableKey ?? ''} onChange={(e) => setCfg({ ...cfg, publishableKey: e.target.value })} /></Field>
+        <div className="flex flex-wrap items-center gap-2">
+          <Btn onClick={test} disabled={!s.secretSet} data-testid="moyasar-test"><CheckCircle2 className="w-4 h-4" /> Test connection</Btn>
+          {check && <span className={small} data-testid="moyasar-test-result" data-ok={check.ok} style={{ color: check.ok ? 'var(--success)' : 'var(--danger)' }}>{check.message}</span>}
+        </div>
+        <Field label={`Publishable key (pk_…)${s.publishableMode ? ` — ${s.publishableMode}` : ''}`}><input className={inp} style={st} value={cfg.publishableKey ?? ''} onChange={(e) => setCfg({ ...cfg, publishableKey: e.target.value })} /></Field>
         <Field label={s.secretSet ? 'Secret key (sk_…) — leave empty to keep the current one' : 'Secret key (sk_…)'}><input className={inp} style={st} type="password" autoComplete="off" value={secret} onChange={(e) => setSecret(e.target.value)} data-testid="moyasar-secret" /></Field>
         <Field label="Webhook" hint="In Moyasar → Settings → Webhooks: add this address, choose payment_paid, set a secret token and paste the same token here.">
           <div className="flex gap-2"><input className={inp} style={st} readOnly value={s.webhookUrl} /><Btn onClick={() => navigator.clipboard?.writeText(s.webhookUrl)}><Copy className="w-4 h-4" /></Btn></div>
@@ -354,7 +444,35 @@ function Settings() {
           </>) : <p className={small} style={{ color: 'var(--text3)' }}>None yet. Add the webhook in Moyasar, then press Refresh.</p>}
         </div>
         <Field label={s.webhookSet ? 'Webhook secret token — leave empty to keep it' : 'Webhook secret token'}><input className={inp} style={st} type="password" autoComplete="off" value={webhook} onChange={(e) => setWebhook(e.target.value)} /></Field>
-        <Field label="Return address after paying" hint="Where customers land after paying, e.g. https://pos.nazad.sa. Empty = the address they paid from."><input className={inp} style={st} value={cfg.returnBaseUrl ?? ''} onChange={(e) => setCfg({ ...cfg, returnBaseUrl: e.target.value })} /></Field>
+        <Field label="Return address after paying" hint="Your POSMAIN address, e.g. https://pos.wateeq.com. Needed: behind the server's proxy the API cannot see its own public address."><input className={inp} style={st} value={cfg.returnBaseUrl ?? ''} onChange={(e) => setCfg({ ...cfg, returnBaseUrl: e.target.value })} /></Field>
+      </div>
+      <div className="ayn-card p-4 space-y-3" data-testid="payment-methods">
+        <b style={{ color: 'var(--text)' }}>How customers pay</b>
+        <Segmented value={cfg.checkoutMode ?? 'form'} onChange={(m) => setCfg({ ...cfg, checkoutMode: m })}
+          options={[['form', 'Payment form in POSMAIN'], ['invoice', "Moyasar's invoice page"]]} />
+        <p className={small} style={{ color: 'var(--text2)' }}>{(cfg.checkoutMode ?? 'form') === 'form'
+          ? 'Moyasar\'s form opens inside POSMAIN with the methods below. Each method must also be active on your Moyasar account.'
+          : 'The customer is sent to a Moyasar invoice page and comes back. Methods there are whatever your Moyasar account has on.'}</p>
+        {(cfg.checkoutMode ?? 'form') === 'form' && (<>
+          <div className="flex flex-wrap gap-4">
+            {[['creditcard', 'Cards (mada, Visa, Mastercard…)'], ['applepay', 'Apple Pay'], ['stcpay', 'STC Pay']].map(([k, l]) =>
+              <Check key={k} checked={(cfg.methods ?? []).includes(k)} label={l} onChange={() => toggle('methods', k)} testid={`method-${k}`} />)}
+          </div>
+          {(cfg.methods ?? []).includes('creditcard') && (
+            <div className="flex flex-wrap gap-4">
+              {[['mada', 'mada'], ['visa', 'Visa'], ['mastercard', 'Mastercard'], ['amex', 'Amex']].map(([k, l]) =>
+                <Check key={k} checked={(cfg.networks ?? []).includes(k)} label={l} onChange={() => toggle('networks', k)} testid={`network-${k}`} />)}
+            </div>
+          )}
+          {(cfg.methods ?? []).includes('applepay') && (<>
+            <Field label="Name on the Apple Pay sheet"><input className={inp} style={st} value={cfg.applePayLabel ?? ''} onChange={(e) => setCfg({ ...cfg, applePayLabel: e.target.value })} /></Field>
+            <Field label="Apple Pay domain file" hint={`Moyasar → Settings → Apple Pay Domains → add ${(s.publicBase || '').replace(/^https?:\/\//, '')} (and each client address) → Download, open the file and paste its text here. It is served at ${s.applePayFileUrl}. Then press Validate and Register in Moyasar.`}>
+              <textarea className="w-full rounded-lg border bg-transparent p-2 min-h-20 font-mono text-[length:calc(11px*var(--fz))]" style={st} value={cfg.applePayAssociation ?? ''}
+                onChange={(e) => setCfg({ ...cfg, applePayAssociation: e.target.value })} data-testid="applepay-file" />
+            </Field>
+          </>)}
+        </>)}
+        <Btn primary onClick={save} data-testid="methods-save"><Save className="w-4 h-4" /> Save</Btn>
       </div>
       <div className="ayn-card p-4 space-y-3">
         <b style={{ color: 'var(--text)' }}>Rules</b>
@@ -380,6 +498,7 @@ export function ClientSubscription({ clientId }) {
   const [disc, setDisc] = useState({ mode: 'none', pct: '', price: '', ends: '', note: '' })
   const [days, setDays] = useState({ days: 7, reason: '' })
   const [setp, setSetp] = useState({ plan: '', cycle: 'monthly', trial: false, ends: '', reason: '' })
+  const [openInv, setOpenInv] = useState(null)
   const load = useCallback(() => billing.client(clientId).then((r) => {
     setD(r)
     const s = r.state
@@ -432,9 +551,9 @@ export function ClientSubscription({ clientId }) {
       </div>
 
       <Panel title="Payments">
-        <DataTable rows={d.invoices} empty="No payments yet." initialSort={{ key: 'createdAtUtc', dir: 'desc' }}
+        <DataTable rows={d.invoices} empty="No payments yet." initialSort={{ key: 'createdAtUtc', dir: 'desc' }} onRowClick={(r) => setOpenInv(r.invoiceId)}
           columns={[{ key: 'invoiceId', label: 'No.' }, { key: 'plan', label: 'Plan' }, { key: 'cycle', label: 'Cycle', dim: true }, { key: 'amountH', label: 'Paid', align: 'right', render: (r) => sar(r.amountH) },
-            { key: 'coupon', label: 'Code', dim: true }, { key: 'status', label: 'Status' }, { key: 'period', label: 'Covers', render: (r) => (r.periodStartUtc ? `${day(r.periodStartUtc)} → ${day(r.periodEndUtc)}` : '—') },
+            { key: 'coupon', label: 'Code', dim: true }, { key: 'status', label: 'Status' }, { key: 'receiptNo', label: 'Receipt' }, { key: 'method', label: 'Method', render: methodText }, { key: 'period', label: 'Covers', render: (r) => (r.periodStartUtc ? `${day(r.periodStartUtc)} → ${day(r.periodEndUtc)}` : '—') },
             { key: 'createdAtUtc', label: 'Created', render: (r) => when(r.createdAtUtc) },
             { key: 'check', label: '', render: (r) => (r.status === 'pending' ? <button className="underline" onClick={(e) => { e.stopPropagation(); run(() => billing.verify(clientId, r.invoiceId), 'Checked with Moyasar') }}>Check with Moyasar</button> : null) }]} />
       </Panel>
@@ -442,6 +561,7 @@ export function ClientSubscription({ clientId }) {
         <Panel title="History">
           {d.events.length === 0 ? <p className={small}>Nothing yet.</p> : d.events.map((e, i) => <p key={i} className={small} style={{ color: 'var(--text2)' }}><Clock className="inline w-3 h-3" /> {when(e.atUtc)} · {e.detail} · {e.actor}{e.reason ? ` · “${e.reason}”` : ''}</p>)}
         </Panel>
+        <PaymentDrawer invoiceId={openInv} onClose={() => setOpenInv(null)} />
         <Panel title="Reminders sent">
           {d.reminders.length === 0 ? <p className={small}>None yet.</p> : d.reminders.map((r, i) => <p key={i} className={small} style={{ color: 'var(--text2)' }}><BellRing className="inline w-3 h-3" /> {when(r.atUtc)} · {KIND[r.kind]?.label ?? r.kind} ({r.offset}) · {r.channels}</p>)}
         </Panel>
@@ -466,4 +586,3 @@ export function ClientSubscriptionStrip({ clientId, onOpen }) {
   )
 }
 
-export { CheckCircle2 }

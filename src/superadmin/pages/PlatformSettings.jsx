@@ -81,7 +81,7 @@ export function QrCodeSettings() {
       <div className="ayn-card p-4 space-y-3">
         <div className="flex items-center gap-2"><QrCode className="w-4 h-4" style={{ color: 'var(--text3)' }} /><b style={{ color: 'var(--text)' }}>Receipt QR size</b></div>
         <p className="text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--text2)' }}>
-          The ZATCA QR on every client's receipts. A printer can still have its own size in POSMAIN; that printer then uses its own.
+          The ZATCA QR on every client's receipts and on the order screen. When set, it wins over any size saved on a printer in POSMAIN.
         </p>
         <div className="flex items-end gap-2">
           <label className="space-y-1"><span className="block text-[length:calc(12px*var(--fz))]" style={{ color: 'var(--text2)' }}>Width (px)</span>
