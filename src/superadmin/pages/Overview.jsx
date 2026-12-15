@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
 import { ClientBadge } from '../components/ClientLogo'
 import { Link, useNavigate } from 'react-router-dom'
-import { AlertTriangle, CheckCircle2, Clock, Gauge as GaugeIcon, LogIn, ShoppingBag, Users2 } from 'lucide-react'
+import { AlertTriangle, CheckCircle2, Clock, CreditCard, Gauge as GaugeIcon, LogIn, ShoppingBag, Users2 } from 'lucide-react'
 import TodayPanels from '../components/TodayPanels'
-import { clientService, observability } from '../services'
+import { billing, clientService, observability } from '../services'
 import { PageHeader } from '../components'
 import SearchSelect from '../components/SearchSelect'
 import { sar } from '../lib'
@@ -22,6 +22,8 @@ export default function Overview() {
   const pulse = useData(() => observability.pulse(clientId), [clientId], 60000)
   const attention = useData(() => clientService.needingAttention(), [], 120000)
   const activity = useData(() => observability.clientActivity(clientId), [clientId], 60000)
+  const pay = useData(() => billing.report(7), [], 120000)
+  const p = pay.data
   const d = pulse.data
   const reload = () => { pulse.reload(); attention.reload(); activity.reload() }
 
@@ -59,6 +61,13 @@ export default function Overview() {
           <StatCard icon={d?.critical?.length ? AlertTriangle : CheckCircle2} label="Critical" value={num(d?.critical?.length ?? 0)}
                     tone={d?.critical?.length ? 'bad' : 'ok'} alert={d?.critical?.length ? d.critical.map((c) => c.text).join('\n') : null}
                     sub={d?.critical?.length ? d.critical[0].text : 'No database or API failures'} />
+          {/* Subscription payments, last 7 days: done, processing, failed; red when one needs a look. */}
+          <div className="sm:col-span-2" data-testid="overview-payments">
+            <StatCard icon={CreditCard} label="Subscription payments · 7 days" to="/superadmin/billing/invoices"
+                      tone={p?.attention?.length ? 'bad' : 'ok'}
+                      value={p ? `${num(p.paid.count)} paid · ${sar(p.paid.amountH)}` : '—'}
+                      sub={p ? `${num(p.processing.count)} processing · ${num(p.failed.count)} failed · ${num(p.cancelled.count)} cancelled${p.attention.length ? ` · ${p.attention.length} need a look: ${p.attention[0].reason} (${p.attention[0].sideName})` : ''}${p.mode !== 'live' ? ' · TEST mode' : ''}` : 'Loading…'} />
+          </div>
         </div>
       </div>
 

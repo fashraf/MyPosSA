@@ -570,4 +570,5 @@ export const billing = {
   testConnection: () => write('/api/superadmin/billing/test-connection', {}, noBilling),
   timeline: (invoiceId) => call(`/api/superadmin/billing/invoices/${invoiceId}/timeline`, noBilling),
   events: (f) => call(`/api/superadmin/billing/events${q(f)}`, noBilling),
+  report: (days) => call(`/api/superadmin/billing/report${q({ days })}`, noBilling),
 }

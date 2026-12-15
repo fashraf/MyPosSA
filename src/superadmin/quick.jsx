@@ -3,12 +3,13 @@ import { ClientBadge } from './components/ClientLogo'
 import { useNavigate } from 'react-router-dom'
 import { createPortal } from 'react-dom'
 import {
-  AlertTriangle, Bug, Building2, CalendarDays, CheckCircle2, Clock, CornerDownLeft, CreditCard, Database, FileText, HeartPulse, Info, LayoutGrid, LifeBuoy, Loader2, LogIn, Plus, Search, ShoppingBag, Stethoscope, UserPlus, Users2, X, Zap,
+  Wallet, History as HistoryIcon, AlertTriangle, Bug, Building2, CalendarDays, CheckCircle2, Clock, CornerDownLeft, CreditCard, Database, FileText, HeartPulse, Info, LayoutGrid, LifeBuoy, Loader2, LogIn, Plus, Search, ShoppingBag, Stethoscope, UserPlus, Users2, X, Zap,
 } from 'lucide-react'
 import { observability } from './services'
 import { api, hasToken, setToken } from '../lib/api'
 import { USE_MOCKS } from '../lib/env'
 import { sar } from './lib'
+import { crumbFor, findPages, menuLeaves, rank } from './menu'
 import { Drawer, Gauge, Note, Panel, Pill, Section, StatCard, Table, ago, num, stamp, Stamp } from './ayn'
 
 /*────────────────────────── stay signed in: renew the token every 10 minutes ──*/
@@ -153,16 +154,7 @@ export function PulseOrb() {
 const GROUP_ICON = { Clients: Building2, Orders: ShoppingBag, Users: Users2, Errors: Bug, Versions: Database, 'Health check': HeartPulse, Screens: FileText, Pages: LayoutGrid, Help: LifeBuoy, Actions: Zap }
 /* Tabs: label, icon, which result groups they show. */
 const CATS = [['All', Search, null], ['Clients', Building2, ['Clients']], ['Orders', ShoppingBag, ['Orders']], ['Users', Users2, ['Users']],
-  ['Errors', Bug, ['Errors']], ['Database', Database, ['Versions', 'Health check']], ['Pages', LayoutGrid, ['Pages', 'Screens']], ['Help', LifeBuoy, ['Help']]]
-const PAGES = [
-  ['Overview', '/superadmin', 'Server, today, critical'], ['Clients', '/superadmin/clients', 'Every client'], ['Check-up', '/superadmin/checkup', 'Is anything wrong?'],
-  ['Calendar', '/superadmin/calendar', 'Issues and sales per day'], ['Sessions', '/superadmin/sessions', 'Open and closed days'], ['Order & print speed', '/superadmin/orders/speed', 'How fast orders and prints are'],
-  ['POS devices', '/superadmin/platform/devices', 'Every till'], ['Users', '/superadmin/platform/users', 'Client users and sign-ins'], ['System health', '/superadmin/platform/health', 'API, database, disk'],
-  ['Usage & server load', '/superadmin/platform/usage', 'CPU, memory, disk'], ['Errors', '/superadmin/errors', 'Everything that failed'], ['Revenue', '/superadmin/revenue', 'MRR, payments'],
-  ['ZATCA phase 2', '/superadmin/zatca', 'E-invoicing per client'], ['Trends', '/superadmin/trends', 'Today vs yesterday vs last week'], ['API performance', '/superadmin/audit/api', 'Slow and failing calls'],
-  ['SQL performance', '/superadmin/audit/sql', 'Slow queries'], ['Failures by client', '/superadmin/audit/failures', 'What failed where'], ['Maintenance', '/superadmin/maintenance', 'Master data lists'],
-  ['Administrators', '/superadmin/settings', 'Who can sign in to Ayn'], ['Subscriptions', '/superadmin/subscriptions', 'Plans and renewals'],
-]
+  ['Errors', Bug, ['Errors']], ['Database', Database, ['Versions', 'Health check']], ['Pages', LayoutGrid, ['Pages', 'Screens', 'Payments']], ['Help', LifeBuoy, ['Help']]]
 const ACTIONS = [
   ['Add a client', '/superadmin/clients/new', Plus], ['Run a check-up', '/superadmin/checkup', Stethoscope], ['Record a payment', '/superadmin/revenue/payments', CreditCard],
   ['Add an administrator', '/superadmin/settings', UserPlus], ['Open today on the calendar', '/superadmin/calendar', CalendarDays], ['See open errors', '/superadmin/errors', Bug],
@@ -170,9 +162,13 @@ const ACTIONS = [
 const HELP = [
   ['Why is a client red on the list?', '/superadmin/checkup', 'The check-up names the reason and the fix'], ['A client says the POS is slow', '/superadmin/audit/api', 'Look at API and SQL speed for that client'],
   ['Renew a subscription', '/superadmin/subscriptions/expiry', 'Clients ending soon, renew in one click'], ['ZATCA invoice rejected', '/superadmin/zatca', 'Per-client ZATCA status and errors'],
+  ['A payment failed: why, and whose side?', '/superadmin/billing/invoices', 'Payments dashboard: reason, Customer / Bank / Our setup, and the quick fix'],
+  ['Real card refused in test mode', '/superadmin/billing/settings', 'Test keys take only Moyasar test cards: use one, or switch to live keys'],
+  ['STC Pay says invalid OTP', '/superadmin/billing/invoices', 'The customer typed a wrong or old code: try again with the newest SMS code'],
+  ['Client paid but the plan did not start', '/superadmin/billing/log', 'Open the payment, press Check with Moyasar; late payments activate by themselves'],
   ['Someone cannot sign in', '/superadmin/platform/users', 'Failed sign-ins and who is locked'], ['Keyboard shortcuts', null, 'Ctrl+F search · / focus · ? list of shortcuts'],
 ]
-const has = (q, ...t) => t.some((x) => x?.toLowerCase().includes(q))
+const has = (q, ...t) => rank(q, [t], (x) => ({ title: x[0], d: x.slice(1).join(' ') })).length > 0
 
 /** Search: a command palette. Big box, tabs with icons, quick actions and help; arrows, Enter, Tab between tabs. */
 export function SearchWindow({ open, onClose }) {
@@ -194,18 +190,23 @@ export function SearchWindow({ open, onClose }) {
   const n = q.trim().toLowerCase()
   /* Local groups: pages, quick actions and help match as you type. */
   const local = n.length >= 1 ? [
-    { group: 'Pages', items: PAGES.filter(([t, , d]) => has(n, t, d)).map(([title, to, subtitle]) => ({ title, to, subtitle })) },
+    { group: 'Pages', items: findPages(n).slice(0, 8).map((l) => ({ title: l.label, to: l.to, subtitle: `${l.path.join(' › ')} · ${l.d}`, icon: l.icon })) },
+    /* A number may be a subscription invoice / payment: open it on the payments dashboard. */
+    { group: 'Payments', items: /^#?\d{1,9}$/.test(n) ? [{ title: `Subscription invoice ${n.replace('#', '')}`, to: `/superadmin/billing/invoices?open=${n.replace('#', '')}`, subtitle: 'Open its payment steps, reason and fix', icon: Wallet }] : [] },
     { group: 'Actions', items: ACTIONS.filter(([t]) => has(n, t)).map(([title, to]) => ({ title, to, subtitle: 'Quick action' })) },
     { group: 'Help', items: HELP.filter(([t, , d]) => has(n, t, d)).map(([title, to, subtitle]) => ({ title, to, subtitle })) },
   ].filter((g) => g.items.length) : []
-  const all = [...groups, ...local]
+  /* A typed number shows the subscription invoice first, then what the server found. */
+  const all = [...local.filter((g) => g.group === 'Payments'), ...groups, ...local.filter((g) => g.group !== 'Payments')]
   const want = CATS.find(([c]) => c === cat)?.[2]
   const items = all.filter((g) => !want || want.includes(g.group) || (cat === 'Pages' && g.group === 'Actions')).flatMap((g) => g.items.map((r) => ({ ...r, group: g.group })))
   const count = (c) => { const w = CATS.find(([x]) => x === c)?.[2]; return all.filter((g) => !w || w.includes(g.group)).reduce((k, g) => k + g.items.length, 0) }
   const go = (to) => { if (!to) return; onClose(); navigate(to) }
   /* With nothing typed, the list is quick actions then help. */
   const idle = n.length === 0
-  const idleItems = [...ACTIONS.map(([title, to, icon]) => ({ title, to, icon, group: 'Quick actions' })), ...HELP.map(([title, to, subtitle]) => ({ title, to, subtitle, group: 'Help' }))]
+  const recent = (() => { try { return JSON.parse(localStorage.getItem('ayn.recent') || '[]') } catch { return [] } })()
+    .map((to) => menuLeaves().find((l) => l.to === to)).filter(Boolean).map((l) => ({ title: l.label, to: l.to, subtitle: (crumbFor(l.to) ?? []).slice(0, -1).join(' › '), icon: HistoryIcon, group: 'Recent' }))
+  const idleItems = [...recent, ...ACTIONS.map(([title, to, icon]) => ({ title, to, icon, group: 'Quick actions' })), ...HELP.map(([title, to, subtitle]) => ({ title, to, subtitle, group: 'Help' }))]
   const list = idle ? (cat === 'Help' ? idleItems.filter((i) => i.group === 'Help') : cat === 'All' || cat === 'Pages' ? idleItems : []) : items
   useEffect(() => { listRef.current?.querySelector(`[data-i="${sel}"]`)?.scrollIntoView({ block: 'nearest' }) }, [sel])
   const key = (e) => {
@@ -231,7 +232,7 @@ export function SearchWindow({ open, onClose }) {
         <div className="flex items-center gap-3 px-5 h-16 border-b" style={{ borderColor: 'var(--border)' }}>
           <Search className="w-5 h-5 shrink-0" style={{ color: 'var(--text3)' }} />
           <input ref={box} value={q} onChange={(e) => { setQ(e.target.value); setSel(0) }} onKeyDown={key}
-                 placeholder="Search clients, invoice no., people, errors, pages…"
+                 placeholder="Search pages, clients, invoice no., people, errors… (payments, zatca, مدفوعات)"
                  className="w-full bg-transparent outline-none" style={{ color: 'var(--text)', fontSize: 'calc(15px * var(--fz))' }} />
           {busy && <Loader2 className="w-4 h-4 animate-spin shrink-0" style={{ color: 'var(--text3)' }} />}
           {q ? <button onClick={() => { setQ(''); box.current?.focus() }} aria-label="Clear"><X className="w-4 h-4" style={{ color: 'var(--text3)' }} /></button>
