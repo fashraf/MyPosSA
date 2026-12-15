@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useState } from 'react'
-import { NavLink, useLocation } from 'react-router-dom'
-import { AlertTriangle, BellRing, CalendarPlus, CheckCircle2, Clock, CreditCard, Copy, Play, Plus, RefreshCw, Save, Tag } from 'lucide-react'
+import { NavLink, useLocation, useSearchParams } from 'react-router-dom'
+import { AlertTriangle, BellRing, Download, CalendarPlus, CheckCircle2, Clock, CreditCard, Copy, Play, Plus, RefreshCw, Save, Tag } from 'lucide-react'
 import { PageHeader } from '../components'
 import SearchSelect from '../components/SearchSelect'
 import { billing } from '../services'
 import { useToast } from '../toast'
 import { Drawer, Note, Panel, Segmented, StatCard, num, when } from '../ayn'
 import DataTable from '../../lib/DataTable'
+import { fileUrl } from '../../lib/api'
 
 const inp = 'h-9 px-3 rounded-lg border bg-transparent w-full'
 const st = { borderColor: 'var(--border)', color: 'var(--text)' }
@@ -291,38 +292,143 @@ function Reminders() {
 
 /* ---------------------------------------------------------------- invoices */
 
+/* ---------------------------------------------------------------- payments: dashboard + list */
+
+/** Whose side a failure is on, as a pill: customer (they can retry), their bank, our setup (we must act), Moyasar, our check. */
+export const SIDE = {
+  customer: { label: 'Customer', color: 'var(--cyan)', hint: 'The customer can fix it: try again, another card, the right code.' },
+  bank: { label: "Card's bank", color: 'var(--warning)', hint: "The card's bank refused or did not answer." },
+  setup: { label: 'Our setup', color: 'var(--danger)', hint: 'Our Moyasar settings: we must act.' },
+  moyasar: { label: 'Moyasar', color: 'var(--purple, #8b5cf6)', hint: 'Moyasar answered with an error or timed out.' },
+  nazad: { label: 'Nazad check', color: 'var(--danger)', hint: 'Our own safety check refused it.' },
+}
+export const SidePill = ({ side }) => {
+  const m = SIDE[side] ?? { label: side ?? '—', color: 'var(--text2)' }
+  return <span title={m.hint} className="px-2 py-0.5 rounded-full text-[length:calc(11px*var(--fz))] font-medium whitespace-nowrap" style={{ background: 'var(--bg3)', color: m.color }} data-side={side}>{m.label}</span>
+}
+const OUTCOME = {
+  paid: { label: 'Paid', color: 'var(--success)' }, processing: { label: 'Processing', color: 'var(--cyan)' }, failed: { label: 'Failed', color: 'var(--danger)' },
+  cancelled: { label: 'Cancelled', color: 'var(--text2)' }, expired: { label: 'Expired', color: 'var(--text2)' },
+}
+export const OutcomePill = ({ o }) => {
+  const m = OUTCOME[o] ?? { label: o ?? '—', color: 'var(--text2)' }
+  return <span className="px-2 py-0.5 rounded-full text-[length:calc(11px*var(--fz))] font-medium" style={{ background: 'var(--bg3)', color: m.color }} data-outcome={o}>{m.label}</span>
+}
+
 function Invoices() {
   const toast = useToast()
+  const [days, setDays] = useState('30')
+  const [rep, setRep] = useState(null)
   const [rows, setRows] = useState(null)
-  const [open, setOpen] = useState(null)
-  const [status, setStatus] = useState('')
-  useEffect(() => { billing.invoices({ status }).then(setRows).catch((e) => toast.error('Could not load', e.message)) }, [status, toast])
-  if (!rows) return null
-  const paid = rows.filter((r) => r.status === 'paid')
+  const [params, setParams] = useSearchParams()
+  const [open, setOpen] = useState(() => Number(params.get('open')) || null)
+  /* Opened from the search (?open=76) while already on this page. */
+  const want = params.get('open')
+  useEffect(() => { if (want) setOpen(Number(want)) }, [want])
+  const [outcome, setOutcome] = useState('')
+  const load = useCallback(() => {
+    billing.report(Number(days)).then(setRep).catch((e) => toast.error('Could not load', e.message))
+    billing.invoices({}).then(setRows).catch(() => {})
+  }, [days, toast])
+  useEffect(() => { load() }, [load])
+  const exportCsv = async () => {
+    try {
+      const url = await fileUrl(`/api/sa/billing/report.csv?days=${days}`)
+      const a = document.createElement('a'); a.href = url; a.download = `nazad-payments-${days}d.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(url), 5000)
+    } catch (e) { toast.error('Could not export', e.message) }
+  }
+  if (!rep || !rows) return null
+  const shown = rows.filter((r) => !outcome || r.outcome === outcome)
+  const maxDay = Math.max(1, ...rep.daily.map((d) => d.paid + d.failed + d.processing + d.cancelled))
   return (
-    <div className="space-y-3">
-      <div className="grid gap-3 grid-cols-2 md:grid-cols-4">
-        <StatCard label="Paid" value={num(paid.length)} tone="ok" onClick={() => setStatus('paid')} />
-        <StatCard label="Collected" value={sar(paid.reduce((s, r) => s + Number(r.amountH), 0))} onClick={() => setStatus('paid')} />
-        <StatCard label="Waiting" value={num(rows.filter((r) => r.status === 'pending').length)} onClick={() => setStatus('pending')} />
-        <StatCard label="All" value={num(rows.length)} onClick={() => setStatus('')} />
+    <div className="space-y-4" data-testid="payments-dashboard">
+      <div className="flex flex-wrap items-center gap-2">
+        <Segmented value={days} onChange={setDays} options={[['1', 'Today'], ['7', '7 days'], ['30', '30 days'], ['90', '90 days']]} />
+        <span className="flex-1" />
+        <Btn onClick={load}><RefreshCw className="w-4 h-4" /> Refresh</Btn>
+        <Btn onClick={exportCsv} data-testid="payments-csv"><Download className="w-4 h-4" /> Export CSV</Btn>
       </div>
-      <DataTable rows={rows} empty="No payments yet." searchKeys={['invoiceId', 'tenantId', 'coupon', 'paymentId', 'receiptNo', 'reference']} initialSort={{ key: 'createdAtUtc', dir: 'desc' }}
-        onRowClick={(r) => setOpen(r.invoiceId)}
-        columns={[{ key: 'invoiceId', label: 'No.' }, { key: 'tenantId', label: 'Client', dim: true }, { key: 'plan', label: 'Plan' }, { key: 'cycle', label: 'Cycle', dim: true },
-          { key: 'amountH', label: 'Paid', align: 'right', render: (r) => sar(r.amountH) },
-          { key: 'discount', label: 'Discounts', render: (r) => [r.clientDiscountH > 0 && `client ${sar(r.clientDiscountH)}`, r.couponDiscountH > 0 && `${r.coupon} ${sar(r.couponDiscountH)}`, r.creditH > 0 && `credit ${sar(r.creditH)}`].filter(Boolean).join(' · ') || '—' },
-          { key: 'status', label: 'Status', render: (r) => <SubPill s={r.status === 'paid' ? 'active' : r.status === 'pending' ? 'trial' : 'free'} /> },
-          { key: 'receiptNo', label: 'Receipt' }, { key: 'method', label: 'Method', render: methodText },
-          { key: 'paymentId', label: 'Moyasar payment', dim: true }, { key: 'createdAtUtc', label: 'Created', render: (r) => when(r.createdAtUtc) }, { key: 'paidAtUtc', label: 'Paid at', render: (r) => (r.paidAtUtc ? when(r.paidAtUtc) : '—') }]} />
-      <PaymentDrawer invoiceId={open} onClose={() => setOpen(null)} />
+      {rep.mode !== 'live' && <Note tone="warn" title="Moyasar is in TEST mode">Only Moyasar's test cards work (for example 4111 1111 1111 1111). Real cards are refused with "invalid card". Switch to the live keys in Moyasar &amp; rules to take real payments.</Note>}
+      <div className="grid gap-3 grid-cols-2 md:grid-cols-5">
+        <StatCard label="Paid" value={num(rep.paid.count)} sub={sar(rep.paid.amountH)} tone="ok" onClick={() => setOutcome('paid')} />
+        <StatCard label="Processing" value={num(rep.processing.count)} sub="waiting for the customer or bank" onClick={() => setOutcome('processing')} />
+        <StatCard label="Failed" value={num(rep.failed.count)} sub={sar(rep.failed.amountH) + ' not collected'} tone={rep.failed.count ? 'bad' : 'neutral'} onClick={() => setOutcome('failed')} />
+        <StatCard label="Cancelled" value={num(rep.cancelled.count + rep.expired.count)} sub="replaced by a newer try or expired" onClick={() => setOutcome('cancelled')} />
+        <StatCard label="Success rate" value={rep.successRate == null ? '—' : `${rep.successRate}%`} sub="paid of all tries, without replaced ones" tone={rep.successRate != null && rep.successRate < 70 ? 'warn' : 'neutral'} onClick={() => setOutcome('')} />
+      </div>
+
+      {rep.daily.length > 1 && (
+        <Panel title="By day" subtitle="Paid, failed, processing and cancelled payments started each day (Riyadh time)">
+          <svg viewBox={`0 0 ${rep.daily.length * 22 + 8} 120`} className="w-full h-32" role="img" aria-label="Payments by day" data-testid="payments-daily">
+            {rep.daily.map((d, i) => {
+              let y = 104
+              const part = (n, color) => { const h = (n / maxDay) * 96; y -= h; return n ? <rect x={4 + i * 22} y={y} width="16" height={h} fill={color} rx="2"><title>{`${d.day}: ${n}`}</title></rect> : null }
+              return <g key={d.day}>{part(d.paid, 'var(--success)')}{part(d.failed, 'var(--danger)')}{part(d.processing, 'var(--cyan)')}{part(d.cancelled, 'var(--text3)')}
+                {(i % Math.ceil(rep.daily.length / 8) === 0) && <text x={12 + i * 22} y="117" fontSize="8" textAnchor="middle" fill="var(--text3)">{d.day.slice(5)}</text>}</g>
+            })}
+          </svg>
+          <div className="flex flex-wrap gap-3 text-[length:calc(11.5px*var(--fz))]" style={{ color: 'var(--text2)' }}>
+            {[['Paid', 'var(--success)'], ['Failed', 'var(--danger)'], ['Processing', 'var(--cyan)'], ['Cancelled', 'var(--text3)']].map(([l, c]) => <span key={l} className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-sm" style={{ background: c }} />{l}</span>)}
+          </div>
+        </Panel>
+      )}
+
+      <Panel title="Needs attention" subtitle="Failed, or still processing after 30 minutes, in the last 3 days. Open one for every step.">
+        <div data-testid="payments-attention"><DataTable rows={rep.attention} empty="Nothing needs attention." onRowClick={(r) => setOpen(r.invoiceId)} initialSort={{ key: 'createdAtUtc', dir: 'desc' }}
+          columns={[{ key: 'createdAtUtc', label: 'When', render: (r) => when(r.createdAtUtc) }, { key: 'client', label: 'Client' }, { key: 'invoiceId', label: 'Invoice', dim: true },
+            { key: 'amountH', label: 'Amount', align: 'right', render: (r) => sar(r.amountH) }, { key: 'outcome', label: 'Status', render: (r) => <OutcomePill o={r.outcome} /> },
+            { key: 'reason', label: 'Why' }, { key: 'side', label: 'Whose side', render: (r) => <SidePill side={r.side} /> },
+            { key: 'fix', label: 'Quick fix', render: (r) => <span className="line-clamp-2">{r.fix}</span> }]} /></div>
+      </Panel>
+
+      <Panel title="Why payments fail" subtitle="Each failure counted once per payment. Our setup and Nazad check need us; Customer and Card's bank are on the payer.">
+        <div className="flex flex-wrap gap-2 mb-2" data-testid="payments-by-side">
+          {rep.bySide.map((x) => <span key={x.side} className="flex items-center gap-1.5"><SidePill side={x.side} /><b>{num(x.count)}</b></span>)}
+        </div>
+        <div data-testid="payments-reasons"><DataTable rows={rep.byReason} empty="No failures in this period." onRowClick={(r) => r.lastInvoiceId && setOpen(r.lastInvoiceId)} initialSort={{ key: 'count', dir: 'desc' }}
+          columns={[{ key: 'title', label: 'Reason' }, { key: 'side', label: 'Whose side', render: (r) => <SidePill side={r.side} /> },
+            { key: 'count', label: 'Failures', align: 'right' }, { key: 'clients', label: 'Clients', align: 'right' },
+            { key: 'fix', label: 'Quick fix', render: (r) => <span title={r.why}>{r.fix}</span> }, { key: 'lastAtUtc', label: 'Last', render: (r) => when(r.lastAtUtc) }]} /></div>
+      </Panel>
+
+      <Panel title="All payments" subtitle="Every payment try, newest first. Click one for its steps, ids and the reason.">
+        <div className="mb-2"><Segmented value={outcome} onChange={setOutcome} options={[['', 'All'], ['paid', 'Paid'], ['processing', 'Processing'], ['failed', 'Failed'], ['cancelled', 'Cancelled']]} /></div>
+        <DataTable rows={shown} empty="No payments." searchKeys={['invoiceId', 'tenantId', 'coupon', 'paymentId', 'receiptNo', 'reference', 'masked']} initialSort={{ key: 'createdAtUtc', dir: 'desc' }}
+          onRowClick={(r) => setOpen(r.invoiceId)}
+          columns={[{ key: 'invoiceId', label: 'No.' }, { key: 'tenantId', label: 'Client', dim: true }, { key: 'plan', label: 'Plan' }, { key: 'cycle', label: 'Cycle', dim: true },
+            { key: 'amountH', label: 'Amount', align: 'right', render: (r) => sar(r.amountH) },
+            { key: 'outcome', label: 'Status', render: (r) => <OutcomePill o={r.outcome} /> },
+            { key: 'reason', label: 'Why', render: (r) => r.diagnosis ? <span className="flex items-center gap-1.5"><SidePill side={r.diagnosis.side} />{r.diagnosis.title}</span> : r.cancelReason ?? '—' },
+            { key: 'attempts', label: 'Tries', align: 'right', render: (r) => r.attempts ?? 0 },
+            { key: 'receiptNo', label: 'Receipt' }, { key: 'method', label: 'Method', render: methodText },
+            { key: 'createdAtUtc', label: 'Created', render: (r) => when(r.createdAtUtc) }, { key: 'paidAtUtc', label: 'Paid at', render: (r) => (r.paidAtUtc ? when(r.paidAtUtc) : '—') }]} />
+      </Panel>
+      <PaymentDrawer invoiceId={open} onClose={() => { setOpen(null); if (params.get('open')) setParams({}, { replace: true }); load() }} />
+    </div>
+  )
+}
+
+/** The reason for a failed payment, as support needs it: why, whose side, the quick fix. */
+export function DiagnosisCard({ d, outcome, cancelReason }) {
+  if (outcome === 'paid') return <Note tone="ok" icon={CheckCircle2} title="Paid">The plan was activated. The steps below show each part of the payment.</Note>
+  if (!d) {
+    if (outcome === 'cancelled') return <Note title="Cancelled">{cancelReason ?? 'Replaced or stopped.'} If the customer pays it anyway, it is still activated.</Note>
+    if (outcome === 'processing') return <Note title="Processing">Waiting for the customer or the bank. Press Check with Moyasar on the client's Subscription tab if it stays like this for more than 30 minutes.</Note>
+    return null
+  }
+  return (
+    <div className="rounded-xl border p-3 space-y-2" style={{ borderColor: d.side === 'setup' || d.side === 'nazad' ? 'var(--danger)' : 'var(--border)' }} data-testid="diagnosis-card" data-code={d.code}>
+      <div className="flex flex-wrap items-center gap-2"><b style={{ color: 'var(--text)' }}>{d.title}</b><SidePill side={d.side} />{d.retry && <span className={small} style={{ color: 'var(--text3)' }}>customer can try again</span>}</div>
+      <p className={small} style={{ color: 'var(--text2)' }}><b>Why: </b>{d.why}</p>
+      <p className={small} style={{ color: 'var(--text)' }}><b>Quick fix: </b>{d.fix}</p>
+      <p className="text-[length:calc(11.5px*var(--fz))]" style={{ color: 'var(--text3)' }}>The customer saw: "{d.customerEn}"</p>
     </div>
   )
 }
 
 const methodText = (r) => r.method ? [{ creditcard: 'Card', applepay: 'Apple Pay', stcpay: 'STC Pay' }[r.method] ?? r.method, r.method !== 'stcpay' && r.brand, r.masked].filter(Boolean).join(' · ') : '—'
 const STEP = {
-  'checkout.created': 'Payment started', 'moyasar.request': 'Sent to Moyasar', 'moyasar.response': 'Moyasar answered', 'customer.completed': 'Customer paid in the form',
+  'checkout.created': 'Payment started', cancelled: 'Invoice replaced', 'webhook.payment_failed': 'Webhook: payment failed', 'moyasar.request': 'Sent to Moyasar', 'moyasar.response': 'Moyasar answered', 'customer.completed': 'Customer paid in the form',
   'customer.failed': 'Payment failed in the form', 'customer.returned': 'Customer came back', 'webhook.payment_paid': 'Webhook: payment paid', 'webhook.verification': 'Webhook verification',
   activated: 'Plan activated', error: 'Problem',
 }
@@ -340,11 +446,13 @@ export function PaymentDrawer({ invoiceId, onClose }) {
     <Drawer open={!!invoiceId} onClose={onClose} title={`Payment · invoice ${invoiceId ?? ''}`} subtitle={i ? `${i.plan} ${i.cycle} · ${sar(i.amountH)} · ${i.status}` : ''}>
       {!d ? <p className={small}>Loading…</p> : (
         <div className="space-y-4" data-testid="payment-drawer">
+          <div className="flex items-center gap-2"><OutcomePill o={i.outcome} />{i.attempts > 0 && <span className={small} style={{ color: 'var(--text2)' }}>{i.attempts} {i.attempts === 1 ? 'try' : 'tries'}</span>}</div>
+          <DiagnosisCard d={i.diagnosis} outcome={i.outcome} cancelReason={i.cancelReason} />
           <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-[length:calc(12.5px*var(--fz))]">
             <Id k="Our invoice" v={i.invoiceId} /><Id k="Receipt" v={i.receiptNo} /><Id k="Client" v={i.tenantId} />
             <Id k="Moyasar payment" v={i.paymentId} /><Id k="Moyasar invoice" v={i.moyasarInvoiceId} /><Id k="Method" v={i.method ? methodText(i) : null} />
             <Id k="Bank reference" v={i.reference} /><Id k="Authorisation" v={i.authCode} /><Id k="Moyasar fee" v={i.feeH != null ? sar(i.feeH) : null} />
-            <Id k="Period" v={i.periodStartUtc ? `${day(i.periodStartUtc)} → ${day(i.periodEndUtc)}` : null} /><Id k="Last message" v={i.lastMessage} /><Id k="Error" v={i.error} />
+            <Id k="Period" v={i.periodStartUtc ? `${day(i.periodStartUtc)} → ${day(i.periodEndUtc)}` : null} /><Id k="Last message" v={i.lastMessage} /><Id k="Error" v={i.error} /><Id k="Cancelled because" v={i.cancelReason} />
           </dl>
           <ol className="space-y-2 border-s ps-4" style={{ borderColor: 'var(--border)' }} data-testid="payment-steps">
             {d.steps.map((x) => (
@@ -357,7 +465,8 @@ export function PaymentDrawer({ invoiceId, onClose }) {
                   {x.paymentStatus && <span style={{ color: 'var(--text2)' }}>{x.paymentStatus}</span>}
                   <span className="ms-auto" style={{ color: 'var(--text3)' }}>{when(x.atUtc)}{x.actor ? ` · ${x.actor}` : ''}</span>
                 </div>
-                {x.message && <p className={small} style={{ color: x.ok ? 'var(--text2)' : 'var(--danger)' }}>{x.message}</p>}
+                {x.message && <p className={small} style={{ color: x.ok ? 'var(--text2)' : 'var(--danger)' }}>{x.message}{x.responseCode ? ` (bank code ${x.responseCode})` : ''}</p>}
+                {x.diagnosis && <p className="flex flex-wrap items-center gap-1.5 text-[length:calc(11.5px*var(--fz))]" style={{ color: 'var(--text2)' }} data-step-diag={x.diagnosis.code}><SidePill side={x.diagnosis.side} /><b>{x.diagnosis.title}.</b> {x.diagnosis.fix}</p>}
                 {(x.paymentId || x.reference || x.masked) && <p className="font-mono text-[length:calc(11px*var(--fz))] break-all" style={{ color: 'var(--text3)' }}>
                   {[x.paymentId, x.method, x.brand, x.masked, x.reference && `ref ${x.reference}`, x.authCode && `auth ${x.authCode}`].filter(Boolean).join(' · ')}</p>}
                 {x.detail && <button type="button" className="underline text-[length:calc(11px*var(--fz))]" style={{ color: 'var(--text2)' }} onClick={() => setRaw(raw === x.id ? null : x.id)}>{raw === x.id ? 'Hide data' : 'Show data'}</button>}

@@ -18,92 +18,10 @@ import MissedActivity from './components/MissedActivity'
 import { PendingKey, ShortcutHelp, useShortcuts } from './components/Keyboard'
 import { AynMark, AynWord, BlockUI, Confirm, TooltipLayer, installErrorReporting, reportView, useBalancedGrids } from './ayn'
 import { PulseOrb, SearchWindow, useStaySignedIn } from './quick'
+import { MENU, crumbFor, findPages } from './menu'
 
-/*
-  The navigation, and the permission each entry needs.
- 
-  Declared here rather than checked inside each page, so an entry a person
-  cannot use is never shown — a menu that leads to a refusal is worse than a
-  shorter menu.
-*/
-const NAV = [
-  { to: '/superadmin', end: true, icon: LayoutDashboard, label: 'Overview', perm: 'overview' },
-  { to: '/superadmin/clients', icon: Building2, label: 'Clients', perm: 'clients' },
-  { to: '/superadmin/checkup', icon: Stethoscope, label: 'Check-up', perm: 'platform' },
-  { to: '/superadmin/calendar', icon: CalendarDays, label: 'Calendar', perm: 'platform' },
-  {
-    label: 'Operations', perm: 'platform', icon: Activity,
-    children: [
-      { to: '/superadmin/sessions', icon: CalendarClock, label: 'Sessions (open / close)' },
-      { to: '/superadmin/orders/speed', icon: Timer, label: 'Order & print speed' },
-      { to: '/superadmin/platform/devices', icon: Smartphone, label: 'POS devices' },
-      { to: '/superadmin/platform/users', icon: Users2, label: 'Users' },
-    ],
-  },
-  {
-    label: 'Health', perm: 'platform', icon: HeartPulse,
-    children: [
-      { to: '/superadmin/platform/health', icon: HeartPulse, label: 'System health' },
-      { to: '/superadmin/platform/usage', icon: Gauge, label: 'Usage & server load' },
-      { to: '/superadmin/errors', icon: Bug, label: 'Errors' },
-      { to: '/superadmin/messages', icon: Mail, label: 'Messaging (email / SMS)' },
-      { to: '/superadmin/devices/health', icon: Smartphone, label: 'Devices (live health)' },
-    ],
-  },
-  {
-    label: 'Subscriptions', perm: 'subscriptions', icon: CreditCard,
-    children: [
-      { to: '/superadmin/subscriptions', end: true, icon: CreditCard, label: 'Overview' },
-      { to: '/superadmin/billing', end: true, icon: CreditCard, label: 'Billing & payments' },
-      { to: '/superadmin/billing/plans', icon: Layers, label: 'Plans & prices' },
-      { to: '/superadmin/billing/coupons', icon: Layers, label: 'Coupons' },
-      { to: '/superadmin/billing/reminders', icon: CalendarClock, label: 'Reminders' },
-      { to: '/superadmin/billing/log', icon: CreditCard, label: 'Payment log' },
-      { to: '/superadmin/billing/settings', icon: CreditCard, label: 'Moyasar & rules' },
-      { to: '/superadmin/subscriptions/expiry', icon: CalendarClock, label: 'Expiry' },
-    ],
-  },
-  { to: '/superadmin/revenue', icon: TrendingUp, label: 'Revenue', perm: 'revenue' },
-  { to: '/superadmin/zatca', icon: FileCheck2, label: 'ZATCA phase 2', perm: 'zatca' },
-  {
-    label: 'Analytics', perm: 'analytics', icon: Activity,
-    children: [
-      { to: '/superadmin/trends', icon: TrendingUp, label: 'Trends' },
-      { to: '/superadmin/analytics/activity', icon: Users2, label: 'Client activity' },
-    ],
-  },
-  {
-    /* Watching the clients: their APIs, queries, failures and screens (not Ayn's own). */
-    label: 'Client audit', perm: 'audit', icon: ScrollText,
-    children: [
-      { to: '/superadmin/audit/api', icon: Timer, label: 'API performance' },
-      { to: '/superadmin/audit/sql', icon: Database, label: 'SQL performance' },
-      { to: '/superadmin/audit/failures', icon: Bug, label: 'Failures by client' },
-      { to: '/superadmin/audit/activity', icon: History, label: 'Recent activity' },
-      { to: '/superadmin/audit/messages', icon: Send, label: 'Emails & SMS' },
-      { to: '/superadmin/audit/frontend', icon: MonitorSmartphone, label: 'Front-end audit' },
-    ],
-  },
-  { to: '/superadmin/maintenance', icon: Wrench, label: 'Master data', perm: 'clients' },
-  { to: '/superadmin/type-menu', icon: LayoutList, label: 'Type menu', perm: 'clients' },
-  { to: '/superadmin/ai-menu', icon: Sparkles, label: 'AI menu import', perm: 'clients' },
-  {
-    label: 'Settings', perm: 'settings', icon: Settings2,
-    children: [
-      { to: '/superadmin/client-settings', icon: Send, label: 'Client notifications', end: true },
-      { to: '/superadmin/client-settings/qr', icon: QrCode, label: 'QR code' },
-      { to: '/superadmin/client-settings/ai', icon: Sparkles, label: 'AI menu import' },
-    ],
-  },
-  {
-    label: 'Administrators', perm: 'settings', icon: Settings,
-    children: [
-      { to: '/superadmin/settings', end: true, icon: Users2, label: 'Accounts' },
-      { to: '/superadmin/audit/admin', icon: ScrollText, label: 'Ayn actions' },
-      { to: '/superadmin/settings/reports', icon: Mail, label: 'Email reports' },
-    ],
-  },
-]
+/* The navigation (sections → groups → pages) and the permission each entry needs live in ./menu, shared with
+   the search and the breadcrumbs. An entry a person cannot use is never shown. */
 
 /* The order results appear in, coarsest first — a client is a bigger answer
    than one of its devices. */
@@ -201,10 +119,18 @@ export default function SuperAdminLayout() {
     window.addEventListener('keydown', k)
     return () => window.removeEventListener('keydown', k)
   }, [])
-  useEffect(() => { reportView(`#${loc.pathname}`, (CRUMBS[loc.pathname] ?? ['Client']).join(' › ')) }, [loc.pathname])
+  /* The last pages opened, offered first in the search. */
+  useEffect(() => {
+    if (!crumbFor(loc.pathname)) return
+    try {
+      const r = JSON.parse(localStorage.getItem('ayn.recent') || '[]').filter((p) => p !== loc.pathname)
+      localStorage.setItem('ayn.recent', JSON.stringify([loc.pathname, ...r].slice(0, 6)))
+    } catch { /* private mode */ }
+  }, [loc.pathname])
+  useEffect(() => { reportView(`#${loc.pathname}`, (crumbFor(loc.pathname) ?? CRUMBS[loc.pathname] ?? ['Client']).join(' › ')) }, [loc.pathname])
 
   const trail = useMemo(() => {
-    const parts = CRUMBS[loc.pathname]
+    const parts = crumbFor(loc.pathname) ?? CRUMBS[loc.pathname]
       ?? (loc.pathname.startsWith('/superadmin/clients/') ? ['Clients', 'Client'] : ['Overview'])
 
     return [{ label: 'Super Admin', to: '/superadmin' },
@@ -360,11 +286,21 @@ function SidebarColumn({ open, allowed, className = '', onClose, persona, admin 
       </div>
 
       <nav className="flex-1 overflow-y-auto py-3 px-3 space-y-0.5">
-        {open && <p className="px-2.5 pb-1.5 text-[length:calc(12px*var(--fz))] font-medium" style={{ color: 'var(--text3)' }}>Main menu</p>}
-        {NAV.filter((n) => allowed(n.perm)).map((item) =>
-          item.children
-            ? <Group key={item.label} item={item} open={open} />
-            : <Item key={item.to} {...item} open={open} />)}
+        {open && <MenuFilter allowed={allowed} />}
+        {MENU.filter((sec) => allowed(sec.perm)).map((sec) => {
+          const items = sec.items.filter((it) => allowed(it.perm))
+          if (!items.length) return null
+          return (
+            <div key={sec.section} data-section={sec.section} className="pb-1">
+              {open
+                ? <p className="px-2.5 pt-2.5 pb-1 text-[length:calc(10.5px*var(--fz))] font-semibold uppercase tracking-widest" style={{ color: 'var(--text3)' }}>{sec.section}</p>
+                : <div className="mx-3 my-2 border-t" style={{ borderColor: 'var(--border)' }} />}
+              {items.map((item) => item.children
+                ? <Group key={item.label} item={item} open={open} />
+                : <Item key={item.to} {...item} open={open} />)}
+            </div>
+          )
+        })}
       </nav>
 
       <div className="px-3 pb-3">
@@ -381,6 +317,49 @@ function SidebarColumn({ open, allowed, className = '', onClose, persona, admin 
         </div>
       </div>
     </aside>
+  )
+}
+
+/**
+ * Type to narrow the menu: matches show flat with where they live ("Money › Payments"), forgiving typos and Arabic.
+ * Enter opens the first, Esc clears. The full search (Ctrl+K) also finds clients, invoices and people.
+ */
+function MenuFilter({ allowed }) {
+  const navigate = useNavigate()
+  const [q, setQ] = useState('')
+  const [sel, setSel] = useState(0)
+  const hits = q.trim() ? findPages(q, allowed).slice(0, 8) : []
+  const go = (to) => { setQ(''); navigate(to) }
+  return (
+    <div className="pb-1" data-testid="menu-filter">
+      <div className="flex items-center gap-2 h-9 px-2.5 rounded-lg border" style={{ borderColor: 'var(--border)', background: 'var(--card)' }}>
+        <Search className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--text3)' }} />
+        <input value={q} onChange={(e) => { setQ(e.target.value); setSel(0) }} placeholder="Find in menu…  (payments, zatca)"
+               aria-label="Find in menu" className="w-full bg-transparent outline-none text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--text)' }}
+               onKeyDown={(e) => {
+                 if (e.key === 'ArrowDown') { e.preventDefault(); setSel((i) => Math.min(hits.length - 1, i + 1)) }
+                 else if (e.key === 'ArrowUp') { e.preventDefault(); setSel((i) => Math.max(0, i - 1)) }
+                 else if (e.key === 'Enter' && hits[sel]) go(hits[sel].to)
+                 else if (e.key === 'Escape') setQ('')
+               }} />
+        {q && <button onClick={() => setQ('')} aria-label="Clear"><X className="w-3.5 h-3.5" style={{ color: 'var(--text3)' }} /></button>}
+      </div>
+      {q.trim() && (
+        <div className="mt-1 rounded-lg border py-1" style={{ borderColor: 'var(--border)', background: 'var(--card)', boxShadow: 'var(--shadow)' }} role="listbox">
+          {hits.length === 0 && <p className="px-3 py-2 text-[length:calc(12px*var(--fz))]" style={{ color: 'var(--text3)' }}>No page for “{q}”. Ctrl+K searches clients and invoices too.</p>}
+          {hits.map((h, i) => (
+            <button key={h.to} onClick={() => go(h.to)} onMouseEnter={() => setSel(i)} role="option" aria-selected={sel === i} data-hit={h.to}
+                    className="w-full text-start px-2.5 py-1.5 flex items-center gap-2" style={{ background: sel === i ? 'var(--bg3)' : 'transparent' }}>
+              <h.icon className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--text2)' }} />
+              <span className="min-w-0">
+                <span className="block truncate text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--text)' }}>{h.label}</span>
+                <span className="block truncate text-[length:calc(10.5px*var(--fz))]" style={{ color: 'var(--text3)' }}>{h.path.join(' › ')}</span>
+              </span>
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
   )
 }
 
