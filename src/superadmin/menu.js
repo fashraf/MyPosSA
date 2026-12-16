@@ -1,7 +1,7 @@
 import {
   Activity, Bug, Building2, CalendarClock, CalendarDays, CreditCard, Database, FileCheck2, Gauge, HeartPulse, History, KeyRound, Landmark,
   Layers, LayoutDashboard, LayoutList, Mail, MonitorSmartphone, QrCode, Receipt, ScrollText, Send, Settings, Settings2, ShieldCheck, Smartphone,
-  Sparkles, Stethoscope, Tag, Timer, TrendingUp, Users2, Wallet, Wrench,
+  Sparkles, Stethoscope, Tag, Timer, TrendingUp, Users2, Wallet, Wrench, Undo2, Scale, FileSignature,
 } from 'lucide-react'
 
 /*
@@ -40,6 +40,7 @@ export const MENU = [
           { to: '/superadmin/billing/invoices', icon: Wallet, label: 'Payments dashboard', d: 'Paid, processing, failed, why and the fix', k: 'payment payments paid failed failure declined refused processing cancelled report mada stc applepay card dashboard دفع مدفوعات فشل مرفوض' },
           { to: '/superadmin/billing/log', icon: ScrollText, label: 'Payment log', d: 'Every step with Moyasar, ids and answers', k: 'timeline steps webhook moyasar response log سجل الدفع' },
           { to: '/superadmin/billing', end: true, icon: Receipt, label: 'Billing per client', d: 'Each client’s plan, dates and invoices', k: 'billing invoice invoices client plan فواتير فاتورة' },
+          { to: '/superadmin/billing/cancellations', icon: Undo2, label: 'Cancellations & refunds', d: 'Who cancelled, why, refunds to approve', k: 'cancel cancellation cancelled refund refunds churn leave money back إلغاء استرداد مسترد' },
         ],
       },
       {
@@ -106,6 +107,12 @@ export const MENU = [
       {
         label: 'Payments setup', icon: KeyRound, perm: 'subscriptions', children: [
           { to: '/superadmin/billing/settings', icon: KeyRound, label: 'Moyasar keys & rules', d: 'Keys, test or live, methods, webhook, grace days', k: 'moyasar keys key secret publishable webhook apple pay stc mada test live gateway rules grace ميسر مفاتيح' },
+        ],
+      },
+      {
+        label: 'Legal', icon: Scale, children: [
+          { to: '/superadmin/legal', icon: FileSignature, label: 'Terms of use', d: 'The agreement, its 10-point summary, versions, who accepted', k: 'terms conditions agreement legal contract policy privacy summary شروط الاستخدام اتفاقية الأحكام' },
+          { to: '/superadmin/billing/cancel-policy', icon: Undo2, label: 'Cancellation policy', d: 'Refund rules for monthly and yearly plans, fee, approval', k: 'cancellation policy refund rules fee money back prorate سياسة الإلغاء الاسترداد رسوم' },
         ],
       },
       {

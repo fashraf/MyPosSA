@@ -196,7 +196,7 @@ const PATH_PERMS = [
   ['/superadmin/sessions', 'platform'], ['/superadmin/orders', 'platform'], ['/superadmin/trends', 'analytics'], ['/superadmin/errors', 'audit'],
   ['/superadmin/subscriptions', 'subscriptions'], ['/superadmin/revenue', 'revenue'],
   ['/superadmin/analytics', 'analytics'], ['/superadmin/support', 'support'],
-  ['/superadmin/maintenance', 'clients'], ['/superadmin/audit', 'audit'], ['/superadmin/settings', 'settings'], ['/superadmin/client-settings', 'settings'],
+  ['/superadmin/maintenance', 'clients'], ['/superadmin/audit', 'audit'], ['/superadmin/settings', 'settings'], ['/superadmin/client-settings', 'settings'], ['/superadmin/legal', 'settings'],
 ]
 
 function routeAllowed(pathname, allowed) {
