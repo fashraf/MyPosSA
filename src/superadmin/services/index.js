@@ -547,6 +547,13 @@ export const aiMenu = {
    Prices and payments are decided and checked on the server. */
 const noBilling = () => { throw new Error('Billing needs the server (offline demo).') }
 export const billing = {
+  /* Cancelling: the policy (with worked examples), the cancellations and their refunds. */
+  cancelPolicy: () => call('/api/superadmin/billing/cancellation-policy', noBilling),
+  saveCancelPolicy: (policy) => write('/api/superadmin/billing/cancellation-policy', policy, noBilling, 'PUT'),
+  cancellations: () => call('/api/superadmin/billing/cancellations', noBilling),
+  sendRefund: (id) => write(`/api/superadmin/billing/refunds/${id}/send`, {}, noBilling),
+  rejectRefund: (id, note) => write(`/api/superadmin/billing/refunds/${id}/reject`, { note }, noBilling),
+  manualRefund: (id, note) => write(`/api/superadmin/billing/refunds/${id}/manual`, { note }, noBilling),
   settings: () => call('/api/superadmin/billing/settings', noBilling),
   saveSettings: (body) => write('/api/superadmin/billing/settings', body, noBilling, 'PUT'),
   plans: () => call('/api/superadmin/billing/plans', noBilling),
@@ -571,4 +578,16 @@ export const billing = {
   timeline: (invoiceId) => call(`/api/superadmin/billing/invoices/${invoiceId}/timeline`, noBilling),
   events: (f) => call(`/api/superadmin/billing/events${q(f)}`, noBilling),
   report: (days) => call(`/api/superadmin/billing/report${q({ days })}`, noBilling),
+}
+
+/** The terms of use: versions, a draft to edit, publishing, who accepted. */
+const noLegal = () => { throw new Error('The terms of use need the server (offline demo).') }
+export const legal = {
+  versions: () => call('/api/superadmin/legal', noLegal),
+  get: (id) => call(`/api/superadmin/legal/${id}`, noLegal),
+  newDraft: () => write('/api/superadmin/legal', {}, noLegal),
+  save: (id, body) => write(`/api/superadmin/legal/${id}`, body, noLegal, 'PUT'),
+  publish: (id, body) => write(`/api/superadmin/legal/${id}/publish`, body, noLegal),
+  remove: (id) => write(`/api/superadmin/legal/${id}`, undefined, noLegal, 'DELETE'),
+  acceptances: (id) => call(`/api/superadmin/legal/${id}/acceptances`, noLegal),
 }

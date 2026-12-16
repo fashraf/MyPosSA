@@ -8,6 +8,7 @@ import { useToast } from '../toast'
 import { Drawer, Note, Panel, Segmented, StatCard, num, when } from '../ayn'
 import DataTable from '../../lib/DataTable'
 import { fileUrl } from '../../lib/api'
+import { CancelPolicyTab, CancellationsTab } from './Cancellations'
 
 const inp = 'h-9 px-3 rounded-lg border bg-transparent w-full'
 const st = { borderColor: 'var(--border)', color: 'var(--text)' }
@@ -51,7 +52,8 @@ export const SubPill = ({ s }) => {
   return <span className="px-2 py-0.5 rounded-full text-[length:calc(11px*var(--fz))]" style={{ background: 'var(--bg3)', color: m.color }}>{m.label}</span>
 }
 
-const TABS = [['', 'Clients'], ['plans', 'Plans & prices'], ['coupons', 'Coupons'], ['reminders', 'Reminders'], ['invoices', 'Payments'], ['log', 'Payment log'], ['settings', 'Moyasar & rules']]
+const TABS = [['', 'Clients'], ['plans', 'Plans & prices'], ['coupons', 'Coupons'], ['reminders', 'Reminders'], ['invoices', 'Payments'], ['log', 'Payment log'],
+  ['cancellations', 'Cancellations & refunds'], ['cancel-policy', 'Cancellation policy'], ['settings', 'Moyasar & rules']]
 
 export default function Billing() {
   const loc = useLocation()
@@ -72,6 +74,8 @@ export default function Billing() {
       {tab === 'reminders' && <Reminders />}
       {tab === 'invoices' && <Invoices />}
       {tab === 'log' && <PaymentLog />}
+      {tab === 'cancellations' && <CancellationsTab />}
+      {tab === 'cancel-policy' && <CancelPolicyTab />}
       {tab === 'settings' && <Settings />}
     </div>
   )
