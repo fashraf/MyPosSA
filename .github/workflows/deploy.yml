@@ -1,6 +1,8 @@
 name: Deploy POSSA
 # Builds Ayn (api mode) and puts it live: merge to main → staging (http://<server IP>:9090); Run workflow → choose production.
-# Uses the same repo secrets as MyPosAPI: DEPLOY_SSH_KEY, DEPLOY_HOST_PRODUCTION, DEPLOY_USER, DEPLOY_PORT.
+# Uses the same repo secrets as MyPosAPI: DEPLOY_SSH_KEY, DEPLOY_HOST_<ENV>, DEPLOY_USER(_<ENV>), DEPLOY_PORT.
+# Server type per environment: variable DEPLOY_TARGET_PRODUCTION / DEPLOY_TARGET_STAGING, else DEPLOY_TARGET (windows | linux).
+#   windows: IIS site via deploy-admin.ps1.   linux: files to /opt/mypos/<env>/ayn/releases/<tag>, then deploy.sh ayn=<tag>.
 on:
   push: { branches: [main] }
   workflow_dispatch:
@@ -12,6 +14,7 @@ jobs:
     environment: ${{ inputs.environment || 'staging' }}
     env:
       TARGET_ENV: ${{ inputs.environment || 'staging' }}
+      TARGET: ${{ (inputs.environment || 'staging') == 'production' && (vars.DEPLOY_TARGET_PRODUCTION || vars.DEPLOY_TARGET || 'windows') || (vars.DEPLOY_TARGET_STAGING || vars.DEPLOY_TARGET || 'windows') }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -22,7 +25,7 @@ jobs:
       - name: Ship and switch
         env:
           KEY: ${{ secrets.DEPLOY_SSH_KEY }}
-          H: ${{ secrets.DEPLOY_USER || 'Administrator' }}@${{ secrets[format('DEPLOY_HOST_{0}', inputs.environment || 'staging')] }}
+          H: ${{ secrets[format('DEPLOY_USER_{0}', inputs.environment || 'staging')] || secrets.DEPLOY_USER || 'Administrator' }}@${{ secrets[format('DEPLOY_HOST_{0}', inputs.environment || 'staging')] }}
           P: ${{ secrets.DEPLOY_PORT || '22' }}
         run: |
           mkdir -p ~/.ssh && printf '%s\n' "$KEY" | tr -d '\r' | sed 's/^[[:space:]]*//; s/[[:space:]]*$//' | sed '/^$/d' > ~/.ssh/id && chmod 600 ~/.ssh/id
@@ -45,7 +48,15 @@ jobs:
           ssh-keygen -y -P '' -f ~/.ssh/id > /dev/null || { echo "::error::DEPLOY_SSH_KEY looks like a key but cannot be read (part of it is missing, or it has a passphrase)."; exit 1; }
           echo "Key OK: $(ssh-keygen -y -P '' -f ~/.ssh/id | cut -d' ' -f1,3)"
           O="-i $HOME/.ssh/id -o StrictHostKeyChecking=accept-new"
-          t="sha-${GITHUB_SHA::7}"; z="possa-$t.zip"
-          (cd dist && zip -qr "../$z" .)
-          scp $O -P "$P" "$z" "$H:C:/Project/POS/artifacts/$z"
-          ssh $O -p "$P" "$H" "powershell -NoProfile -ExecutionPolicy Bypass -File C:\Project\POS\bin\deploy-admin.ps1 -Env $TARGET_ENV -Tag $t -Zip C:/Project/POS/artifacts/$z; exit \$LASTEXITCODE"
+          t="sha-${GITHUB_SHA::7}"; [[ "$GITHUB_REF" == refs/tags/* ]] && t="$GITHUB_REF_NAME"
+          echo "$VITE_APP_VERSION" > dist/version.txt
+          if [[ "$TARGET" == linux ]]; then
+            tar -C dist -czf - . | ssh $O -p "$P" "$H" "mkdir -p /opt/mypos/$TARGET_ENV/ayn/releases/$t && tar -C /opt/mypos/$TARGET_ENV/ayn/releases/$t -xzf -"
+            ssh $O -p "$P" "$H" "DEPLOYED_BY=${{ github.actor }} /opt/mypos/bin/deploy.sh $TARGET_ENV ayn=$t"
+          else
+            z="possa-$t.zip"
+            (cd dist && zip -qr "../$z" .)
+            scp $O -P "$P" "$z" "$H:C:/Project/POS/artifacts/$z"
+            ssh $O -p "$P" "$H" "powershell -NoProfile -ExecutionPolicy Bypass -File C:\Project\POS\bin\deploy-admin.ps1 -Env $TARGET_ENV -Tag $t -Zip C:/Project/POS/artifacts/$z; exit \$LASTEXITCODE"
+          fi
+          echo "### ✅ Ayn $t → $TARGET_ENV ($TARGET)" >> "$GITHUB_STEP_SUMMARY"
