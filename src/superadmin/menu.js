@@ -1,7 +1,7 @@
 import {
   Activity, Bug, Building2, CalendarClock, CalendarDays, CreditCard, Database, FileCheck2, Gauge, HeartPulse, History, KeyRound, Landmark,
   Layers, LayoutDashboard, LayoutList, Mail, MonitorSmartphone, QrCode, Receipt, ScrollText, Send, Settings, Settings2, ShieldCheck, Smartphone,
-  Sparkles, Stethoscope, Tag, Timer, TrendingUp, Users2, Wallet, Wrench, Undo2, Scale, FileSignature,
+  Sparkles, Stethoscope, Tag, Timer, TrendingUp, Users2, Wallet, Wrench, Undo2, Scale, FileSignature, DatabaseBackup,
 } from 'lucide-react'
 
 /*
@@ -127,6 +127,7 @@ export const MENU = [
           { to: '/superadmin/settings', end: true, icon: Users2, label: 'Ayn accounts', d: 'Who can sign in to Ayn', k: 'admin administrators accounts roles permissions مدير صلاحيات' },
           { to: '/superadmin/audit/admin', icon: ScrollText, label: 'Ayn actions', d: 'What each administrator changed', k: 'admin audit actions changes who' },
           { to: '/superadmin/settings/reports', icon: Mail, label: 'Email reports', d: 'Daily and weekly reports by email', k: 'report reports email daily weekly تقارير' },
+          { to: '/superadmin/settings/backups', icon: DatabaseBackup, label: 'Backups', d: 'Copies of every database off the server, daily summary', k: 'backup backups restore copy google cloud s3 bucket disaster recovery database dump نسخ احتياطي استعادة' },
         ],
       },
     ],
