@@ -87,6 +87,7 @@ const Platform = {
 
 const ClientNotificationsPage = lazy(() => import('./superadmin/pages/PlatformSettings').then((m) => ({ default: m.PlatformSettings })))
 const EmailReportsPage = lazy(() => import('./superadmin/pages/EmailReports').then((m) => ({ default: m.EmailReports })))
+const BackupsPage = lazy(() => import('./superadmin/pages/Backups').then((m) => ({ default: m.Backups })))
 const OP = (name) => lazy(() => import('./superadmin/pages/Ops').then((m) => ({ default: m[name] })))
 const SaCheckup = lazy(() => import('./superadmin/pages/Checkup'))
 const SaMessages = lazy(() => import('./superadmin/pages/Messages'))
@@ -221,6 +222,7 @@ const router = createHashRouter([
 
       { path: 'settings', element: P(OP('Administrators')) },
       { path: 'settings/reports', element: P(EmailReportsPage) },
+      { path: 'settings/backups', element: P(BackupsPage) },
       { path: 'client-settings', element: P(ClientNotificationsPage) },
       { path: 'client-settings/qr', element: P(ClientNotificationsPage) },
       { path: 'client-settings/ai', element: P(ClientNotificationsPage) },

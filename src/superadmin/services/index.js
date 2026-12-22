@@ -497,6 +497,20 @@ Object.assign(observability, {
   reportPreview: (hours, sections) => call(`/api/superadmin/reports/preview?hours=${hours}${sections ? `&sections=${sections.join(',')}` : ''}`, () => ({ subject: 'Preview', html: '<p>Preview needs the server.</p>' })),
 })
 
+/* Ayn → Administrators → Backups: every database copied off the server on a schedule, plus the daily summary. */
+Object.assign(observability, {
+  backups: () => call('/api/superadmin/backups', () => ({ supported: false, message: 'Backups need the server.' })),
+  saveBackupPlan: (body) => write('/api/superadmin/backups/plan', body, () => null, 'PUT'),
+  saveBackupTarget: (id, body) => write(id ? `/api/superadmin/backups/targets/${id}` : '/api/superadmin/backups/targets', body, () => ({ id: Date.now() }), id ? 'PUT' : 'POST'),
+  deleteBackupTarget: (id) => write(`/api/superadmin/backups/targets/${id}`, null, () => null, 'DELETE'),
+  testBackupTarget: (id) => write(`/api/superadmin/backups/targets/${id}/test`, {}, () => ({ ok: false, steps: ['Needs the server.'] })),
+  runBackup: () => write('/api/superadmin/backups/run', {}, () => ({ runId: 0 })),
+  backupRun: (id) => call(`/api/superadmin/backups/runs/${id}`, () => ({ run: {}, files: [] })),
+  backupSummary: () => call('/api/superadmin/backups/summary', () => ({ subject: 'Preview', html: '<p>Preview needs the server.</p>' })),
+  sendBackupSummary: () => write('/api/superadmin/backups/summary/send', {}, () => ({ sent: 0, failed: ['Needs the server.'] })),
+  restoreCheck: (targetId, database) => write('/api/superadmin/backups/restore-check', { targetId, database }, () => ({ ok: false, steps: ['Needs the server.'] })),
+})
+
 /* Ayn → Settings → Client notifications: platform-wide choices that apply to every client. */
 Object.assign(observability, {
   platformNotifications: () => call('/api/superadmin/settings/notifications', () => ({ smsEvents: ['signup_code', 'login_otp', 'forgot_password'] })),
