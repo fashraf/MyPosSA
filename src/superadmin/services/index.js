@@ -466,6 +466,7 @@ Object.assign(observability, {
   deviceHealth: (q = {}) => call(`/api/superadmin/devices/health?${qs(q)}`, () => []),
   pingDevice: (clientId, deviceId) => write(`/api/superadmin/devices/${clientId}/${encodeURIComponent(deviceId)}/ping`, {}, () => ({ asked: true })),
   today: (clientId) => call(`/api/superadmin/today${clientId ? `?clientId=${clientId}` : ''}`, () => ({ day: new Date().toISOString().slice(0, 10), totals: {}, logins: [], feed: [] })),
+  serverDetails: () => call('/api/superadmin/server/details', () => ({ at: new Date().toISOString(), name: 'demo-server', environment: 'demo', provider: { name: 'Demo (no server)', fromMetadata: false }, machine: { cpuCores: 2, memoryTotalBytes: 4e9, diskTotalBytes: 4e10, diskFreeBytes: 3e10, os: 'Ubuntu 22.04 LTS' }, software: { api: 'dev', dotnet: '.NET 8', database: 'PostgreSQL 16' }, addresses: {} })),
   pulse: (clientId) => call(`/api/superadmin/pulse${clientId ? `?clientId=${clientId}` : ''}`, () => ({ at: new Date().toISOString(), load: { cpuPct: 0, memoryPct: 0, diskUsedPct: 0 }, ordersToday: 0, salesTodayH: 0, usersSignedInToday: 0, failedSignInsToday: 0, openSessions: 0, critical: [], clients: [] })),
 })
 
