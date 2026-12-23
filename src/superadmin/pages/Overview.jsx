@@ -3,6 +3,7 @@ import { ClientBadge } from '../components/ClientLogo'
 import { Link, useNavigate } from 'react-router-dom'
 import { AlertTriangle, CheckCircle2, Clock, CreditCard, Gauge as GaugeIcon, LogIn, ShoppingBag, Users2 } from 'lucide-react'
 import TodayPanels from '../components/TodayPanels'
+import ServerDetails from '../components/ServerDetails'
 import { billing, clientService, observability } from '../services'
 import { PageHeader } from '../components'
 import SearchSelect from '../components/SearchSelect'
@@ -23,6 +24,7 @@ export default function Overview() {
   const attention = useData(() => clientService.needingAttention(), [], 120000)
   const activity = useData(() => observability.clientActivity(clientId), [clientId], 60000)
   const pay = useData(() => billing.report(7), [], 120000)
+  const server = useData(() => observability.serverDetails(), [], 600000)
   const p = pay.data
   const d = pulse.data
   const reload = () => { pulse.reload(); attention.reload(); activity.reload() }
@@ -50,6 +52,7 @@ export default function Overview() {
             <Gauge label="Disk used" value={d?.load.diskUsedPct} warn={80} bad={92} />
             <Gauge label="DB connections" value={d?.load.dbConnections == null || d.load.dbConnections < 0 ? null : Math.min(100, d.load.dbConnections)} suffix="" warn={60} bad={85} />
           </Link>
+          <ServerDetails data={server.data} />
         </Panel>
 
         <div className="grid gap-3 sm:grid-cols-2">
