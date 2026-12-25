@@ -318,6 +318,7 @@ export function ApiPerformance() {
           ['When', (r) => <span title={when(r.at)}>{ago(r.at)}</span>],
           ['Client', (r) => r.client],
           ['User', (r) => r.user ?? '—'],
+          ['From', (r) => <span title={r.appVersion ? `Nazad app ${r.appVersion}` : undefined}><Pill tone={r.source === 'app' ? 'info' : 'neutral'}>{SOURCE_LABEL[r.source] ?? '—'}</Pill> <span style={{ color: 'var(--text3)' }}>{r.device ?? ''}</span></span>],
           ['Request', (r) => <span className="font-mono text-[length:calc(12px*var(--fz))]" title={r.error ?? undefined}>{r.route}</span>, { max: 380 }],
           ['Time', (r) => <b style={{ color: 'var(--danger)' }}>{ms(r.ms)}</b>, { align: 'right' }],
           ['DB', (r) => ms(r.dbMs), { align: 'right' }],
@@ -489,18 +490,39 @@ export function Errors() {
 
 const ACTION_TONE = (a) => (/FAIL|DENIED|ERROR/i.test(a) ? 'bad' : /DELETE|VOID|CANCEL/i.test(a) ? 'warn' : /LOGIN/i.test(a) ? 'info' : 'ok')
 
+const SOURCE_LABEL = { app: 'App', 'web-phone': 'Web · phone', 'web-tablet': 'Web · tablet', 'web-computer': 'Web · computer', unknown: '—' }
+
 export function RecentActivity({ clientId, embedded = false }) {
   const [q, setQ] = useState('')
   const [only, setOnly] = useState('')
+  const [source, setSource] = useState('')
+  const [user, setUser] = useState('')
+  const [area, setArea] = useState('')
   const [shown, setShown] = useState(10)
   const { data, error, busy, reload } = useData(() => observability.clientActivity(clientId), [clientId], 30000)
-  const rows = (data?.items ?? []).filter((r) => (!only || (only === 'fail' ? r.result !== 'success' : ACTION_TONE(r.action) === only))
-    && (!q || `${r.client} ${r.user} ${r.action} ${r.module} ${r.entity} ${r.entityId}`.toLowerCase().includes(q.toLowerCase())))
+  const all = data?.items ?? []
+  const users = [...new Set(all.map((r) => r.user).filter(Boolean))].sort()
+  const areas = [...new Set(all.map((r) => r.module).filter(Boolean))].sort()
+  const rows = all.filter((r) => (!only || (only === 'fail' ? r.result !== 'success' : ACTION_TONE(r.action) === only))
+    && (!source || (source === 'web' ? r.source?.startsWith('web') : r.source === source))
+    && (!user || r.user === user) && (!area || r.module === area)
+    && (!q || `${r.client} ${r.user} ${r.action} ${r.module} ${r.entity} ${r.entityId} ${r.device ?? ''}`.toLowerCase().includes(q.toLowerCase())))
+  const counts = { app: all.filter((r) => r.source === 'app').length, web: all.filter((r) => r.source?.startsWith('web')).length }
   return (
     <div className="space-y-4">
       {!embedded && <PageHeader icon={Clock} title="Recent activity" description="What each client did, newest first: sign-ins, sales, changes, refusals. Updates every 30 seconds." />}
-      <Toolbar filters={<Segmented value={only} onChange={setOnly} options={[['', 'All'], ['info', 'Sign-ins'], ['ok', 'Changes'], ['warn', 'Voids & deletes'], ['fail', 'Failed']]} />}
-               search={q} onSearch={setQ} placeholder="Find a client, user or action" active={!!only} onClear={() => { setOnly(''); setQ('') }} right={<Refresh busy={busy} onClick={reload} />} />
+      <Toolbar filters={<div className="flex flex-wrap items-center gap-2">
+                 <Segmented value={source} onChange={setSource} options={[['', 'App + web'], ['app', `App (${counts.app})`], ['web', `Web (${counts.web})`], ['web-phone', 'Web · phone'], ['web-tablet', 'Web · tablet'], ['web-computer', 'Web · computer']]} />
+                 <Segmented value={only} onChange={setOnly} options={[['', 'All'], ['info', 'Sign-ins'], ['ok', 'Changes'], ['warn', 'Voids & deletes'], ['fail', 'Failed']]} />
+                 <select aria-label="User" data-testid="activity-user" value={user} onChange={(e) => setUser(e.target.value)} className="h-8 rounded-lg border px-2 text-[length:calc(12.5px*var(--fz))]" style={{ borderColor: 'var(--border)', background: 'var(--card)', color: 'var(--text)' }}>
+                   <option value="">Everyone</option>{users.map((u) => <option key={u} value={u}>{u}</option>)}
+                 </select>
+                 <select aria-label="Area" data-testid="activity-area" value={area} onChange={(e) => setArea(e.target.value)} className="h-8 rounded-lg border px-2 text-[length:calc(12.5px*var(--fz))]" style={{ borderColor: 'var(--border)', background: 'var(--card)', color: 'var(--text)' }}>
+                   <option value="">All areas</option>{areas.map((a) => <option key={a} value={a}>{a}</option>)}
+                 </select>
+               </div>}
+               search={q} onSearch={setQ} placeholder="Find a client, user, action or device" active={!!(only || source || user || area)}
+               onClear={() => { setOnly(''); setQ(''); setSource(''); setUser(''); setArea('') }} right={<Refresh busy={busy} onClick={reload} />} />
       <Failed error={error} unreachable={data?.unreachable} />
       <Panel pad={false}>
         <Table rows={rows.slice(0, shown)} empty="No activity yet." columns={[
