@@ -4,6 +4,8 @@ page, the schedule with recipients and an encryption passphrase (typed twice), "
 database, "Test a restore" into a temporary database, and today's summary preview. Desktop and 390 px.
 Ayn :5180 (VITE_DATA_SOURCE=api, API_PROXY_TARGET=http://127.0.0.1:5301) → MyPosAPI :5301 with PostgreSQL.
 """
+import sys as _s, os as _o; _s.path.insert(0, _o.path.dirname(_o.path.abspath(__file__)))
+from ayn_login import ayn_token
 import json, os, sys, tempfile, urllib.request
 from playwright.sync_api import sync_playwright
 
@@ -19,7 +21,7 @@ def call(method, path, body=None, token=None):
                                  headers={"Content-Type": "application/json", **({"Authorization": "Bearer " + token} if token else {})})
     with urllib.request.urlopen(req, timeout=120) as r: return json.loads(r.read() or b"null")
 
-at = call("POST", "/api/sa/auth/login", {"email": "admin@possa.local", "password": "Script@2026", "otp": "1234"})["accessToken"]
+at = ayn_token(API) if "API" in globals() else ayn_token()
 for t in call("GET", "/api/sa/backups", token=at)["targets"]:
     call("DELETE", f"/api/sa/backups/targets/{t['id']}", token=at)
 call("PUT", "/api/sa/backups/plan", {"enabled": False, "everyMinutes": 60, "recipients": [], "summaryAtLocal": "23:00", "alertOnFailure": True, "clearPassphrase": True}, at)

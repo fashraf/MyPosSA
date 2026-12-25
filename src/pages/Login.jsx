@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
-import { ArrowRight, AtSign, Eye, EyeOff, KeyRound, Lock, ShieldCheck, WifiOff } from 'lucide-react'
+import { ArrowRight, AtSign, Copy, Download, Eye, EyeOff, KeyRound, Lock, ShieldCheck, Smartphone, WifiOff } from 'lucide-react'
+import QRCode from 'qrcode'
+import { api } from '../lib/api'
 import { useApp } from '../store/app'
 import { DEMO_ON } from '../lib/demo'
 import { APP_VERSION } from '../lib/env'
@@ -7,15 +9,20 @@ import { PERSONAS, POSSA_OTP, POSSA_PASSWORD } from '../lib/personas'
 import { AynMark, AynWord } from '../superadmin/ayn'
 
 /**
- * Sign in to the control plane, then verify.
- *
- * Two steps for a typed sign-in: the password proves you know a secret, the
- * code proves you hold the phone — an account that can lock out every paying
- * client is worth both. In demo mode the persona cards skip both steps so a
- * tester can move between roles in one click.
+ * Sign in to the control plane: who you are (password, or Google for administrators added that way), then the
+ * 6-digit code from your authenticator app (Google Authenticator, Microsoft Authenticator…). The first time, a QR
+ * code adds Ayn to the app and 10 one-time recovery codes are shown to keep. An account that can lock out every
+ * paying client is worth both steps. In demo mode the persona cards skip both.
  */
 export default function Login() {
-  const { signIn, signInAs } = useApp()
+  const { signIn, signInAs, finishSignIn } = useApp()
+  const [stepToken, setStepToken] = useState('')
+  const [enroll, setEnroll] = useState(null)
+  const [qr, setQr] = useState('')
+  const [recovery, setRecovery] = useState(null)
+  const [pending, setPending] = useState(null)
+  const [googleId, setGoogleId] = useState(null)
+  const googleBox = useRef(null)
   const [step, setStep] = useState('credentials')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -32,29 +39,70 @@ export default function Login() {
     return () => clearTimeout(t)
   }, [step, seconds])
 
-  useEffect(() => { if (step === 'verify') otpBox.current?.focus() }, [step])
+  useEffect(() => { if (step === 'verify' || step === 'enroll') otpBox.current?.focus() }, [step])
+  useEffect(() => { if (enroll?.uri) QRCode.toDataURL(enroll.uri, { margin: 1, width: 220 }).then(setQr).catch(() => setQr('')) }, [enroll])
 
-  const submitCredentials = async (e) => {
-    e.preventDefault()
+  /* "Sign in with Google": shown when the server has a Google client id. */
+  useEffect(() => { api.authOptions().then((o) => setGoogleId(o?.googleClientId || null)).catch(() => {}) }, [])
+  useEffect(() => {
+    if (!googleId || step !== 'credentials') return
+    const draw = () => {
+      if (!window.google?.accounts?.id || !googleBox.current) return
+      window.google.accounts.id.initialize({ client_id: googleId, callback: (r) => afterIdentity(() => api.authGoogle(r.credential)) })
+      window.google.accounts.id.renderButton(googleBox.current, { theme: 'outline', size: 'large', width: 336, text: 'signin_with' })
+    }
+    if (window.google?.accounts?.id) { draw(); return }
+    const tag = document.createElement('script')
+    tag.src = 'https://accounts.google.com/gsi/client'; tag.async = true; tag.onload = draw
+    document.head.appendChild(tag)
+  }, [googleId, step])
+
+  /* Step 1 done (password or Google): ask for the code, or set up the authenticator. */
+  const afterIdentity = async (run) => {
     setError(''); setBusy(true)
     try {
-      await signIn(email, password, { verifyOnly: true })
-      setStep('verify')
-      setSeconds(30)
+      const r = await run()
+      if (r.accessToken) { finishSignIn(r, email); return }   // demo / older server
+      setStepToken(r.stepToken); setOtp('')
+      if (r.twoFactor === 'enroll') { setEnroll(r.enroll); setStep('enroll') } else setStep('verify')
     } catch (err) {
       setError(err.message ?? 'Could not reach the server.')
     } finally { setBusy(false) }
+  }
+
+  const submitCredentials = async (e) => {
+    e.preventDefault()
+    if (DEMO_ON) {
+      setError(''); setBusy(true)
+      try { await signIn(email, password, { verifyOnly: true }); setStep('verify'); setSeconds(30) }
+      catch (err) { setError(err.message ?? 'Could not reach the server.') } finally { setBusy(false) }
+      return
+    }
+    await afterIdentity(() => api.login(email, password))
   }
 
   const submitOtp = async (e) => {
     e.preventDefault()
     setError(''); setBusy(true)
     try {
-      if (DEMO_ON && otp !== POSSA_OTP) throw new Error('That code is not correct.')
-      await signIn(email, password, { otp })
+      if (DEMO_ON) {
+        if (otp !== POSSA_OTP) throw new Error('That code is not correct.')
+        await signIn(email, password, { otp })
+        return
+      }
+      const r = step === 'enroll' ? await api.authEnroll(stepToken, otp) : await api.authTotp(stepToken, otp)
+      if (r.recoveryCodes?.length) { setRecovery(r.recoveryCodes); setPending(r); setStep('recovery'); return }
+      finishSignIn(r, email)
     } catch (err) {
       setError(err.message ?? 'Could not reach the server.')
+      if (['step_expired', 'too_many', 'not_enrolling'].includes(err.code)) { setStep('credentials'); setOtp(''); setEnroll(null) }
     } finally { setBusy(false) }
+  }
+
+  const saveCodes = () => {
+    const text = `Ayn recovery codes for ${email || pending?.email}\nEach works once instead of the authenticator code.\n\n${recovery.join('\n')}\n`
+    const a = document.createElement('a')
+    a.href = URL.createObjectURL(new Blob([text], { type: 'text/plain' })); a.download = 'ayn-recovery-codes.txt'; a.click()
   }
 
   const quick = async (persona) => {
@@ -105,13 +153,13 @@ export default function Login() {
           </div>
 
           <div className="flex items-center gap-2 mb-5">
-            {[['credentials', 'Sign in'], ['verify', 'Verify']].map(([k, label], i) => (
+            {[['credentials', 'Sign in'], ['verify', 'Authenticator']].map(([k, label], i) => (
               <div key={k} className="flex items-center gap-2">
                 <span className="w-5 h-5 rounded-full grid place-items-center font-mono text-[length:calc(11px*var(--fz))]"
-                      style={step === k || (k === 'credentials' && step === 'verify')
-                        ? { background: k === 'credentials' && step === 'verify' ? 'var(--success)' : 'var(--primary)', color: 'var(--primary-fg)' }
-                        : { background: 'var(--bg3)', color: 'var(--text3)' }}>{k === 'credentials' && step === 'verify' ? '✓' : i + 1}</span>
-                <span className="text-[length:calc(12.5px*var(--fz))]" style={{ color: step === k ? 'var(--text)' : 'var(--text3)' }}>{label}</span>
+                      style={step === k || (k === 'credentials' && step !== 'credentials') || (k === 'verify' && step !== 'credentials')
+                        ? { background: k === 'credentials' && step !== 'credentials' ? 'var(--success)' : 'var(--primary)', color: 'var(--primary-fg)' }
+                        : { background: 'var(--bg3)', color: 'var(--text3)' }}>{k === 'credentials' && step !== 'credentials' ? '✓' : i + 1}</span>
+                <span className="text-[length:calc(12.5px*var(--fz))]" style={{ color: step === k || (k === 'verify' && step !== 'credentials') ? 'var(--text)' : 'var(--text3)' }}>{label}</span>
                 {i === 0 && <span className="w-8 border-b border-dotted" style={{ borderColor: 'var(--border2)' }} />}
               </div>
             ))}
@@ -148,6 +196,15 @@ export default function Login() {
                 {busy ? 'Checking…' : <>Continue <ArrowRight className="w-4 h-4" /></>}
               </button>
 
+              {googleId && !DEMO_ON && (
+                <>
+                  <div className="flex items-center gap-3 text-[length:calc(11.5px*var(--fz))]" style={{ color: 'var(--text3)' }}>
+                    <span className="flex-1 border-t" style={{ borderColor: 'var(--border)' }} /> or <span className="flex-1 border-t" style={{ borderColor: 'var(--border)' }} />
+                  </div>
+                  <div ref={googleBox} className="flex justify-center min-h-[44px]" data-testid="google-signin" />
+                </>
+              )}
+
               {DEMO_ON && (
                 <p className="text-[length:calc(12px*var(--fz))] text-center" style={{ color: 'var(--text3)' }}>
                   Demo password <code className="font-mono px-1.5 py-0.5 rounded" style={{ background: 'var(--bg3)', color: 'var(--text)' }}>{POSSA_PASSWORD}</code>
@@ -155,39 +212,81 @@ export default function Login() {
                 </p>
               )}
             </form>
-          ) : (
-            <form onSubmit={submitOtp} className="space-y-4">
+          ) : step === 'recovery' ? (
+            <div className="space-y-4" data-testid="recovery-codes">
               <div>
-                <h1 className="text-xl font-semibold tracking-tight" style={{ color: 'var(--text)' }}>Verify it is you</h1>
+                <h1 className="text-xl font-semibold tracking-tight" style={{ color: 'var(--text)' }}>Keep these recovery codes</h1>
                 <p className="text-[length:calc(12.5px*var(--fz))] mt-1" style={{ color: 'var(--text3)' }}>
-                  A code was sent to the mobile on <span className="font-mono" style={{ color: 'var(--text2)' }}>{email}</span>.
+                  If you lose your phone, each code signs you in once instead of the authenticator. They are shown only now: save or print them, and keep them away from your phone.
                 </p>
               </div>
+              <ol className="grid grid-cols-2 gap-2 font-mono text-[length:calc(13.5px*var(--fz))] rounded-xl border p-3" style={{ borderColor: 'var(--border)', color: 'var(--text)' }}>
+                {recovery.map((c) => <li key={c} className="text-center">{c}</li>)}
+              </ol>
+              <div className="flex gap-2">
+                <button type="button" onClick={saveCodes} className="flex-1 h-10 rounded-xl border inline-flex items-center justify-center gap-1.5" style={{ borderColor: 'var(--border)', color: 'var(--text)' }}><Download className="w-4 h-4" /> Save as file</button>
+                <button type="button" onClick={() => navigator.clipboard?.writeText(recovery.join('\n'))} className="flex-1 h-10 rounded-xl border inline-flex items-center justify-center gap-1.5" style={{ borderColor: 'var(--border)', color: 'var(--text)' }}><Copy className="w-4 h-4" /> Copy</button>
+              </div>
+              <button type="button" onClick={() => finishSignIn(pending, email)} className="w-full h-11 rounded-xl font-medium" style={{ background: 'var(--primary)', color: 'var(--primary-fg)' }}>
+                I saved them — open Ayn
+              </button>
+            </div>
+          ) : (
+            <form onSubmit={submitOtp} className="space-y-4">
+              {step === 'enroll' ? (
+                <div data-testid="enroll">
+                  <h1 className="text-xl font-semibold tracking-tight" style={{ color: 'var(--text)' }}>Set up your authenticator</h1>
+                  <ol className="mt-2 space-y-1 text-[length:calc(12.5px*var(--fz))] list-decimal ps-4" style={{ color: 'var(--text2)' }}>
+                    <li>Open <b>Google Authenticator</b> (or Microsoft Authenticator) on your phone and tap <b>+</b>.</li>
+                    <li>Scan this code. It adds <b>Nazad Ayn</b> with your email.</li>
+                    <li>Type the 6-digit code it shows.</li>
+                  </ol>
+                  <div className="mt-3 flex flex-col items-center gap-2">
+                    {qr ? <img src={qr} alt="QR code for your authenticator app" className="w-[200px] h-[200px] rounded-lg border bg-white p-1" style={{ borderColor: 'var(--border)' }} /> : null}
+                    <details className="text-[length:calc(11.5px*var(--fz))] text-center" style={{ color: 'var(--text3)' }}>
+                      <summary className="cursor-pointer">Can't scan? Type this key instead</summary>
+                      <code dir="ltr" className="block mt-1 font-mono break-all select-all" style={{ color: 'var(--text)' }}>{enroll?.secret?.match(/.{1,4}/g)?.join(' ')}</code>
+                    </details>
+                  </div>
+                </div>
+              ) : (
+                <div>
+                  <h1 className="text-xl font-semibold tracking-tight" style={{ color: 'var(--text)' }}>Authenticator code</h1>
+                  <p className="text-[length:calc(12.5px*var(--fz))] mt-1 flex items-start gap-1.5" style={{ color: 'var(--text3)' }}>
+                    <Smartphone className="w-4 h-4 shrink-0 mt-0.5" />
+                    {DEMO_ON ? <span>A code was sent to the mobile on <span className="font-mono" style={{ color: 'var(--text2)' }}>{email}</span>.</span>
+                      : <span>Open your authenticator app and type the 6-digit code for <b>Nazad Ayn</b>. Lost your phone? Type one of your recovery codes.</span>}
+                  </p>
+                </div>
+              )}
 
-              <Field label="Verification code" icon={KeyRound}>
-                <input ref={otpBox} inputMode="numeric" maxLength={6} required value={otp}
-                       onChange={(e) => setOtp(e.target.value.replace(/\D/g, ''))} placeholder={DEMO_ON ? POSSA_OTP : "1234"}
-                       className="w-full py-2.5 bg-transparent outline-none font-mono tracking-[0.5em] text-center"
+              <Field label={step === 'enroll' ? 'Code from the app' : 'Code'} icon={KeyRound}>
+                <input ref={otpBox} inputMode={step === 'enroll' ? 'numeric' : 'text'} autoComplete="one-time-code" maxLength={step === 'enroll' ? 6 : 11} required value={otp}
+                       onChange={(e) => setOtp(step === 'enroll' || /^\d*$/.test(e.target.value) ? e.target.value.replace(/\D/g, '') : e.target.value.toUpperCase())}
+                       placeholder={DEMO_ON ? POSSA_OTP : '123456'} data-testid="totp-code"
+                       className="w-full py-2.5 bg-transparent outline-none font-mono tracking-[0.4em] text-center"
                        style={{ color: 'var(--text)' }} />
               </Field>
 
               {error && <p className="text-[length:calc(12.5px*var(--fz))]" role="alert" style={{ color: 'var(--danger)' }}>{error}</p>}
 
-              <button type="submit" disabled={busy || otp.length < 4}
+              <button type="submit" disabled={busy || otp.length < (DEMO_ON ? 4 : 6)}
                       className="w-full h-11 rounded-xl font-medium disabled:opacity-50"
                       style={{ background: 'var(--primary)', color: 'var(--primary-fg)' }}>
-                {busy ? 'Verifying…' : 'Verify and sign in'}
+                {busy ? 'Checking…' : step === 'enroll' ? 'Confirm and sign in' : 'Sign in'}
               </button>
 
               <div className="flex items-center justify-between gap-2">
-                <button type="button" onClick={() => { setStep('credentials'); setOtp(''); setError('') }}
+                <button type="button" onClick={() => { setStep('credentials'); setOtp(''); setError(''); setEnroll(null) }}
                         className="text-[length:calc(12.5px*var(--fz))] hover:underline" style={{ color: 'var(--text3)' }}>
                   Use a different account
                 </button>
-                <button type="button" disabled={seconds > 0} onClick={() => setSeconds(30)}
-                        className="text-[length:calc(12.5px*var(--fz))] disabled:opacity-50 hover:underline" style={{ color: 'var(--text)' }}>
-                  {seconds > 0 ? `Resend in ${seconds}s` : 'Resend code'}
-                </button>
+                {DEMO_ON && (
+                  <button type="button" disabled={seconds > 0} onClick={() => setSeconds(30)}
+                          className="text-[length:calc(12.5px*var(--fz))] disabled:opacity-50 hover:underline" style={{ color: 'var(--text)' }}>
+                    {seconds > 0 ? `Resend in ${seconds}s` : 'Resend code'}
+                  </button>
+                )}
               </div>
             </form>
           )}
