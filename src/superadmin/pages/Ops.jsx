@@ -682,6 +682,11 @@ export function Administrators() {
   const [made, setMade] = useState(null)
   const [confirm, setConfirm] = useState(null)
   const [expiry, setExpiry] = useState(null)
+  const [reset, setReset] = useState(null)
+  const doReset = async (a) => {
+    try { await observability.resetAdminTwoFactor(a.id); toast.success('Authenticator reset', `${a.name} sets it up again at the next sign-in.`); setReset(null); reload() }
+    catch (e) { toast.error('Could not reset', e.message) }
+  }
   const create = async () => {
     try { const r = await observability.createAdmin({ ...form, expiresOn: form.expiresOn || null }); setMade(r); setForm(null); reload() } catch (e) { toast.error('Could not create', e.message) }
   }
@@ -692,20 +697,32 @@ export function Administrators() {
   const cls = 'w-full h-9 px-3 rounded-lg border bg-transparent text-[length:calc(12.5px*var(--fz))]'
   return (
     <div className="space-y-4">
-      <PageHeader icon={Users2} title="Administrators" description="The people who can sign in to Ayn. Each signs in with a password and a code."
-                  actions={<><button onClick={() => setForm({ name: '', username: '', email: '', mobile: '', role: 'Super admin', expiresOn: '' })} className="h-8 px-3 rounded-lg inline-flex items-center gap-1.5 text-[length:calc(12.5px*var(--fz))] font-medium" style={{ background: 'var(--primary)', color: 'var(--primary-fg)' }}><Plus className="w-3.5 h-3.5" /> Add administrator</button><Refresh busy={busy} onClick={reload} /></>} />
+      <PageHeader icon={Users2} title="Administrators" description="The people who can sign in to Ayn: Google account (or the owner's password), then their authenticator app code."
+                  actions={<><button onClick={() => setForm({ name: '', username: '', email: '', mobile: '', role: 'Super admin', expiresOn: '', signIn: 'google' })} className="h-8 px-3 rounded-lg inline-flex items-center gap-1.5 text-[length:calc(12.5px*var(--fz))] font-medium" style={{ background: 'var(--primary)', color: 'var(--primary-fg)' }}><Plus className="w-3.5 h-3.5" /> Add administrator</button><Refresh busy={busy} onClick={reload} /></>} />
       <Problems error={error} />
-      {made && <Note tone="ok" title={`Administrator ${made.username} created`}>Temporary password: <code className="font-mono font-semibold">{made.temporaryPassword}</code> — give it to them separately; they must change it at first sign-in. It is not shown again.</Note>}
+      {made && (made.signIn === 'google'
+        ? <Note tone="ok" title={`Administrator ${made.username} created`}>They open Ayn, press <b>Sign in with Google</b> with that email, then scan the QR code with Google Authenticator. No password to send.</Note>
+        : <Note tone="ok" title={`Administrator ${made.username} created`}>Temporary password: <code className="font-mono font-semibold">{made.temporaryPassword}</code> — give it to them separately; they must change it at first sign-in, then set up the authenticator. It is not shown again.</Note>)}
       <Panel pad={false}>
         <Table rows={data ?? []} empty="No administrators." columns={[
-          ['Name', (a) => <span className="font-medium" style={{ color: 'var(--text)' }}>{a.name}</span>], ['Username', (a) => a.username ?? '—'], ['Email', (a) => a.email],
+          ['Name', (a) => <span className="font-medium" style={{ color: 'var(--text)' }}>{a.name} {a.isOwner && <Pill tone="info">Owner</Pill>}</span>], ['Username', (a) => a.username ?? '—'], ['Email', (a) => a.email],
+          ['Signs in with', (a) => (a.signIn === 'google' ? 'Google' : 'Password')],
+          ['Authenticator', (a) => (a.twoFactor ? <Pill tone="ok">On</Pill> : <Pill tone="warn">At next sign-in</Pill>)],
           ['Role', (a) => a.role], ['Status', (a) => <Pill tone={a.expired ? 'bad' : a.active ? 'ok' : 'neutral'}>{a.expired ? 'Ended' : a.active ? 'Active' : 'Deactivated'}</Pill>],
-          ['Ends', (a) => <button onClick={() => setExpiry(a)} className="hover:underline tabular-nums" style={{ color: a.expired ? 'var(--danger)' : a.expiresOn ? 'var(--text)' : 'var(--text3)' }} title="Change the end date">{a.expiresOn ? fmtDay(a.expiresOn) : 'No end date'}</button>],
-          ['Password', (a) => (a.mustChangePassword ? <Pill tone="warn">must change</Pill> : 'set')], ['Last action', (a) => ago(a.lastActionAt)], ['Added', (a) => when(a.createdAt)],
-          ['', (a) => <button onClick={() => setConfirm(a)} className="text-[length:calc(12px*var(--fz))] hover:underline" style={{ color: a.active ? 'var(--danger)' : 'var(--success)' }}>{a.active ? 'Deactivate' : 'Activate'}</button>, { align: 'right' }],
+          ['Ends', (a) => a.isOwner ? <span style={{ color: 'var(--text3)' }}>Never (owner)</span> : <button onClick={() => setExpiry(a)} className="hover:underline tabular-nums" style={{ color: a.expired ? 'var(--danger)' : a.expiresOn ? 'var(--text)' : 'var(--text3)' }} title="Change the end date">{a.expiresOn ? fmtDay(a.expiresOn) : 'No end date'}</button>],
+          ['Password', (a) => (a.signIn === 'google' ? '—' : a.mustChangePassword ? <Pill tone="warn">must change</Pill> : 'set')], ['Last action', (a) => ago(a.lastActionAt)], ['Added', (a) => when(a.createdAt)],
+          ['', (a) => a.isOwner ? null : <span className="inline-flex gap-3">
+            {a.twoFactor && <button onClick={() => setReset(a)} className="text-[length:calc(12px*var(--fz))] hover:underline" style={{ color: 'var(--text2)' }}>Reset authenticator</button>}
+            <button onClick={() => setConfirm(a)} className="text-[length:calc(12px*var(--fz))] hover:underline" style={{ color: a.active ? 'var(--danger)' : 'var(--success)' }}>{a.active ? 'Deactivate' : 'Activate'}</button></span>, { align: 'right' }],
         ]} />
       </Panel>
       {form && <AdminForm form={form} setForm={setForm} onCreate={create} />}
+      {reset && (
+        <Drawer open onClose={() => setReset(null)} title={`Reset ${reset.name}'s authenticator?`}
+                actions={<button onClick={() => doReset(reset)} className="h-8 px-3 rounded-lg text-[length:calc(12.5px*var(--fz))] font-medium" style={{ background: 'var(--danger)', color: '#fff' }}>Reset</button>}>
+          <Note tone="warn" title="What happens">Their current authenticator codes and recovery codes stop working. At their next sign-in they scan a new QR code. Use this when they lost or replaced their phone. Only the owner can do this.</Note>
+        </Drawer>
+      )}
       {expiry && <ExpiryEditor admin={expiry} onClose={() => setExpiry(null)} onSaved={() => { setExpiry(null); reload() }} />}
       {confirm && (
         <Drawer open onClose={() => setConfirm(null)} title={`${confirm.active ? 'Deactivate' : 'Activate'} ${confirm.name}?`}
@@ -757,7 +774,7 @@ function AdminForm({ form, setForm, onCreate }) {
   const cls = 'w-full h-10 px-3 rounded-lg border bg-transparent outline-none focus:ring-2'
   const st = (bad) => ({ borderColor: bad ? 'var(--danger)' : 'var(--border)', color: 'var(--text)' })
   return (
-    <Drawer open size={65} onClose={() => setForm(null)} title="Add administrator" subtitle="They get a temporary password and must change it at first sign-in"
+    <Drawer open size={65} onClose={() => setForm(null)} title="Add administrator" subtitle="Google account (recommended) or a password, then their own authenticator app"
             actions={<button disabled={!ready || saving} onClick={async () => { setSaving(true); await onCreate(); setSaving(false) }} className="h-9 px-4 rounded-lg font-medium disabled:opacity-40" style={{ background: 'var(--primary)', color: 'var(--primary-fg)' }}>{saving ? 'Creating…' : 'Create administrator'}</button>}>
       <div className="space-y-4 max-w-3xl">
         <Section title="Who">
@@ -771,6 +788,18 @@ function AdminForm({ form, setForm, onCreate }) {
               </p>
             </F>
             <F label="Mobile"><input value={form.mobile} onChange={set('mobile')} className={cls} style={st()} placeholder="05x xxx xxxx" inputMode="tel" /></F>
+          </div>
+        </Section>
+        <Section title="How they sign in">
+          <div className="grid gap-2 sm:grid-cols-2">
+            {[['google', 'Google account + authenticator', 'Sign in with Google using the email above, then the code from their authenticator app. No Ayn password.'],
+              ['password', 'Password + authenticator', 'A temporary password you hand over (changed at first sign-in), then the authenticator code.']].map(([k, t, what]) => (
+              <button key={k} type="button" onClick={() => setForm({ ...form, signIn: k })} className="text-start rounded-xl border p-3" data-testid={`signin-${k}`}
+                      style={form.signIn === k ? { borderColor: 'var(--primary)', background: 'var(--bg3)' } : { borderColor: 'var(--border)' }}>
+                <p className="font-medium" style={{ color: 'var(--text)' }}>{t}</p>
+                <p className="text-[length:calc(11.5px*var(--fz))] mt-0.5" style={{ color: 'var(--text3)' }}>{what}</p>
+              </button>
+            ))}
           </div>
         </Section>
         <Section title="Role">

@@ -3,6 +3,8 @@ Ayn → Billing in the browser (Ayn :5180 VITE_DATA_SOURCE=api → MyPosAPI :530
 Moyasar keys (secret never shown back), plans matrix and price change with history, coupon, reminders (new rule,
 run now), clients needing attention, and a client page: warning strip, Subscription tab, discount, extra days.
 """
+import sys as _s, os as _o; _s.path.insert(0, _o.path.dirname(_o.path.abspath(__file__)))
+from ayn_login import ayn_token
 import json, sys, time, urllib.request, uuid
 from playwright.sync_api import sync_playwright
 
@@ -15,7 +17,7 @@ def check(name, ok, detail=""):
 def call(method, path, body=None, token=None):
     req = urllib.request.Request(API + path, method=method, data=None if body is None else json.dumps(body).encode(), headers={"Content-Type": "application/json", **({"Authorization": "Bearer " + token} if token else {})})
     with urllib.request.urlopen(req, timeout=60) as r: return json.loads(r.read() or b"null")
-at = call("POST", "/api/sa/auth/login", {"email": "admin@possa.local", "password": "Script@2026", "otp": "1234"})["accessToken"]
+at = ayn_token(API) if "API" in globals() else ayn_token()
 past = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(time.time() - 2 * 86400))
 call("POST", "/api/sa/billing/clients/2/plan", {"plan": "Basic", "cycle": "monthly", "endsUtc": past, "reason": "QA expired for Ayn"}, at)
 SK = "sk_test_" + uuid.uuid4().hex

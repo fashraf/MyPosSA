@@ -471,6 +471,7 @@ Object.assign(observability, {
 })
 
 Object.assign(observability, {
+  resetAdminTwoFactor: (id) => write(`/api/superadmin/admins/${id}/reset-2fa`, {}, () => ({ ok: true })),
   setAdminExpiry: (id, expiresOn) => write(`/api/superadmin/admins/${id}/expiry`, { expiresOn }, () => ({ ok: true })),
   emailInUse: (email) => call(`/api/superadmin/emails/check?email=${encodeURIComponent(email)}`, () => ({ inUse: false })),
   checkup: () => call('/api/superadmin/checkup', () => ({ at: new Date().toISOString(), totals: { pass: 0, warn: 0, fail: 0 }, checks: [] })),

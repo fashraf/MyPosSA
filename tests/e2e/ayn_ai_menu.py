@@ -4,6 +4,8 @@ Settings and prices save; the dashboard shows cards and the upload table; a row 
 extracted items, corrections); a client's Menu import tab shows the allowance, adds items by hand on the client's
 behalf, and deletes the menu with an emailed code. Run after the API e2e (tests/menu_ai) so there is data.
 """
+import sys as _s, os as _o; _s.path.insert(0, _o.path.dirname(_o.path.abspath(__file__)))
+from ayn_login import ayn_token
 import glob, json, random, re, sys, time, urllib.request
 from playwright.sync_api import sync_playwright
 
@@ -18,7 +20,7 @@ def call(method, path, body=None, token=None):
     req = urllib.request.Request(API + path, method=method, data=None if body is None else json.dumps(body).encode(), headers={"Content-Type": "application/json", **({"Authorization": "Bearer " + token} if token else {})})
     with urllib.request.urlopen(req, timeout=60) as r: return json.loads(r.read() or b"null")
 
-at = call("POST", "/api/sa/auth/login", {"email": "admin@possa.local", "password": "Script@2026", "otp": "1234"})["accessToken"]
+at = ayn_token(API) if "API" in globals() else ayn_token()
 call("PUT", "/api/sa/ai-menu/clients/2", {"enabled": True}, at)
 
 with sync_playwright() as p:

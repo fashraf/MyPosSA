@@ -104,6 +104,11 @@ export const api = {
     }
     return request('POST', '/api/sa/auth/login', { identifier: mobile, password, otp: otp || undefined })
   },
+  /* Two-step sign-in: step 1 (password or Google) returns { twoFactor: 'verify' | 'enroll', stepToken, enroll? }. */
+  authOptions: () => (DEMO_ON ? Promise.resolve({ googleClientId: null }) : request('GET', '/api/sa/auth/options')),
+  authGoogle: (credential) => request('POST', '/api/sa/auth/google', { credential }),
+  authTotp: (stepToken, code) => request('POST', '/api/sa/auth/totp', { stepToken, code }),
+  authEnroll: (stepToken, code) => request('POST', '/api/sa/auth/totp/enroll', { stepToken, code }),
   /* Ayn renews its sign-in every 10 minutes while open (tokens last 30). */
   async renew() {
     if (DEMO_ON) return null

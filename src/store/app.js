@@ -38,11 +38,16 @@ export const useApp = create((set, get) => ({
   async signIn(identifier, password, { verifyOnly = false, otp } = {}) {
     const result = await api.login(identifier, password, verifyOnly ? undefined : otp)
     if (verifyOnly) return result
+    get().finishSignIn(result, identifier)
+  },
+
+  /** The session from the last step (the authenticator code, or demo). */
+  finishSignIn(result, identifier) {
     try { localStorage.setItem('possa.admin', result.name) } catch { /* private mode */ }
     setToken(result.accessToken)
     const persona = DEMO_ON ? findPersona(identifier) : null
     rememberPersona(persona)
-    set({ admin: result.name, persona, permissions: persona?.permissions ?? null, signedInAt: Date.now(), mustChangePassword: !!result.mustChangePassword })
+    set({ admin: result.name, persona, permissions: persona?.permissions ?? null, signedInAt: Date.now(), mustChangePassword: !!result.mustChangePassword, isOwner: !!result.isOwner })
   },
 
   /** Demo only: become a predefined persona without the two steps. */
