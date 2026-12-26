@@ -43,7 +43,7 @@ export const useApp = create((set, get) => ({
 
   /** The session from the last step (the authenticator code, or demo). */
   finishSignIn(result, identifier) {
-    try { localStorage.setItem('possa.admin', result.name) } catch { /* private mode */ }
+    try { localStorage.setItem('possa.admin', result.name); if (result.email) localStorage.setItem('possa.email', result.email) } catch { /* private mode */ }
     setToken(result.accessToken)
     const persona = DEMO_ON ? findPersona(identifier) : null
     rememberPersona(persona)

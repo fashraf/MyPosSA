@@ -9,7 +9,7 @@ import { PERSONAS, POSSA_OTP, POSSA_PASSWORD } from '../lib/personas'
 import { AynMark, AynWord } from '../superadmin/ayn'
 
 /**
- * Sign in to the control plane: who you are (password, or Google for administrators added that way), then the
+ * Sign in to the control plane: who you are (password), then the
  * 6-digit code from your authenticator app (Google Authenticator, Microsoft Authenticator…). The first time, a QR
  * code adds Ayn to the app and 10 one-time recovery codes are shown to keep. An account that can lock out every
  * paying client is worth both steps. In demo mode the persona cards skip both.
@@ -21,8 +21,6 @@ export default function Login() {
   const [qr, setQr] = useState('')
   const [recovery, setRecovery] = useState(null)
   const [pending, setPending] = useState(null)
-  const [googleId, setGoogleId] = useState(null)
-  const googleBox = useRef(null)
   const [step, setStep] = useState('credentials')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -42,22 +40,7 @@ export default function Login() {
   useEffect(() => { if (step === 'verify' || step === 'enroll') otpBox.current?.focus() }, [step])
   useEffect(() => { if (enroll?.uri) QRCode.toDataURL(enroll.uri, { margin: 1, width: 220 }).then(setQr).catch(() => setQr('')) }, [enroll])
 
-  /* "Sign in with Google": shown when the server has a Google client id. */
-  useEffect(() => { api.authOptions().then((o) => setGoogleId(o?.googleClientId || null)).catch(() => {}) }, [])
-  useEffect(() => {
-    if (!googleId || step !== 'credentials') return
-    const draw = () => {
-      if (!window.google?.accounts?.id || !googleBox.current) return
-      window.google.accounts.id.initialize({ client_id: googleId, callback: (r) => afterIdentity(() => api.authGoogle(r.credential)) })
-      window.google.accounts.id.renderButton(googleBox.current, { theme: 'outline', size: 'large', width: 336, text: 'signin_with' })
-    }
-    if (window.google?.accounts?.id) { draw(); return }
-    const tag = document.createElement('script')
-    tag.src = 'https://accounts.google.com/gsi/client'; tag.async = true; tag.onload = draw
-    document.head.appendChild(tag)
-  }, [googleId, step])
-
-  /* Step 1 done (password or Google): ask for the code, or set up the authenticator. */
+  /* Step 1 done (password): ask for the code, or set up the authenticator. */
   const afterIdentity = async (run) => {
     setError(''); setBusy(true)
     try {
@@ -195,15 +178,6 @@ export default function Login() {
                       style={{ background: 'var(--primary)', color: 'var(--primary-fg)' }}>
                 {busy ? 'Checking…' : <>Continue <ArrowRight className="w-4 h-4" /></>}
               </button>
-
-              {googleId && !DEMO_ON && (
-                <>
-                  <div className="flex items-center gap-3 text-[length:calc(11.5px*var(--fz))]" style={{ color: 'var(--text3)' }}>
-                    <span className="flex-1 border-t" style={{ borderColor: 'var(--border)' }} /> or <span className="flex-1 border-t" style={{ borderColor: 'var(--border)' }} />
-                  </div>
-                  <div ref={googleBox} className="flex justify-center min-h-[44px]" data-testid="google-signin" />
-                </>
-              )}
 
               {DEMO_ON && (
                 <p className="text-[length:calc(12px*var(--fz))] text-center" style={{ color: 'var(--text3)' }}>
