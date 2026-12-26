@@ -11,6 +11,7 @@ import { PageHeader } from '../components'
 import { ZatcaClientPanel } from './ZatcaClient'
 import { clientService, observability } from '../services'
 import { useToast } from '../toast'
+import { useApp } from '../../store/app'
 import { sar } from '../lib'
 import {
   Bars, Change, Drawer, Gauge, LineChart, Meter, Note, Panel, Pill, Section, Segmented, Stamp, StatCard, Table, Toolbar, ago, bytes, dur, ms, num, stamp, time, when,
@@ -683,6 +684,16 @@ export function Administrators() {
   const [confirm, setConfirm] = useState(null)
   const [expiry, setExpiry] = useState(null)
   const [reset, setReset] = useState(null)
+  const [edit, setEdit] = useState(null)
+  const [ownerTo, setOwnerTo] = useState(null)
+  const sessionOwner = useApp((st) => st.isOwner)
+  const myEmail = (() => { try { return localStorage.getItem('possa.email') } catch { return null } })()
+  /* Owner-only actions are shown to the owner; the API refuses them for anyone else anyway. */
+  const iAmOwner = !!sessionOwner || (data ?? []).some((x) => x.isOwner && x.email === myEmail)
+  const doOwner = async (a) => {
+    try { await observability.makeAdminOwner(a.id); toast.success('Owner changed', `${a.name} is now the owner.`); setOwnerTo(null); reload() }
+    catch (e) { toast.error('Could not change the owner', e.message) }
+  }
   const doReset = async (a) => {
     try { await observability.resetAdminTwoFactor(a.id); toast.success('Authenticator reset', `${a.name} sets it up again at the next sign-in.`); setReset(null); reload() }
     catch (e) { toast.error('Could not reset', e.message) }
@@ -697,26 +708,35 @@ export function Administrators() {
   const cls = 'w-full h-9 px-3 rounded-lg border bg-transparent text-[length:calc(12.5px*var(--fz))]'
   return (
     <div className="space-y-4">
-      <PageHeader icon={Users2} title="Administrators" description="The people who can sign in to Ayn: Google account (or the owner's password), then their authenticator app code."
-                  actions={<><button onClick={() => setForm({ name: '', username: '', email: '', mobile: '', role: 'Super admin', expiresOn: '', signIn: 'google' })} className="h-8 px-3 rounded-lg inline-flex items-center gap-1.5 text-[length:calc(12.5px*var(--fz))] font-medium" style={{ background: 'var(--primary)', color: 'var(--primary-fg)' }}><Plus className="w-3.5 h-3.5" /> Add administrator</button><Refresh busy={busy} onClick={reload} /></>} />
+      <PageHeader icon={Users2} title="Administrators" description="The people who can sign in to Ayn: password, then the code from their authenticator app."
+                  actions={<><button onClick={() => setForm({ name: '', username: '', email: '', mobile: '', role: 'Super admin', expiresOn: '' })} className="h-8 px-3 rounded-lg inline-flex items-center gap-1.5 text-[length:calc(12.5px*var(--fz))] font-medium" style={{ background: 'var(--primary)', color: 'var(--primary-fg)' }}><Plus className="w-3.5 h-3.5" /> Add administrator</button><Refresh busy={busy} onClick={reload} /></>} />
       <Problems error={error} />
-      {made && (made.signIn === 'google'
-        ? <Note tone="ok" title={`Administrator ${made.username} created`}>They open Ayn, press <b>Sign in with Google</b> with that email, then scan the QR code with Google Authenticator. No password to send.</Note>
-        : <Note tone="ok" title={`Administrator ${made.username} created`}>Temporary password: <code className="font-mono font-semibold">{made.temporaryPassword}</code> — give it to them separately; they must change it at first sign-in, then set up the authenticator. It is not shown again.</Note>)}
+      {made && <Note tone="ok" title={`Administrator ${made.username} created`}>Temporary password: <code className="font-mono font-semibold">{made.temporaryPassword}</code> — give it to them separately; they must change it at first sign-in, then set up the authenticator. It is not shown again.</Note>}
       <Panel pad={false}>
         <Table rows={data ?? []} empty="No administrators." columns={[
           ['Name', (a) => <span className="font-medium" style={{ color: 'var(--text)' }}>{a.name} {a.isOwner && <Pill tone="info">Owner</Pill>}</span>], ['Username', (a) => a.username ?? '—'], ['Email', (a) => a.email],
-          ['Signs in with', (a) => (a.signIn === 'google' ? 'Google' : 'Password')],
+          ['Mobile', (a) => a.mobile ?? '—'],
           ['Authenticator', (a) => (a.twoFactor ? <Pill tone="ok">On</Pill> : <Pill tone="warn">At next sign-in</Pill>)],
           ['Role', (a) => a.role], ['Status', (a) => <Pill tone={a.expired ? 'bad' : a.active ? 'ok' : 'neutral'}>{a.expired ? 'Ended' : a.active ? 'Active' : 'Deactivated'}</Pill>],
           ['Ends', (a) => a.isOwner ? <span style={{ color: 'var(--text3)' }}>Never (owner)</span> : <button onClick={() => setExpiry(a)} className="hover:underline tabular-nums" style={{ color: a.expired ? 'var(--danger)' : a.expiresOn ? 'var(--text)' : 'var(--text3)' }} title="Change the end date">{a.expiresOn ? fmtDay(a.expiresOn) : 'No end date'}</button>],
-          ['Password', (a) => (a.signIn === 'google' ? '—' : a.mustChangePassword ? <Pill tone="warn">must change</Pill> : 'set')], ['Last action', (a) => ago(a.lastActionAt)], ['Added', (a) => when(a.createdAt)],
-          ['', (a) => a.isOwner ? null : <span className="inline-flex gap-3">
-            {a.twoFactor && <button onClick={() => setReset(a)} className="text-[length:calc(12px*var(--fz))] hover:underline" style={{ color: 'var(--text2)' }}>Reset authenticator</button>}
-            <button onClick={() => setConfirm(a)} className="text-[length:calc(12px*var(--fz))] hover:underline" style={{ color: a.active ? 'var(--danger)' : 'var(--success)' }}>{a.active ? 'Deactivate' : 'Activate'}</button></span>, { align: 'right' }],
+          ['Password', (a) => (a.mustChangePassword ? <Pill tone="warn">must change</Pill> : 'set')], ['Last action', (a) => ago(a.lastActionAt)], ['Added', (a) => when(a.createdAt)],
+          ['', (a) => <span className="inline-flex flex-wrap justify-end gap-3">
+            <button onClick={() => setEdit({ a, form: { name: a.name, username: a.username ?? '', email: a.email, mobile: a.mobile ?? '', role: a.role ?? 'Super admin', newPassword: '', mustChange: true } })}
+                    data-testid={`edit-${a.id}`} className="text-[length:calc(12px*var(--fz))] hover:underline font-medium" style={{ color: 'var(--text)' }}>Edit</button>
+            {!a.isOwner && iAmOwner && <button onClick={() => setOwnerTo(a)} className="text-[length:calc(12px*var(--fz))] hover:underline" style={{ color: 'var(--text2)' }}>Make owner</button>}
+            {!a.isOwner && a.twoFactor && <button onClick={() => setReset(a)} className="text-[length:calc(12px*var(--fz))] hover:underline" style={{ color: 'var(--text2)' }}>Reset authenticator</button>}
+            {!a.isOwner && <>
+            <button onClick={() => setConfirm(a)} className="text-[length:calc(12px*var(--fz))] hover:underline" style={{ color: a.active ? 'var(--danger)' : 'var(--success)' }}>{a.active ? 'Deactivate' : 'Activate'}</button></>}</span>, { align: 'right' }],
         ]} />
       </Panel>
       {form && <AdminForm form={form} setForm={setForm} onCreate={create} />}
+      {edit && <AdminEdit edit={edit} setEdit={setEdit} onSaved={() => { setEdit(null); reload() }} />}
+      {ownerTo && (
+        <Drawer open onClose={() => setOwnerTo(null)} title={`Make ${ownerTo.name} the owner?`}
+                actions={<button onClick={() => doOwner(ownerTo)} className="h-8 px-3 rounded-lg text-[length:calc(12.5px*var(--fz))] font-medium" style={{ background: 'var(--primary)', color: 'var(--primary-fg)' }}>Make owner</button>}>
+          <Note tone="warn" title="What happens">There is one owner. {ownerTo.name} becomes it and you become a normal administrator. Only the owner can edit the owner, hand the role on, and reset other administrators' authenticators. The owner's account cannot be switched off or given an end date.</Note>
+        </Drawer>
+      )}
       {reset && (
         <Drawer open onClose={() => setReset(null)} title={`Reset ${reset.name}'s authenticator?`}
                 actions={<button onClick={() => doReset(reset)} className="h-8 px-3 rounded-lg text-[length:calc(12.5px*var(--fz))] font-medium" style={{ background: 'var(--danger)', color: '#fff' }}>Reset</button>}>
@@ -759,6 +779,95 @@ function EndDatePicker({ value, onChange }) {
   )
 }
 
+/** Edit an administrator: details and an optional new password, then a confirmation listing exactly what changes. */
+function AdminEdit({ edit, setEdit, onSaved }) {
+  const toast = useToast()
+  const { a, form, confirm } = edit
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState('')
+  const set = (k) => (e) => setEdit({ ...edit, form: { ...form, [k]: e.target.value } })
+  const cls = 'w-full h-10 px-3 rounded-lg border bg-transparent outline-none focus:ring-2'
+  const st = (bad) => ({ borderColor: bad ? 'var(--danger)' : 'var(--border)', color: 'var(--text)' })
+  const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)
+  const pw = form.newPassword
+  const pwOk = !pw || (pw.length >= 10 && /[A-Za-z]/.test(pw) && /\d/.test(pw))
+  const changes = [
+    ['Name', a.name, form.name.trim()], ['Username', a.username ?? '', form.username.trim()], ['Email', a.email, form.email.trim().toLowerCase()],
+    ['Mobile', a.mobile ?? '', form.mobile.trim()], ['Role', a.role ?? 'Super admin', form.role],
+  ].filter(([, before, after]) => (before ?? '') !== (after ?? ''))
+  if (pw) changes.push(['Password', '••••••', form.mustChange ? 'new (must change at next sign-in)' : 'new'])
+  const ready = form.name.trim() && form.username.trim().length >= 3 && emailOk && pwOk && changes.length > 0
+  const save = async () => {
+    setSaving(true); setError('')
+    try {
+      await observability.editAdmin(a.id, { name: form.name, username: form.username, email: form.email, mobile: form.mobile, role: form.role,
+        newPassword: pw || undefined, mustChangePassword: pw ? form.mustChange : undefined })
+      toast.success('Administrator updated', changes.map(([k]) => k).join(', '))
+      onSaved()
+    } catch (e) { setError(e.message); setEdit({ ...edit, confirm: false }) } finally { setSaving(false) }
+  }
+  return (
+    <Drawer open size={65} onClose={() => setEdit(null)} title={`Edit ${a.name}`} subtitle={a.isOwner ? 'Owner account' : 'Ayn administrator'}
+            actions={confirm
+              ? <><button onClick={() => setEdit({ ...edit, confirm: false })} className="h-9 px-4 rounded-lg border" style={{ borderColor: 'var(--border)', color: 'var(--text)' }}>Back</button>
+                  <button disabled={saving} onClick={save} data-testid="admin-edit-confirm" className="h-9 px-4 rounded-lg font-medium disabled:opacity-40" style={{ background: 'var(--primary)', color: 'var(--primary-fg)' }}>{saving ? 'Saving…' : 'Confirm and update'}</button></>
+              : <button disabled={!ready} onClick={() => setEdit({ ...edit, confirm: true })} data-testid="admin-edit-review" className="h-9 px-4 rounded-lg font-medium disabled:opacity-40" style={{ background: 'var(--primary)', color: 'var(--primary-fg)' }}>Review changes</button>}>
+      {confirm ? (
+        <div className="space-y-3 max-w-2xl" data-testid="admin-edit-summary">
+          <Note tone="warn" title={`Update ${a.name}?`}>These {changes.length} change{changes.length === 1 ? '' : 's'} are saved and recorded in the audit log.</Note>
+          <table className="w-full text-[length:calc(13px*var(--fz))]">
+            <thead><tr style={{ color: 'var(--text3)' }}><th className="text-start py-1">Field</th><th className="text-start">Now</th><th className="text-start">Becomes</th></tr></thead>
+            <tbody>{changes.map(([k, before, after]) => (
+              <tr key={k} className="border-t" style={{ borderColor: 'var(--border)' }}>
+                <td className="py-1.5 font-medium" style={{ color: 'var(--text)' }}>{k}</td>
+                <td style={{ color: 'var(--text3)' }}>{before || '—'}</td><td style={{ color: 'var(--text)' }}>{after || '—'}</td>
+              </tr>))}</tbody>
+          </table>
+        </div>
+      ) : (
+        <div className="space-y-4 max-w-3xl">
+          {error && <Note tone="bad" title="Not saved">{error}</Note>}
+          <Section title="Details">
+            <div className="grid gap-3 md:grid-cols-2">
+              <F label="Full name *"><input value={form.name} onChange={set('name')} className={cls} style={st(!form.name.trim())} data-testid="edit-name" /></F>
+              <F label="Username *"><input value={form.username} onChange={(e) => setEdit({ ...edit, form: { ...form, username: e.target.value.toLowerCase().replace(/[^a-z0-9._-]/g, '') } })} className={cls} style={st(form.username.trim().length < 3)} /></F>
+              <F label="Email *"><input type="email" value={form.email} onChange={set('email')} className={cls} style={st(!emailOk)} /></F>
+              <F label="Mobile"><input value={form.mobile} onChange={set('mobile')} className={cls} style={st()} inputMode="tel" placeholder="05x xxx xxxx" /></F>
+            </div>
+          </Section>
+          {!a.isOwner && (
+            <Section title="Role">
+              <div className="grid gap-2 sm:grid-cols-2">
+                {ROLES.map(([r, what]) => (
+                  <button key={r} type="button" onClick={() => setEdit({ ...edit, form: { ...form, role: r } })} className="text-start rounded-xl border p-3"
+                          style={form.role === r ? { borderColor: 'var(--primary)', background: 'var(--bg3)' } : { borderColor: 'var(--border)' }}>
+                    <span className="block font-semibold" style={{ color: 'var(--text)' }}>{r}</span>
+                    <span className="block text-[length:calc(11.5px*var(--fz))]" style={{ color: 'var(--text3)' }}>{what}</span>
+                  </button>
+                ))}
+              </div>
+            </Section>
+          )}
+          <Section title="New password (optional)">
+            <div className="grid gap-3 md:grid-cols-2">
+              <F label="New password"><input type="password" autoComplete="new-password" value={pw} onChange={set('newPassword')} className={cls} style={st(!pwOk)} data-testid="edit-password" placeholder="Leave empty to keep the current one" /></F>
+              <div className="text-[length:calc(11.5px*var(--fz))] self-end pb-2" style={{ color: pwOk ? 'var(--text3)' : 'var(--danger)' }}>
+                At least 10 characters with letters and numbers. Stored only as a one-way hash; nobody can read it back.
+              </div>
+            </div>
+            {pw && (
+              <label className="mt-2 flex items-center gap-2 text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--text2)' }}>
+                <input type="checkbox" checked={form.mustChange} onChange={(e) => setEdit({ ...edit, form: { ...form, mustChange: e.target.checked } })} />
+                They must change it at their next sign-in (ignored when you change your own)
+              </label>
+            )}
+          </Section>
+        </div>
+      )}
+    </Drawer>
+  )
+}
+
 function AdminForm({ form, setForm, onCreate }) {
   const [emailState, setEmailState] = useState(null)
   const [saving, setSaving] = useState(false)
@@ -774,7 +883,7 @@ function AdminForm({ form, setForm, onCreate }) {
   const cls = 'w-full h-10 px-3 rounded-lg border bg-transparent outline-none focus:ring-2'
   const st = (bad) => ({ borderColor: bad ? 'var(--danger)' : 'var(--border)', color: 'var(--text)' })
   return (
-    <Drawer open size={65} onClose={() => setForm(null)} title="Add administrator" subtitle="Google account (recommended) or a password, then their own authenticator app"
+    <Drawer open size={65} onClose={() => setForm(null)} title="Add administrator" subtitle="They get a temporary password (changed at first sign-in), then set up their authenticator app"
             actions={<button disabled={!ready || saving} onClick={async () => { setSaving(true); await onCreate(); setSaving(false) }} className="h-9 px-4 rounded-lg font-medium disabled:opacity-40" style={{ background: 'var(--primary)', color: 'var(--primary-fg)' }}>{saving ? 'Creating…' : 'Create administrator'}</button>}>
       <div className="space-y-4 max-w-3xl">
         <Section title="Who">
@@ -788,18 +897,6 @@ function AdminForm({ form, setForm, onCreate }) {
               </p>
             </F>
             <F label="Mobile"><input value={form.mobile} onChange={set('mobile')} className={cls} style={st()} placeholder="05x xxx xxxx" inputMode="tel" /></F>
-          </div>
-        </Section>
-        <Section title="How they sign in">
-          <div className="grid gap-2 sm:grid-cols-2">
-            {[['google', 'Google account + authenticator', 'Sign in with Google using the email above, then the code from their authenticator app. No Ayn password.'],
-              ['password', 'Password + authenticator', 'A temporary password you hand over (changed at first sign-in), then the authenticator code.']].map(([k, t, what]) => (
-              <button key={k} type="button" onClick={() => setForm({ ...form, signIn: k })} className="text-start rounded-xl border p-3" data-testid={`signin-${k}`}
-                      style={form.signIn === k ? { borderColor: 'var(--primary)', background: 'var(--bg3)' } : { borderColor: 'var(--border)' }}>
-                <p className="font-medium" style={{ color: 'var(--text)' }}>{t}</p>
-                <p className="text-[length:calc(11.5px*var(--fz))] mt-0.5" style={{ color: 'var(--text3)' }}>{what}</p>
-              </button>
-            ))}
           </div>
         </Section>
         <Section title="Role">

@@ -471,6 +471,8 @@ Object.assign(observability, {
 })
 
 Object.assign(observability, {
+  editAdmin: (id, body) => write(`/api/superadmin/admins/${id}`, body, () => ({ ok: true, changed: Object.keys(body) }), 'PUT'),
+  makeAdminOwner: (id) => write(`/api/superadmin/admins/${id}/make-owner`, {}, () => ({ ok: true })),
   resetAdminTwoFactor: (id) => write(`/api/superadmin/admins/${id}/reset-2fa`, {}, () => ({ ok: true })),
   setAdminExpiry: (id, expiresOn) => write(`/api/superadmin/admins/${id}/expiry`, { expiresOn }, () => ({ ok: true })),
   emailInUse: (email) => call(`/api/superadmin/emails/check?email=${encodeURIComponent(email)}`, () => ({ inUse: false })),
