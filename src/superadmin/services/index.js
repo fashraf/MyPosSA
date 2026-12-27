@@ -425,6 +425,7 @@ Object.assign(observability, {
   failures: (clientId, days = 7) => call(`/api/superadmin/clients/${clientId}/failures?days=${days}`, () => ({ groups: [], voids: [], voidReasons: [], voidsBy: [], totals: {}, unreachable: [] })),
   orderSpeed: (clientId, days = 1) => call(clientId ? `/api/superadmin/clients/${clientId}/orders/speed?days=${days}` : `/api/superadmin/orders/speed?days=${days}`,
     () => ({ orders: 0, perHour: 0, stages: {}, perHourSeries: [], list: [], unreachable: [] })),
+  orderCalls: (clientId, invoiceNo) => call(`/api/superadmin/clients/${clientId}/orders/${invoiceNo}/calls`, () => ({ calls: [], events: [] })),
   sessions: (clientId, days = 14) => call(`/api/superadmin/sessions?${qs({ clientId, days })}`, noData({ openNow: 0, withDiscrepancy: 0, avgMinutesOpen: 0 })),
   userLogins: (clientId, userId, days = 90) => call(`/api/superadmin/clients/${clientId}/users/${userId}/logins?days=${days}`, () => ({ items: [], total: 0, succeeded: 0, failed: 0 })),
   dataCounts: (clientId) => call(`/api/superadmin/clients/${clientId}/data-counts`, () => ({})),

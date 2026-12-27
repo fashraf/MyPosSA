@@ -5,7 +5,7 @@ import { markFetched, onRefresh } from '../fresh'
 import { Link, useSearchParams } from 'react-router-dom'
 import {
   AlertTriangle, Ban, CalendarClock, CheckCircle2, Clock, Cpu, CreditCard, Database, FileCheck2, Gauge as GaugeIcon, HardDrive, KeyRound,
-  LogIn, MemoryStick, Plus, Printer, Receipt, RefreshCw, ShoppingBag, Timer, TrendingUp, Users2, Utensils, Wallet, XCircle,
+  LogIn, MemoryStick, Network, Plus, Printer, Receipt, RefreshCw, ShoppingBag, Timer, TrendingUp, Users2, Utensils, Vault, Wallet, XCircle, Zap,
 } from 'lucide-react'
 import { PageHeader } from '../components'
 import { ZatcaClientPanel } from './ZatcaClient'
@@ -240,7 +240,43 @@ export function OrderSpeed({ clientId, embedded }) {
             <StatCard icon={ShoppingBag} label="Orders" value={num(d.orders)} sub={`${d.perHour} per hour on average`} chart={<Bars data={d.perHourSeries} color="var(--success)" height={26} label={(x) => `${x.hour} (Saudi): ${x.value} orders`} />} />
             <StatCard icon={TrendingUp} label="Busiest hour" value={d.busiestHour ? `${d.busiestHour.orders} orders` : '—'} sub={d.busiestHour?.hour ?? 'no orders'} />
             <StatCard icon={Printer} label="Not printed" value={num(d.notPrinted)} tone={d.notPrinted ? 'warn' : 'ok'} sub="orders with no print recorded" />
+            <StatCard icon={Zap} label="Bill print (on the till)" value={ms(d.print?.medianMs)}
+              tone={d.print?.failed ? 'bad' : d.print?.medianMs > 1000 ? 'warn' : d.print?.measured ? 'ok' : 'neutral'}
+              sub={d.print?.measured ? `${d.print.underOneSecondPct}% under 1 s · 90%: ${ms(d.print.p90Ms)}${d.print.failed ? ` · ${d.print.failed} failed` : ''}` : 'no timed prints yet'} />
+            <StatCard icon={Vault} label="Cash drawer" value={num(d.drawer?.opened ?? 0)}
+              tone={d.drawer?.failed ? 'bad' : d.drawer?.cashWithoutDrawer ? 'warn' : 'ok'}
+              sub={`opened · ${d.drawer?.failed ?? 0} failed · ${d.drawer?.noSale?.length ?? 0} without a sale${d.drawer?.cashWithoutDrawer ? ` · ${d.drawer.cashWithoutDrawer} cash sales with no opening` : ''}${d.drawer?.avgMs ? ` · avg ${ms(d.drawer.avgMs)}` : ''}`} />
           </div>
+          {(d.print?.failures?.length > 0 || d.print?.slowReasons?.length > 0) && (
+            <Panel title="Why bills were slow or did not print" subtitle="From each till's own timing: the step that took longest, or the reason it failed">
+              <div className="grid gap-2 md:grid-cols-2">
+                {d.print.failures.map((f) => (
+                  <div key={f.code} className="rounded-xl border p-3" style={{ borderColor: 'var(--danger)' }} data-testid="print-failure">
+                    <div className="flex items-center gap-1.5 font-semibold" style={{ color: 'var(--danger)' }}><XCircle className="w-4 h-4" />{FAIL_LABEL[f.code] ?? f.code} · {f.count}×</div>
+                    <p className="mt-1 text-[length:calc(12px*var(--fz))]" style={{ color: 'var(--text2)' }}>{f.example}</p>
+                  </div>
+                ))}
+                {d.print.slowReasons.map((r) => (
+                  <div key={r.reason} className="rounded-xl border p-3" style={{ borderColor: 'var(--warning)' }}>
+                    <div className="flex items-center gap-1.5 font-semibold" style={{ color: 'var(--warning)' }}><Timer className="w-4 h-4" />{r.reason} · {r.count}×</div>
+                  </div>
+                ))}
+              </div>
+            </Panel>
+          )}
+          {d.drawer?.noSale?.length > 0 && (
+            <Panel title="Cash drawer opened without a sale" subtitle="Every opening is accounted for: who, when, how and why" pad={false}>
+              <Table rows={d.drawer.noSale.map((n, i) => ({ ...n, id: `ns-${i}` }))}
+                columns={[
+                  ...(clientId ? [] : [['Client', (n) => n.client]]),
+                  ['When', (n) => <Stamp at={n.at} />],
+                  ['Who', (n) => <span className="font-semibold">{n.by ?? '—'}</span>],
+                  ['Reason', (n) => (n.reason === 'no_sale' ? 'No sale (button)' : n.reason ?? '—')],
+                  ['Through', (n) => VIA[n.via] ?? n.via ?? '—'],
+                  ['Result', (n) => (n.ok ? <Pill tone="ok">opened · {ms(n.ms)}</Pill> : <Pill tone="bad" title={n.error ?? ''}>failed</Pill>)],
+                ]} />
+            </Panel>
+          )}
           <Panel title="Each step" subtitle="Median (half were faster) · 90% were faster than · slowest">
             <div className="grid gap-2.5 sm:grid-cols-2 xl:grid-cols-4">
               {STAGES.map(([k, label, hint, Icon]) => {
@@ -265,7 +301,8 @@ export function OrderSpeed({ clientId, embedded }) {
                 ['Invoice', (o) => <span className="font-mono">{o.invoiceNo}</span>],
                 ['Placed', (o) => <Stamp at={o.placedAt} />],
                 ['Gap', (o) => dur(o.secondsSincePrevious), { align: 'right' }],
-                ['Receipt', (o) => <span style={{ color: slow('toReceiptPrint', o.toReceiptPrint) }}>{o.receiptPrintedAt ? `+${dur(o.toReceiptPrint)}` : <Pill tone="warn">not printed</Pill>}</span>, { align: 'right' }],
+                ['Receipt', (o) => <ReceiptCell o={o} slow={slow} />, { align: 'right' }],
+                ['Drawer', (o) => <DrawerCell o={o} />, { align: 'right' }],
                 ['Kitchen print', (o) => <span style={{ color: slow('toKitchenPrint', o.toKitchenPrint) }}>{o.kitchenPrintedAt ? `+${dur(o.toKitchenPrint)}` : '—'}</span>, { align: 'right' }],
                 ['Prepared in', (o) => dur(o.prepare), { align: 'right' }],
                 ['Total', (o) => dur(o.total), { align: 'right' }],
@@ -282,8 +319,121 @@ export function OrderSpeed({ clientId, embedded }) {
   )
 }
 
+const VIA = { usb: 'USB printer', bluetooth: 'Bluetooth printer', network: 'Wi-Fi printer', cloud: 'Cloud printer', system: 'Print dialog', app: 'App (SUNMI / system)', 'app-sunmi': 'SUNMI app', preview: 'Screen preview' }
+const FAIL_LABEL = { NO_PRINTER: 'No printer set', NEED_PAIRING: 'Printer not connected', TIMEOUT: 'Printer did not answer', NETWORK_UNREACHABLE: 'Printer unreachable', MIXED_CONTENT: 'Insecure printer address',
+  BLUETOOTH_UNSUPPORTED: 'No Bluetooth on this device', USB_UNSUPPORTED: 'No USB on this browser', CANCELLED: 'Cancelled at the print dialog', NO_DRAWER: 'No drawer set', FAILED: 'Printer error' }
+const STEP_LABEL = { save: 'Save sale (server)', lookup: 'Business details', render: 'Draw receipt', send: 'Send to printer', queue: 'Cloud queue', app: 'App printing', dialog: 'Print dialog',
+  'app.check': 'App: check printer', 'app.draw': 'App: draw', 'app.send': 'Printer printing', 'app.measure': 'App: measure', 'app.drawer': 'App: open drawer' }
+const tillTone = (v) => (v == null ? undefined : v > 3000 ? 'var(--danger)' : v > 1000 ? 'var(--warning)' : 'var(--success)')
+
+/** Receipt column: the till's own time (tap → paper), red with the reason when it failed. */
+function ReceiptCell({ o, slow }) {
+  const r = o.receipt
+  if (r && !r.ok) return <Pill tone="bad" title={r.error ?? ''} data-testid="receipt-failed">failed{r.tries > 1 ? ` ×${r.tries}` : ''}</Pill>
+  if (!o.receiptPrintedAt) return <Pill tone="warn">not printed</Pill>
+  return (
+    <span title={r?.why ?? ''}>
+      {r?.ms != null && <b style={{ color: tillTone(r.ms) }}>{ms(r.ms)}</b>}
+      {r?.ms != null && ' · '}<span style={{ color: slow('toReceiptPrint', o.toReceiptPrint) }}>+{dur(o.toReceiptPrint)}</span>
+      {r?.failedTries ? <Pill tone="warn"> {r.failedTries} failed first</Pill> : null}
+    </span>
+  )
+}
+
+function DrawerCell({ o }) {
+  const d = o.drawer
+  if (!d) return o.paidCash ? <span title="Paid in cash but no drawer opening was recorded" style={{ color: 'var(--warning)' }}>none</span> : <span style={{ color: 'var(--text3)' }}>—</span>
+  if (!d.ok) return <Pill tone="bad" title={d.error ?? ''} data-testid="drawer-failed">failed</Pill>
+  return <b style={{ color: tillTone(d.ms) }} title={VIA[d.via] ?? d.via ?? ''}>{ms(d.ms)}</b>
+}
+
+/** One print or drawer opening, step by step: a bar per step, the longest one named. */
+function StepBars({ e }) {
+  const steps = Object.entries(e.steps ?? {}).filter(([k]) => k !== 'app.slowPath')
+  const total = Math.max(1, ...steps.map(([, v]) => v), e.ms ?? 0)
+  const worst = steps.reduce((a, b) => (b[1] > (a?.[1] ?? -1) ? b : a), null)
+  return (
+    <div className="space-y-1">
+      {steps.map(([k, v]) => (
+        <div key={k} className="grid grid-cols-[150px_minmax(0,1fr)_70px] items-center gap-2 text-[length:calc(11.5px*var(--fz))]">
+          <span style={{ color: k === worst?.[0] && v > 500 ? 'var(--warning)' : 'var(--text2)' }}>{STEP_LABEL[k] ?? k}</span>
+          <div className="h-2 rounded" style={{ background: 'var(--border)' }}><div className="h-2 rounded" style={{ width: `${Math.max(2, (v / total) * 100)}%`, background: k === worst?.[0] && v > 500 ? 'var(--warning)' : 'var(--primary)' }} /></div>
+          <span className="text-end tabular-nums">{ms(v)}</span>
+        </div>
+      ))}
+    </div>
+  )
+}
+
+/** Prints and drawer openings for one order, each green or red, with its steps and reason. */
+function DeviceLog({ o }) {
+  const log = o.printLog ?? []
+  if (log.length === 0) return <p style={{ color: 'var(--text3)' }}>Nothing printed and no drawer opening recorded for this order.</p>
+  return (
+    <div className="space-y-2.5">
+      {o.receipt?.why && <Note tone={o.receipt.ok ? 'warn' : 'bad'}>{o.receipt.why}</Note>}
+      {log.map((e, i) => (
+        <div key={i} className="rounded-lg border p-2.5" style={{ borderColor: e.ok ? 'var(--border)' : 'var(--danger)' }} data-testid="device-event">
+          <div className="flex flex-wrap items-center gap-2 text-[length:calc(12.5px*var(--fz))]">
+            {e.ok ? <CheckCircle2 className="w-4 h-4" style={{ color: 'var(--success)' }} /> : <XCircle className="w-4 h-4" style={{ color: 'var(--danger)' }} />}
+            <b>{e.kind === 'Drawer' ? 'Cash drawer' : `${e.kind} print`}</b>
+            <span style={{ color: 'var(--text3)' }}>{stamp(e.at)}{e.by ? ` · ${e.by}` : ''}{e.printer ? ` · ${e.printer}` : ''}{e.via ? ` · ${VIA[e.via] ?? e.via}` : ''}{e.source ? ` · ${e.source === 'app' ? 'app' : 'web'}` : ''}</span>
+            {e.ms != null && <b className="ms-auto" style={{ color: e.ok ? tillTone(e.ms) : 'var(--danger)' }}>{ms(e.ms)}</b>}
+          </div>
+          {!e.ok && <p className="mt-1 text-[length:calc(12px*var(--fz))]" style={{ color: 'var(--danger)' }}>{FAIL_LABEL[e.errorCode] ? `${FAIL_LABEL[e.errorCode]}: ` : ''}{e.error ?? 'no reason given'}</p>}
+          {e.steps && <div className="mt-2"><StepBars e={e} /></div>}
+        </div>
+      ))}
+    </div>
+  )
+}
+
+/** The API calls the till made for this order (save the sale, print log, drawer…), each with its time and SQL. */
+function ApiCalls({ o }) {
+  const [d, setD] = useState(null)
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState(null)
+  const load = async () => {
+    setBusy(true); setErr(null)
+    try { setD(await observability.orderCalls(o.clientId, o.invoiceNo)) } catch (e) { setErr(e?.message ?? String(e)) } finally { setBusy(false) }
+  }
+  if (!d) return (
+    <div className="flex items-center gap-2">
+      <button type="button" className="h-8 px-2.5 rounded-lg border inline-flex items-center gap-1.5 text-[length:calc(12px*var(--fz))]" style={{ borderColor: 'var(--border)', background: 'var(--card)', color: 'var(--text2)' }} onClick={load} disabled={busy} data-testid="load-calls"><Network className="w-4 h-4" />{busy ? 'Loading…' : 'Show API calls and queries'}</button>
+      {err && <span style={{ color: 'var(--danger)' }}>{err}</span>}
+    </div>
+  )
+  if (d.calls.length === 0) return <p style={{ color: 'var(--text3)' }}>No API calls recorded around this order.</p>
+  return (
+    <div className="space-y-1.5" data-testid="order-calls">
+      {d.calls.map((c, i) => (
+        <details key={i} className="rounded-lg border px-2.5 py-1.5" style={{ borderColor: c.ok ? 'var(--border)' : 'var(--danger)' }}>
+          <summary className="flex cursor-pointer flex-wrap items-center gap-2 text-[length:calc(12px*var(--fz))]">
+            <span className="font-mono font-semibold">{c.method}</span>
+            <span className="font-mono min-w-0 flex-1 truncate">{c.path}</span>
+            <span style={{ color: 'var(--text3)' }}>{stamp(c.at)}</span>
+            <Pill tone={c.ok ? 'ok' : 'bad'}>{c.status}</Pill>
+            <b style={{ color: c.ms > 1000 ? 'var(--danger)' : c.ms > 300 ? 'var(--warning)' : 'var(--text)' }}>{ms(c.ms)}</b>
+            <span style={{ color: 'var(--text3)' }}>db {ms(c.databaseMs)} · {c.queryCount} queries</span>
+          </summary>
+          {c.error && <p className="mt-1 text-[length:calc(12px*var(--fz))]" style={{ color: 'var(--danger)' }}>{c.error}</p>}
+          <div className="mt-1.5 space-y-1">
+            {c.queries.map((q, j) => (
+              <div key={j} className="grid grid-cols-[minmax(0,1fr)_70px_60px] gap-2 text-[length:calc(11px*var(--fz))]">
+                <code className="truncate" title={q.sql}>{q.sql}</code>
+                <span className="text-end tabular-nums" style={{ color: q.ms > 200 ? 'var(--warning)' : 'var(--text2)' }}>{ms(q.ms)}</span>
+                <span className="text-end tabular-nums" style={{ color: 'var(--text3)' }}>{q.rows == null || q.rows < 0 ? '—' : `${q.rows} rows`}</span>
+              </div>
+            ))}
+          </div>
+        </details>
+      ))}
+    </div>
+  )
+}
+
 function OrderTimeline({ o }) {
-  const steps = [['Placed', o.placedAt], ['Receipt printed', o.receiptPrintedAt], ['Kitchen ticket printed', o.kitchenPrintedAt], ['On kitchen screen', o.kitchenSentAt],
+  const steps = [['Placed', o.placedAt], ['Drawer opened', o.drawer?.ok ? o.drawer.at : null], ['Receipt printed', o.receiptPrintedAt], ['Kitchen ticket printed', o.kitchenPrintedAt], ['On kitchen screen', o.kitchenSentAt],
     ['Started', o.startedAt], ['Ready', o.readyAt], ['Collected', o.collectedAt]].filter(([, at]) => at)
     .sort((a, b) => new Date(a[1]) - new Date(b[1]))
   return (
@@ -311,9 +461,14 @@ function OrderTimeline({ o }) {
           <div><dt>Taken by</dt><dd>{o.cashier ?? '—'}</dd></div>
           <div><dt>From</dt><dd>{o.channel === 'app' ? 'Mobile app' : 'Web POS'}{o.device ? ` · ${o.device}` : ''}{o.appVersion ? ` · v${o.appVersion}` : ''}</dd></div>
           <div><dt>Order type</dt><dd>{o.type ?? '—'}{o.orderNo ? ` · order #${o.orderNo}` : ''}</dd></div>
-          <div><dt>Printed</dt><dd>{o.printed ? (o.printLog ?? []).map((p) => `${p.kind} ${stamp(p.at)}${p.by ? ` by ${p.by}` : ''}`).join(' · ') : 'Not printed'}</dd></div>
+          <div><dt>Printed</dt><dd>{o.receipt ? (o.receipt.ok ? `Yes · ${ms(o.receipt.ms)} on the till` : `No — ${o.receipt.error ?? 'failed'}`) : o.printed ? 'Yes' : 'Not printed'}</dd></div>
+          <div><dt>Cash drawer</dt><dd>{o.drawer ? (o.drawer.ok ? `Opened in ${ms(o.drawer.ms)} (${VIA[o.drawer.via] ?? o.drawer.via ?? '—'})` : `Did not open — ${o.drawer.error ?? 'failed'}`) : o.paidCash ? 'Cash sale, no opening recorded' : '—'}</dd></div>
         </dl>
       </div>
+    </div>
+    <div className="grid gap-3 lg:grid-cols-2">
+      <div className="ayn-card p-3"><div className="ayn-heading">Bill print and cash drawer</div><DeviceLog o={o} /></div>
+      <div className="ayn-card p-3"><div className="ayn-heading">API calls and database queries</div><ApiCalls o={o} /></div>
     </div>
     <div className="ayn-card p-3">
       <ol className="flex flex-wrap items-start gap-y-3">
