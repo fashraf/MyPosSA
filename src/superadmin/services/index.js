@@ -91,6 +91,12 @@ export const featureService = {
   /** What each plan includes, per business type, with its limits. */
   matrix: () => call('/api/superadmin/features/matrix', () => PLAN_MATRIX),
 
+  /** A business type's screens (the same setting as Type menu, which POSMAIN reads). */
+  saveType: (type, features) => write(`/api/superadmin/features/types/${encodeURIComponent(type)}`, { features }, () => ({ saved: true, features }), 'PUT'),
+
+  /** A plan's features, limits and whether it is offered. Applies to every business type. */
+  savePlan: (code, body) => write(`/api/superadmin/features/plans/${encodeURIComponent(code)}`, body, () => ({ saved: true, audit: [] }), 'PUT'),
+
   /** Features a plan claims that its business type no longer allows. */
   orphans: (type, plan) => call(`/api/superadmin/features/orphans?type=${type}&plan=${plan}`,
     () => orphansFor(type, plan)),
