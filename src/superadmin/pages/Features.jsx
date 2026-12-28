@@ -40,15 +40,29 @@ export function TypeFeatures() {
   const [type, setType] = useState('Restaurant')
   const [q, setQ] = useState('')
   const [local, setLocal] = useState({})
+  const [saving, setSaving] = useState(false)
 
   const types = Object.keys(byType.data ?? {})
   const selected = new Set(local[type] ?? byType.data?.[type] ?? [])
+  const dirty = !!local[type]
 
+  /* Screens are per business type (the same as Type menu, which the tills read). Plan features are set per plan on
+     the next page, so they are not switched here. */
   const shown = useMemo(() => {
     const n = q.trim().toLowerCase()
-    return (catalogue.data ?? []).filter((f) =>
+    return (catalogue.data ?? []).filter((f) => f.scope !== 'plan').filter((f) =>
       !n || f.label.toLowerCase().includes(n) || f.blurb.toLowerCase().includes(n))
   }, [catalogue.data, q])
+
+  const save = async () => {
+    setSaving(true)
+    try {
+      await featureService.saveType(type, [...selected].filter((k) => shown.some((f) => f.key === k) || (catalogue.data ?? []).some((f) => f.key === k && f.scope !== 'plan')))
+      toast.success(`${type} saved`, 'Tills of this business type show the change after their next sign-in or refresh.')
+      setLocal(({ [type]: _drop, ...rest }) => rest)
+      byType.retry?.()
+    } catch (e) { toast.error('Could not save', e.message) } finally { setSaving(false) }
+  }
 
   const toggle = (f) => {
     /* POS is not optional. A till that cannot take a sale is not a product. */
@@ -77,12 +91,17 @@ export function TypeFeatures() {
         </div>
 
         <span className="text-[length:calc(12.5px*var(--fz))] ms-auto" style={{ color: 'var(--text3)' }}>
-          {selected.size} of {catalogue.data?.length ?? 0} enabled for {type}
+          {shown.filter((f) => selected.has(f.key)).length} of {shown.length} screens on for {type}
         </span>
+        <button onClick={save} disabled={!dirty || saving} data-testid="type-save"
+                className="px-3.5 py-2 rounded-xl border text-[length:calc(12.5px*var(--fz))] font-medium disabled:opacity-50"
+                style={{ background: 'var(--primary)', borderColor: 'var(--primary)', color: 'var(--primary-fg)' }}>
+          {saving ? 'Saving…' : dirty ? `Save ${type}` : 'Saved'}
+        </button>
       </div>
 
-      <Async loading={catalogue.loading || byType.loading} error={catalogue.error}
-             onRetry={catalogue.retry} skeleton={<Skeleton rows={6} columns={3} />}>
+      <Async loading={catalogue.loading || byType.loading} error={catalogue.error ?? byType.error}
+             onRetry={() => { catalogue.retry?.(); byType.retry?.() }} skeleton={<Skeleton rows={6} columns={3} />}>
         <div className="grid gap-2" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))' }}>
           {shown.map((f) => {
             const on = selected.has(f.key)
@@ -144,24 +163,43 @@ export function PlanFeatures() {
   const catalogue = usePanel(() => featureService.catalogue(), [])
 
   const [type, setType] = useState('Restaurant')
-  const [plan, setPlan] = useState('Pro')
+  const [pick, setPlan] = useState(null)
   const [local, setLocal] = useState({})
+  const [saving, setSaving] = useState(false)
 
   const types = Object.keys(byType.data ?? {})
   const plans = Object.keys(matrix.data?.[type] ?? {})
+  const plan = pick && plans.includes(pick) ? pick : plans[0]
 
   const applicable = byType.data?.[type] ?? []
-  const cfg = local[`${type}/${plan}`] ?? matrix.data?.[type]?.[plan]
+  /* A plan is the same for every business type: edits are kept per plan. */
+  const cfg = local[plan] ?? matrix.data?.[type]?.[plan]
   const included = new Set(cfg?.features ?? [])
+  const isPlanFeature = (key) => (catalogue.data ?? []).find((x) => x.key === key)?.scope === 'plan'
+
+  const save = async () => {
+    setSaving(true)
+    try {
+      const r = await featureService.savePlan(plan, {
+        features: [...included].filter(isPlanFeature), users: cfg.users, devices: cfg.devices, branches: cfg.branches, status: cfg.status,
+      })
+      toast.success(r.saved ? `${cfg.name ?? plan} saved` : 'Nothing changed', r.saved ? `${r.audit?.length ?? 0} change(s) recorded in the audit log. Applies to every business type.` : undefined)
+      setLocal(({ [plan]: _drop, ...rest }) => rest)
+      matrix.retry?.()
+    } catch (e) { toast.error('Could not save', e.message) } finally { setSaving(false) }
+  }
 
   /* A plan can include something the type no longer allows, if the type was
      narrowed afterwards. Shown rather than filtered away — it is a client
      paying for a screen they will never see. */
   const orphans = [...included].filter((f) => !applicable.includes(f))
 
-  const set = (patch) => setLocal({ ...local, [`${type}/${plan}`]: { ...cfg, ...patch } })
+  const set = (patch) => setLocal({ ...local, [plan]: { ...cfg, ...patch } })
 
   const toggle = (key) => {
+    /* Screens come from the business type (previous page); a plan only adds its own features. */
+    if (!isPlanFeature(key)) { toast.info('Set by the business type', 'Turn screens on or off in Type features.'); return }
+    if ((catalogue.data ?? []).find((x) => x.key === key)?.core) { toast.info('Always included', 'Every plan includes live sales and receipts.'); return }
     const next = new Set(included)
     next.has(key) ? next.delete(key) : next.add(key)
     set({ features: [...next] })
@@ -179,10 +217,10 @@ export function PlanFeatures() {
         <div style={{ width: 170 }}>
           <SearchSelect label="Subscription" value={plan} clearable={false}
                         onChange={(v) => setPlan(v ?? plan)}
-                        options={plans.map((p) => ({ value: p, label: p }))} />
+                        options={plans.map((p) => ({ value: p, label: matrix.data?.[type]?.[p]?.name ?? p }))} />
         </div>
         <span className="text-[length:calc(12.5px*var(--fz))] ms-auto" style={{ color: 'var(--text3)' }}>
-          {included.size} of {applicable.length} applicable features included
+          {included.size} of {applicable.length} applicable features included · plan settings apply to every business type
         </span>
       </div>
 
@@ -198,7 +236,8 @@ export function PlanFeatures() {
         </div>
       )}
 
-      <Async loading={matrix.loading || byType.loading} error={matrix.error} onRetry={matrix.retry}
+      <Async loading={matrix.loading || byType.loading || catalogue.loading} error={matrix.error ?? byType.error ?? catalogue.error}
+             onRetry={() => { matrix.retry?.(); byType.retry?.(); catalogue.retry?.() }}
              skeleton={<Skeleton rows={6} columns={3} />}>
         <div className="grid gap-3" style={{ gridTemplateColumns: 'minmax(0, 8fr) minmax(0, 4fr)' }}>
           <div className="space-y-2">
@@ -224,7 +263,10 @@ export function PlanFeatures() {
                          style={{ color: on ? 'var(--primary)' : 'var(--text3)' }} />
                   <span className="text-[length:calc(12.5px*var(--fz))] font-medium shrink-0" style={{ width: 130,
                         color: on ? 'var(--primary)' : 'var(--text)' }}>{f.label}</span>
-                  <span className="text-[length:calc(12.5px*var(--fz))] truncate" style={{ color: 'var(--text2)' }}>{f.blurb}</span>
+                  <span className="text-[length:calc(12.5px*var(--fz))] truncate flex-1" style={{ color: 'var(--text2)' }}>{f.blurb}</span>
+                  <span className="text-[length:calc(11px*var(--fz))] px-1.5 rounded-md shrink-0" style={{ background: 'var(--bg3)', color: 'var(--text3)' }}>
+                    {f.scope === 'plan' ? (f.core ? 'always' : 'plan') : 'business type'}
+                  </span>
                 </button>
               )
             })}
@@ -242,53 +284,20 @@ export function PlanFeatures() {
                 <Num label="Branches" value={cfg.branches} onChange={(v) => set({ branches: v })}
                      hint="Blank means unlimited" />
 
-                <div className="flex gap-2">
-                  <div className="flex-1">
-                    <Num label="Duration" value={cfg.duration} onChange={(v) => set({ duration: v })} />
-                  </div>
-                  <div style={{ width: 110 }}>
-                    <span className="text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--text3)' }}>Unit</span>
-                    <div className="mt-1">
-                      <SearchSelect value={cfg.durationUnit} clearable={false}
-                                    onChange={(v) => set({ durationUnit: v })}
-                                    options={['days', 'weeks', 'months'].map((u) => ({ value: u, label: u }))} />
-                    </div>
-                  </div>
-                </div>
-
-                <div className="flex gap-2">
-                  <div className="flex-1">
-                    <Num label="Amount (halalas)" value={cfg.amountH}
-                         onChange={(v) => set({ amountH: v })}
-                         hint={cfg.amountH == null ? 'Priced per agreement' : sar(cfg.amountH)} />
-                  </div>
-                  <div style={{ width: 90 }}>
-                    <span className="text-[length:calc(12.5px*var(--fz))]" style={{ color: 'var(--text3)' }}>Currency</span>
-                    <div className="mt-1">
-                      <SearchSelect value={cfg.currency} clearable={false}
-                                    onChange={(v) => set({ currency: v })}
-                                    options={['SAR', 'USD', 'AED'].map((u) => ({ value: u, label: u }))} />
-                    </div>
-                  </div>
-                </div>
-
+                <dl className="text-[length:calc(12.5px*var(--fz))] space-y-1" style={{ color: 'var(--text2)' }}>
+                  <div className="flex justify-between"><dt>Price</dt><dd className="font-mono" style={{ color: 'var(--text)' }}>
+                    {cfg.trial ? `Free · ${cfg.duration} days` : cfg.amountH == null ? 'By agreement' : `${sar(cfg.amountH)} / month`}
+                    {cfg.annualH != null && !cfg.trial ? ` · ${sar(cfg.annualH)} / year` : ''}</dd></div>
+                  <div className="flex justify-between"><dt>Renews</dt><dd>{cfg.autoRenew ? 'Automatically' : 'No'}</dd></div>
+                </dl>
+                <p className="text-[length:calc(11.5px*var(--fz))]" style={{ color: 'var(--text3)' }}>Prices are changed in Billing → Prices, which keeps their history.</p>
                 <Toggle label="Active" on={cfg.status === 'active'}
                         onChange={(v) => set({ status: v ? 'active' : 'inactive' })}
                         hint="Offered when creating a client" />
-                <Toggle label="Custom billing" on={cfg.customBilling}
-                        onChange={(v) => set({ customBilling: v })}
-                        hint="Invoiced by agreement rather than the amount above" />
-                <Toggle label="Renews automatically" on={cfg.autoRenew}
-                        onChange={(v) => set({ autoRenew: v })} />
-
-                <Num label="Renewal notice (days)" value={cfg.renewalNoticeDays}
-                     onChange={(v) => set({ renewalNoticeDays: v })} />
-
-                <button onClick={() => toast.success(`${plan} for ${type} saved`,
-                                        'Held for this session until the endpoints are behind this screen.')}
-                        className="w-full py-2 rounded-xl border text-[length:calc(12.5px*var(--fz))] font-medium"
+                <button onClick={save} disabled={!local[plan] || saving} data-testid="plan-save"
+                        className="w-full py-2 rounded-xl border text-[length:calc(12.5px*var(--fz))] font-medium disabled:opacity-50"
                         style={{ background: 'var(--primary)', borderColor: 'var(--primary)', color: 'var(--primary-fg)' }}>
-                  Save this combination
+                  {saving ? 'Saving…' : local[plan] ? `Save ${cfg.name ?? plan}` : 'Saved'}
                 </button>
               </>
             )}
@@ -349,7 +358,7 @@ export function FeatureLookup() {
         </div>
         <div style={{ width: 160 }}>
           <SearchSelect label="Subscription" value={plan} onChange={setPlan} placeholder="Any plan"
-                        options={['Trial', 'Basic', 'Pro', 'Enterprise'].map((p) => ({ value: p, label: p }))} />
+                        options={Object.keys(Object.values(matrix.data ?? {})[0] ?? {}).map((p) => ({ value: p, label: p }))} />
         </div>
       </div>
 
@@ -361,7 +370,8 @@ export function FeatureLookup() {
         </div>
       )}
 
-      <Async loading={matrix.loading} error={matrix.error} onRetry={matrix.retry}
+      <Async loading={matrix.loading || byType.loading} error={matrix.error ?? byType.error ?? catalogue.error}
+             onRetry={() => { matrix.retry?.(); byType.retry?.(); catalogue.retry?.() }}
              skeleton={<Skeleton rows={8} columns={6} />}
              empty={rows.length === 0}
              emptyProps={{ title: 'Nowhere', body: 'No business type allows this feature yet.' }}>
@@ -469,6 +479,6 @@ function Toggle({ label, on, onChange, hint }) {
 const Note = () => (
   <p className="text-[length:calc(12.5px*var(--fz))] flex items-center gap-1.5" style={{ color: 'var(--text3)' }}>
     <Info className="w-3.5 h-3.5" />
-    Changes are held for this session until the configuration endpoints are behind these screens.
+    Business type screens are the same setting as Type menu; plans are the same as Billing → Plans. Every change is in the audit log.
   </p>
 )

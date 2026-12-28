@@ -28,9 +28,12 @@ export default function Devices() {
   const [open, setOpen] = useState(null)     // the device being inspected
   const [draft, setDraft] = useState(null)   // the device being edited
   const [moving, setMoving] = useState(null) // a lifecycle change awaiting confirmation
+  /* What the server answers is kept until the list reloads, so a change shows at once. */
   const [local, setLocal] = useState(null)
 
-  const all = local ?? devices.data ?? []
+  /* The API leaves out empty fields: fill them so every input stays a controlled field. */
+  const all = (local ?? devices.data ?? []).map((d) => ({ macAddress: '', imei: null, notes: '', clientId: null, clientName: null,
+    branchId: null, branchName: null, terminalId: null, installedOn: null, lastOnlineAt: null, ...d }))
 
   const counts = useMemo(() => {
     const c = { all: all.length, warranty: 0 }
@@ -48,25 +51,32 @@ export default function Devices() {
     return d.status === status
   })
 
-  const apply = (next, message, detail) => {
-    setLocal(next); setMoving(null); setDraft(null)
-    toast.success(message, detail ?? 'Held for this session until the endpoints are behind this screen.')
+  const put = (saved) => {
+    setLocal(all.some((x) => x.id === saved.id) ? all.map((x) => (x.id === saved.id ? saved : x)) : [saved, ...all])
   }
 
-  const move = (device, to, reason) => {
-    const patch = { status: to }
-    /* Unassigning has to clear where it was, or the register shows a spare
-       device still sitting in a branch. */
-    if (to === 'available' || to === 'retired') {
-      Object.assign(patch, { clientId: null, clientName: null, branchId: null,
-                             branchName: null, terminalId: null, lastOnlineAt: null })
+  /* Saved on the server (with the device's history and the audit log); a refusal says why. */
+  const save = async (d) => {
+    try {
+      const isNew = !all.some((x) => x.id === d.id)
+      const saved = await deviceService.save(isNew ? { ...d, id: null } : d)
+      put(saved); setDraft(null)
+      toast.success(isNew ? `${saved.name} added` : `${saved.name} updated`, saved.status === 'assigned' && d.status === 'available' ? 'Assigned to the client.' : undefined)
+    } catch (e) {
+      const fields = e.body?.errors
+      toast.error('Could not save', fields ? Object.values(fields).flat().join(' ') : e.message)
     }
-    if (to === 'active' && !device.installedOn) {
-      patch.installedOn = new Date().toISOString().slice(0, 10)
-    }
+  }
 
-    apply(all.map((d) => (d.id === device.id ? { ...d, ...patch, notes: reason || d.notes } : d)),
-          `${device.name} is now ${LIFECYCLE[to].label.toLowerCase()}`)
+  const move = async (device, to, reason) => {
+    try {
+      const saved = await deviceService.move(device.id, to, reason)
+      put(saved); setMoving(null)
+      toast.success(`${device.name} is now ${LIFECYCLE[to].label.toLowerCase()}`)
+    } catch (e) {
+      const fields = e.body?.errors
+      toast.error('Could not change it', fields ? Object.values(fields).flat().join(' ') : e.message)
+    }
   }
 
   return (
@@ -167,11 +177,7 @@ export default function Devices() {
 
       {draft && (
         <EditSheet draft={draft} clients={clients.data ?? []} onClose={() => setDraft(null)}
-                   onSave={(d) => apply(
-                     all.some((x) => x.id === d.id)
-                       ? all.map((x) => (x.id === d.id ? d : x))
-                       : [d, ...all],
-                     all.some((x) => x.id === d.id) ? `${d.name} updated` : `${d.name} added`)} />
+                   onSave={save} />
       )}
 
       {moving && (
@@ -183,7 +189,7 @@ export default function Devices() {
 }
 
 const blank = () => ({
-  id: `DEV-${Math.floor(10000 + Math.random() * 89999)}`,
+  id: `new-${Date.now()}`,
   serial: '', name: '', manufacturer: 'SUNMI', model: '', type: 'Countertop', os: '',
   macAddress: '', imei: null,
   purchasedOn: new Date().toISOString().slice(0, 10),
