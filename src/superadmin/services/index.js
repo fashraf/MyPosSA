@@ -432,6 +432,9 @@ Object.assign(observability, {
   typeMenus: () => call('/api/superadmin/type-menu', () => []),
   saveTypeMenu: (body) => write('/api/superadmin/type-menu', body, () => ({ ok: true })),
   clearData: (clientId, body) => write(`/api/superadmin/clients/${clientId}/clear-data`, body, () => ({ ok: true, cleared: [] })),
+  /** Ayn → Client → Business information: current values (with a version) and saving with the changes audited. */
+  business: (clientId) => call(`/api/superadmin/clients/${clientId}/business`, () => ({ values: {}, version: '0', fields: [] })),
+  saveBusiness: (clientId, version, values, reason) => write(`/api/superadmin/clients/${clientId}/business`, { version, values, reason }, () => ({ saved: true, changes: [] }), 'PUT'),
   setUserSignIn: (clientId, userId, body) => write(`/api/superadmin/clients/${clientId}/users/${userId}/sign-in`, body, () => ({ ok: true })),
   setUserStatus: (clientId, userId, active, reason) => write(`/api/superadmin/clients/${clientId}/users/${userId}/status`, { active, reason },
     () => audited(active ? 'user.activate' : 'user.deactivate', clientId, active ? 'Activated user' : 'Deactivated user', null, null, reason)),

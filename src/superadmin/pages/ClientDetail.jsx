@@ -22,6 +22,7 @@ import HorizontalTimeline from '../components/Timeline'
 import { ClientMenuImport } from './AiMenu'
 import { ClientSubscription, ClientSubscriptionStrip } from './Billing'
 import BigConfirm from '../components/BigConfirm'
+import BusinessInfoDialog from '../components/BusinessInfoDialog'
 import { ClientBadge } from '../components/ClientLogo'
 import { LIFECYCLE } from '../services/devices'
 
@@ -120,6 +121,7 @@ export default function ClientDetail() {
             actions={
               <div className="flex flex-wrap gap-2">
                 <Btn icon={RefreshCw} label="Refresh" onClick={() => [client, branches, users, usage, sub, activity, sales].forEach((p) => p.retry?.())} />
+                <Btn icon={Pencil} label="Edit business information" onClick={() => setDialog('business')} />
                 {c.status === 'suspended' ? (
                   <Btn icon={CheckCircle2} label="Activate" tone="success"
                        onClick={() => setDialog('activate')} />
@@ -674,6 +676,11 @@ export default function ClientDetail() {
               onCancel={() => setDialog(null)}
               onConfirm={() => act(() => tenantService.activate(id))}
             />
+          )}
+
+          {dialog === 'business' && (
+            <BusinessInfoDialog clientId={id} clientName={c.name}
+                                onClose={(saved) => { setDialog(null); if (saved) client.retry?.() }} />
           )}
 
           {dialog === 'support' && (
