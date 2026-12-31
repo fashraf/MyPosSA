@@ -9,7 +9,7 @@ import { ConfirmDialog, usePanel, when } from '../lib'
  * links, search, dashboard shortcuts). Types not saved here use the recommendation below, which matches POSMAIN's
  * built-in one (src/config/menuByType.ts). Hiding an entry hides it from the menu only: no data, no permissions.
  */
-const TYPES = [['restaurant', 'Restaurant'], ['cafe', 'Café'], ['retail', 'Retail'], ['grocery', 'Grocery'], ['wholesale', 'Wholesale'],
+const TYPES = [['restaurant', 'Restaurant'], ['cafe', 'Café'], ['bakery', 'Bakery'], ['retail', 'Retail'], ['grocery', 'Grocery'], ['wholesale', 'Wholesale'],
   ['barber', 'Barber'], ['salon', 'Salon'], ['laundry', 'Laundry'], ['repair', 'Repair shop'], ['professional', 'Professional services'],
   ['education', 'Education'], ['other', 'Other']]
 const GROUPS = [
@@ -21,7 +21,7 @@ const GROUPS = [
 ]
 const ENTRIES = GROUPS.flatMap(([, items]) => items.map(([k]) => k))
 const LABEL = Object.fromEntries(GROUPS.flatMap(([, items]) => items))
-const INDUSTRY = (t) => (['restaurant', 'cafe'].includes(t) ? 'food' : ['retail', 'grocery', 'wholesale'].includes(t) ? 'retail'
+const INDUSTRY = (t) => (['restaurant', 'cafe', 'bakery'].includes(t) ? 'food' : ['retail', 'grocery', 'wholesale'].includes(t) ? 'retail'
   : ['barber', 'salon'].includes(t) ? 'beauty' : t === 'laundry' ? 'laundry' : ['repair', 'professional', 'education'].includes(t) ? 'services' : 'more')
 const OFF = { food: [], retail: ['kitchen', 'collection', 'ingredients'], beauty: ['kitchen', 'collection', 'ingredients'],
   laundry: ['kitchen', 'ingredients'], services: ['kitchen', 'collection', 'ingredients'], more: ['kitchen', 'ingredients'] }
