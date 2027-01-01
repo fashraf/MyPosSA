@@ -10,11 +10,17 @@ import { useToast } from '../toast'
  * "Review changes" lists each field old → new before "Confirm and update". Every changed field is one audit row.
  */
 
+/* HR-P0-03 / OPS-P0-03: one of the fixed business types, never free text ("Barber shop" fell back to the generic
+   checkout). The server maps any old spelling to these ids too (BusinessTypes.cs). */
+export const BUSINESS_TYPES = [['restaurant', 'Restaurant'], ['cafe', 'Café'], ['bakery', 'Bakery'], ['retail', 'Retail'], ['grocery', 'Grocery'],
+  ['wholesale', 'Wholesale'], ['barber', 'Barber'], ['salon', 'Salon'], ['laundry', 'Laundry'], ['repair', 'Repair'],
+  ['professional', 'Professional services'], ['education', 'Education'], ['other', 'Other']]
+
 const GROUPS = [
   { title: 'Business', icon: Building2, note: 'As printed on receipts and invoices. The tills pick the change up within seconds.', keys: [
     ['nameEn', 'Business name (English)', { dir: 'ltr' }], ['nameAr', 'Business name (Arabic)', { dir: 'rtl' }],
     ['email', 'Business email', { dir: 'ltr', type: 'email', placeholder: 'info@example.sa' }], ['phone', 'Business phone', { dir: 'ltr', placeholder: '05XXXXXXXX or 011XXXXXXX' }],
-    ['website', 'Website', { dir: 'ltr', placeholder: 'example.sa' }], ['businessType', 'Business type', { placeholder: 'Restaurant, Café, Laundry…' }]] },
+    ['website', 'Website', { dir: 'ltr', placeholder: 'example.sa' }], ['businessType', 'Business type', { options: BUSINESS_TYPES }]] },
   { title: 'Tax and registration', icon: FileText, note: 'Used on ZATCA invoices. A wrong VAT number makes invoices invalid.', keys: [
     ['vatNumber', 'VAT number', { dir: 'ltr', inputMode: 'numeric', placeholder: '3XXXXXXXXXXXXX3' }], ['crNumber', 'CR number', { dir: 'ltr', inputMode: 'numeric', placeholder: '10 digits' }]] },
   { title: 'Address', icon: MapPin, keys: [
@@ -155,10 +161,18 @@ export default function BusinessInfoDialog({ clientId, clientName, onClose }) {
                       <span className="text-[length:calc(12px*var(--fz))] font-semibold flex items-center gap-1.5" style={{ color: 'var(--text2)' }}>
                         {label}{changed && <span className="w-1.5 h-1.5 rounded-full" style={{ background: 'var(--primary)' }} title="Changed" />}
                       </span>
+                      {o.options ? (
+                        <select value={values[k] ?? ''} onChange={(e) => set(k, e.target.value)} className={field} data-testid={`biz-${k}`}
+                                style={{ borderColor: 'var(--border)' }}>
+                          {!o.options.some(([v]) => v === (values[k] ?? '')) && <option value={values[k] ?? ''}>{values[k] ? `${values[k]} (not a known type)` : 'Choose…'}</option>}
+                          {o.options.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+                        </select>
+                      ) : (
                       <input value={values[k] ?? ''} onChange={(e) => set(k, e.target.value)} onBlur={() => setTouched((s) => ({ ...s, [k]: true }))}
                              dir={o.dir} type={o.type ?? 'text'} inputMode={o.inputMode} placeholder={o.placeholder} maxLength={MAX[k] + 10}
                              aria-invalid={!!err} className={field} data-testid={`biz-${k}`}
                              style={{ borderColor: err ? 'var(--danger)' : 'var(--border)' }} />
+                      )}
                       {err && <span className="mt-1 block text-[length:calc(11.5px*var(--fz))]" style={{ color: 'var(--danger)' }} data-testid={`biz-err-${k}`}>{err}</span>}
                     </label>
                   )
